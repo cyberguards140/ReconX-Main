@@ -1,0 +1,14 @@
+# ReconX Reconnaissance Reporting Settings
+# ==============================================================================
+
+reporting:
+  enabled: true
+  formats:
+    - "markdown"
+    - "json"
+    - "csv"
+  default_format: "markdown"
+  redact_secrets_before_export: true
+  include_graph_summary: true
+  include_historical_timeline: true
+  vulnerability_scoring: false

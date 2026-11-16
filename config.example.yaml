@@ -1,0 +1,116 @@
+# Horizon Platform Configuration Template
+# ==============================================================================
+
+app:
+  name: "Horizon"
+  env: "development" # Options: development, testing, staging, production
+  debug: false
+
+api:
+  host: "127.0.0.1" # Default loopback for security. Use 0.0.0.0 for containerized deployments.
+  port: 8000
+
+database:
+  # Development: SQLite
+  url: "sqlite+aiosqlite:///horizon.db"
+  # Production: PostgreSQL (asyncpg)
+  # url: "postgresql+asyncpg://horizon_user:strong_password@postgres:5432/horizon_db"
+
+logging:
+  level: "INFO" # Options: DEBUG, INFO, WARNING, ERROR, CRITICAL
+
+worker:
+  concurrency: 5
+  task_timeout: 300
+  request_timeout: 10
+
+security:
+  rate_limit: 100
+  cors_origins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+    - "http://localhost:8000"
+    - "http://127.0.0.1:8000"
+
+# Phase 9: Distributed Security Platform
+workers:
+  enabled: true
+  concurrency: 10
+  heartbeat_interval_sec: 15
+  lease_timeout_sec: 300
+  lost_worker_threshold_sec: 60
+  auth_token_secret: "SET_STRONG_WORKER_SECRET_IN_ENV"
+
+queue:
+  backend: "memory" # Options: memory, database, redis
+  max_retries: 3
+  visibility_timeout_sec: 300
+  dead_letter_enabled: true
+
+event_bus:
+  backend: "memory" # Options: memory, redis
+  deduplication_window_sec: 60
+  replay_enabled: true
+
+storage:
+  backend: "local" # Options: local, s3
+  local_path: "artifacts/evidence"
+  s3_bucket: "horizon-evidence"
+  retention_days: 90
+
+rate_limiting:
+  global_rps: 100
+  org_rps: 50
+  project_rps: 25
+  target_rps: 5
+  per_host_rate_limit: 10
+  enabled: true
+
+observability:
+  structured_logs: true
+  metrics_enabled: true
+  tracing_enabled: true
+
+feature_flags:
+  distributed_workers: true
+  circuit_breakers: true
+  ssrf_protection: true
+  event_replay: true
+
+# Phase 21: Conservative Safe Defaults (Section 19 Invariants)
+automation:
+  enabled: false
+
+monitoring:
+  enabled: false
+
+verification:
+  enabled: false
+
+notifications:
+  enabled: false
+
+adaptive_testing:
+  enabled: false
+
+automatic_verification:
+  enabled: false
+
+automatic_submission:
+  enabled: false
+
+automatic_execution:
+  enabled: false
+
+automatic_scope_expansion:
+  enabled: false
+
+automatic_approval:
+  enabled: false
+
+automatic_risk_acceptance:
+  enabled: false
+
+automatic_claim_approval:
+  enabled: false
+

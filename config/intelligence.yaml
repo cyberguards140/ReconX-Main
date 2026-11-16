@@ -1,0 +1,16 @@
+# ReconX Asset Correlation & Historical Intelligence Settings
+# ==============================================================================
+
+intelligence:
+  enabled: true
+  graph:
+    storage_backend: "sqlite"
+    default_confidence_threshold: 0.5
+    track_provenance: true
+    persist_relationships: true
+
+  historical:
+    track_changes: true
+    snapshot_frequency: "per_execution"
+    missing_asset_policy: "MARK_NOT_OBSERVED_IN_CURRENT_SCAN"
+    preserve_lineage: true

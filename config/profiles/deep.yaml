@@ -1,0 +1,43 @@
+# ReconX Profile: Deep Reconnaissance
+# ==============================================================================
+# Comprehensive authorized technical intelligence: extended network enumeration,
+# deeper crawling, client-side JavaScript analysis, and safe directory fuzzing.
+
+name: "deep"
+description: "In-depth technical discovery with extended port scans, JS intelligence, and calibrated fuzzing."
+
+engines:
+  dns:
+    enabled: true
+    all_record_types: true
+  whois:
+    enabled: true
+  asn:
+    enabled: true
+  tls:
+    enabled: true
+    ports: [443, 8443]
+  network:
+    enabled: true
+    ports_mode: "top1000"
+    concurrency: 50
+    timeout: 2.0
+  web_probe:
+    enabled: true
+    audit_headers: true
+    audit_cookies: true
+    fingerprint_tech: true
+  crawler:
+    enabled: true
+    max_depth: 3
+    max_pages: 100
+  javascript:
+    enabled: true
+    extract_routes: true
+    detect_source_maps: true
+  fuzzing:
+    enabled: true
+    mode: "DIR"
+    max_words: 100
+    wildcard_calibration: true
+    methods: ["GET", "HEAD"]

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Executive Report</title>
+</head>
+<body>
+    <h1>Executive Report - {{ data.project }}</h1>
+    <h2>Summary</h2>
+    <p>Total Assets: {{ data.executive_summary.total_assets }}</p>
+    <p>Project Risk Score: {{ data.executive_summary.project_risk_score }}</p>
+    <p>Most Exposed Asset: {{ data.executive_summary.most_exposed_asset }}</p>
+    
+    <h2>Recommendations</h2>
+    <ul>
+    {% for rec in data.executive_summary.recommendations %}
+        <li>{{ rec }}</li>
+    {% endfor %}
+    </ul>
+
+    <h2>Assets ({{ data.assets|length }})</h2>
+    <table border="1">
+        <tr><th>Type</th><th>Value</th><th>Source</th></tr>
+        {% for asset in data.assets %}
+        <tr>
+            <td>{{ asset.type }}</td>
+            <td>{{ asset.value }}</td>
+            <td>{{ asset.source }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h2>Findings & Vulnerabilities ({{ data.findings|length }})</h2>
+    <table border="1">
+        <tr><th>Severity</th><th>Title</th><th>Scan ID</th><th>Description</th></tr>
+        {% for finding in data.findings %}
+        <tr>
+            <td>{{ finding.severity }}</td>
+            <td>{{ finding.title }}</td>
+            <td>{{ finding.scan_id }}</td>
+            <td>{{ finding.description }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    {% if data.tool_disclosures %}
+    <h2>Execution Transparency Disclosures</h2>
+    <ul>
+    {% for disc in data.tool_disclosures %}
+        <li>{{ disc }}</li>
+    {% endfor %}
+    </ul>
+    {% endif %}
+</body>
+</html>

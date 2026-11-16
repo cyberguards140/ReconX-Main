@@ -1,0 +1,27 @@
+# ReconX Profile: Passive Reconnaissance
+# ==============================================================================
+# Focuses exclusively on non-intrusive domain, DNS, WHOIS, ASN, and TLS observations.
+# Zero active port scanning and zero content fuzzing.
+
+name: "passive"
+description: "Non-intrusive OSINT, DNS records, ASN network ownership, and TLS exploration."
+
+engines:
+  dns:
+    enabled: true
+    all_record_types: true
+  whois:
+    enabled: true
+  asn:
+    enabled: true
+  tls:
+    enabled: true
+    ports: [443]
+  network:
+    enabled: false
+  web_probe:
+    enabled: false
+  crawler:
+    enabled: false
+  fuzzing:
+    enabled: false

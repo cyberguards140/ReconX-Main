@@ -1,0 +1,40 @@
+# ReconX Domain, DNS & Infrastructure Intelligence Settings
+# ==============================================================================
+
+recon:
+  dns:
+    enabled: true
+    record_types:
+      - "A"
+      - "AAAA"
+      - "CNAME"
+      - "MX"
+      - "NS"
+      - "TXT"
+      - "SOA"
+      - "CAA"
+    timeout_seconds: 3.0
+    custom_nameservers: []
+
+  reverse_dns:
+    enabled: true
+    timeout_seconds: 2.0
+
+  asn:
+    enabled: true
+    provider: "cymru"
+    timeout_seconds: 2.5
+
+  whois:
+    enabled: true
+    rdap_fallback: true
+    timeout_seconds: 5.0
+
+  tls:
+    enabled: true
+    default_ports:
+      - 443
+      - 8443
+    inspect_sans: true
+    inspect_ciphers: true
+    timeout_seconds: 3.0

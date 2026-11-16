@@ -1,0 +1,26 @@
+# ReconX HTTP & Web Technology Intelligence Settings
+# ==============================================================================
+
+web:
+  enabled: true
+  timeout_seconds: 5.0
+  follow_redirects: true
+  max_redirects: 5
+  audit_security_headers: true
+  audit_cookies: true
+  parse_robots_txt: true
+  parse_sitemap_xml: true
+  fingerprint_technologies: true
+
+  security_header_checks:
+    - "Strict-Transport-Security"
+    - "Content-Security-Policy"
+    - "X-Frame-Options"
+    - "X-Content-Type-Options"
+    - "Referrer-Policy"
+    - "Permissions-Policy"
+
+  cookie_security_checks:
+    - "Secure"
+    - "HttpOnly"
+    - "SameSite"

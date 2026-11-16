@@ -1,0 +1,2952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ReconX — Recon Dashboard</title>
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg:        #080c10;
+  --bg2:       #0d1117;
+  --bg3:       #161b22;
+  --bg4:       #1c2128;
+  --border:    #21262d;
+  --border2:   #30363d;
+  --text:      #e6edf3;
+  --muted:     #8b949e;
+  --faint:     #484f58;
+  --green:     #3fb950;
+  --green-d:   #238636;
+  --green-bg:  #0d4429;
+  --blue:      #58a6ff;
+  --blue-d:    #1f6feb;
+  --blue-bg:   #0c2d6b;
+  --amber:     #d4a017;
+  --amber-bg:  #3d2a00;
+  --red:       #f85149;
+  --red-bg:    #3d1117;
+  --orange:    #f0883e;
+  --purple:    #a371f7;
+  --cyan:      #39d353;
+  --accent:    #58a6ff;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ═══════════════════════════════════════
+   TOP NAV
+═══════════════════════════════════════ */
+.topnav {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+.topnav-left {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-right: 16px;
+}
+.logo-icon {
+  width: 24px; height: 24px;
+  background: linear-gradient(135deg, var(--blue-d), var(--blue));
+  border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff;
+}
+.breadcrumb {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 12px; color: var(--muted);
+}
+.breadcrumb .sep { color: var(--faint); }
+.breadcrumb .current { color: var(--text); font-weight: 500; }
+
+.topnav-center {
+  display: flex; align-items: center; gap: 2px;
+}
+.tab {
+  padding: 5px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 5px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  transition: color .15s, background .15s;
+}
+.tab:hover { color: var(--text); background: var(--bg4); }
+.tab.active { color: var(--blue); background: var(--blue-bg); }
+
+.topnav-right {
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* ═══════════════════════════════════════
+   STAT BAR
+═══════════════════════════════════════ */
+.stat-bar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-shrink: 0;
+}
+.stat-item {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px;
+}
+.stat-label { color: var(--muted); }
+.stat-val { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+.stat-val.green { color: var(--green); }
+.stat-val.blue  { color: var(--blue); }
+.stat-val.amber { color: var(--amber); }
+.stat-val.red   { color: var(--red); }
+.stat-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+}
+.stat-dot.green { background: var(--green); }
+.stat-dot.amber { background: var(--amber); animation: pulse 1s ease infinite; }
+.stat-bar-sep { width: 1px; height: 18px; background: var(--border); }
+
+/* ═══════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════ */
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════
+   LEFT PANEL
+═══════════════════════════════════════ */
+.left-panel {
+  width: 290px;
+  flex-shrink: 0;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.left-panel-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.left-panel-scroll::-webkit-scrollbar { width: 3px; }
+.left-panel-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.panel-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-header h2 {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  margin-bottom: 2px;
+}
+.panel-header p { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+.section-label {
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--faint); padding: 10px 16px 5px;
+}
+
+.form-group { padding: 3px 16px; }
+.form-label {
+  font-size: 10px; color: var(--muted);
+  margin-bottom: 3px; display: block;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.form-label .req { color: var(--red); }
+.inp {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  color: var(--text);
+  font-size: 12px;
+  padding: 5px 9px;
+  font-family: 'JetBrains Mono', monospace;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.inp:focus {
+  border-color: var(--blue-d);
+  box-shadow: 0 0 0 2px rgba(31,111,235,.2);
+}
+select.inp { cursor: pointer; }
+.form-row { display: flex; gap: 6px; padding: 3px 16px; }
+.form-row .form-group { padding: 0; flex: 1; }
+
+.run-btn {
+  margin: 10px 16px 6px;
+  width: calc(100% - 32px);
+  padding: 7px 12px;
+  background: var(--green-d);
+  color: #fff;
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: background .15s, transform .1s;
+  letter-spacing: 0.01em;
+}
+.run-btn:hover:not(:disabled) { background: #2ea043; }
+.run-btn:active { transform: scale(.99); }
+.run-btn.running {
+  background: var(--amber-bg); border-color: var(--amber);
+  color: var(--amber); cursor: not-allowed;
+}
+.spinner {
+  width: 11px; height: 11px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: none;
+}
+.run-btn.running .spinner { display: block; }
+.run-btn.running .run-icon { display: none; }
+
+/* ═══════════════════════════════════════
+   TOOL LIST
+═══════════════════════════════════════ */
+.divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+.tool-item {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background .1s;
+  position: relative;
+}
+.tool-item:hover { background: var(--bg3); }
+.tool-item.active { background: var(--bg3); }
+.tool-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 2px; background: var(--blue);
+}
+.tool-row {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.tool-name-row {
+  display: flex; align-items: center; gap: 6px;
+}
+.tool-name {
+  font-size: 13px; font-weight: 500; color: var(--text);
+}
+.badge {
+  font-size: 9px; padding: 1px 5px;
+  border-radius: 3px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.b-soon   { background: var(--bg4); color: var(--faint); border: 1px solid var(--border2); }
+.b-active { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-d); }
+.b-run    { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber); animation: pulse 1s ease infinite; }
+.b-done   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-d); }
+.b-error  { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); }
+.tool-desc { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.tool-actions {
+  display: flex; gap: 2px;
+}
+.icon-btn {
+  background: none; border: none; color: var(--faint);
+  cursor: pointer; padding: 3px 5px; border-radius: 4px;
+  font-size: 12px; line-height: 1;
+  transition: color .1s, background .1s;
+  font-family: inherit;
+}
+.icon-btn:hover { color: var(--text); background: var(--border2); }
+
+/* expanded nmap */
+.tool-expanded {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+}
+.sub-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.sub-row .form-group { padding: 0; flex: 1; }
+
+.toggle-row {
+  display: flex; align-items: center;
+  justify-content: space-between; margin-bottom: 5px;
+}
+.toggle-lbl { font-size: 11px; color: var(--muted); }
+.toggle {
+  width: 30px; height: 17px;
+  background: var(--border2); border-radius: 9px;
+  position: relative; cursor: pointer;
+  border: none; transition: background .2s; flex-shrink: 0;
+}
+.toggle.on { background: var(--blue-d); }
+.toggle::after {
+  content: ''; position: absolute;
+  width: 13px; height: 13px; background: #fff;
+  border-radius: 50%; top: 2px; left: 2px;
+  transition: left .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+}
+.toggle.on::after { left: 15px; }
+.expand-note { font-size: 10px; color: var(--faint); margin-top: 6px; font-style: italic; }
+
+/* ═══════════════════════════════════════
+   RIGHT PANEL
+═══════════════════════════════════════ */
+.right-panel {
+  flex: 1; display: flex; flex-direction: column;
+  background: var(--bg); overflow: hidden;
+}
+
+/* tabs row */
+.right-tabs {
+  display: flex; align-items: center;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  gap: 0; flex-shrink: 0;
+  background: var(--bg2);
+}
+.rtab {
+  padding: 10px 14px;
+  font-size: 12px; color: var(--muted);
+  cursor: pointer; border: none; background: none;
+  font-family: inherit; border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  display: flex; align-items: center; gap: 5px;
+}
+.rtab:hover { color: var(--text); }
+.rtab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.rtab-count {
+  background: var(--bg4); color: var(--muted);
+  font-size: 9px; padding: 1px 5px;
+  border-radius: 9px; font-weight: 600;
+}
+.rtab.active .rtab-count { background: var(--blue-bg); color: var(--blue); }
+
+.right-header {
+  padding: 12px 20px 8px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0; border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+}
+.exec-info {}
+.exec-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.exec-time { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.live-pill {
+  display: flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 12px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--green-bg); color: var(--green);
+  border: 1px solid var(--green-d);
+  transition: all .3s;
+}
+.live-pill.idle { background: var(--bg4); color: var(--faint); border-color: var(--border2); }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.live-pill:not(.idle) .live-dot { animation: pulse 1s ease infinite; }
+
+/* ═══════════════════════════════════════
+   TERMINAL
+═══════════════════════════════════════ */
+.terminal-wrap {
+  flex: 1; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 12px 16px 16px;
+}
+.terminal-window {
+  flex: 1; display: flex; flex-direction: column;
+  background: #010409;
+  border: 1px solid var(--border2);
+  border-radius: 8px; overflow: hidden;
+}
+.terminal-bar {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 7px 12px;
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+}
+.tdot { width: 10px; height: 10px; border-radius: 50%; cursor: pointer; }
+.tdot-r { background: #f85149; }
+.tdot-y { background: #d4a017; }
+.tdot-g { background: #3fb950; }
+.t-title {
+  font-size: 11px; color: var(--muted); margin-left: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  flex: 1;
+}
+.t-copy-btn {
+  background: none; border: 1px solid var(--border2);
+  color: var(--muted); font-size: 10px; padding: 2px 8px;
+  border-radius: 4px; cursor: pointer; font-family: inherit;
+  transition: all .15s;
+}
+.t-copy-btn:hover { color: var(--text); border-color: var(--muted); }
+
+.terminal-body {
+  flex: 1; overflow-y: auto;
+  padding: 14px 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; line-height: 1.7;
+}
+.terminal-body::-webkit-scrollbar { width: 3px; }
+.terminal-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* terminal colours */
+.tc  { color: var(--muted); }      /* comment */
+.ti  { color: var(--blue); }       /* info */
+.tp  { color: var(--green); }      /* prompt */
+.tcmd { color: var(--text); }      /* cmd */
+.th  { color: var(--blue); }       /* hostname */
+.ts  { color: var(--green); font-weight: 600; }   /* success */
+.tw  { color: var(--orange); }     /* warn */
+.te  { color: var(--red); }        /* error */
+.tport { color: var(--blue); }
+.topen { color: var(--green); font-weight: 700; }
+.tlbl  { color: var(--muted); }
+.tval  { color: var(--text); }
+.thead { color: var(--amber); font-weight: 700; }
+.tline { animation: fadein .08s ease forwards; display: block; }
+
+/* ═══════════════════════════════════════
+   FINDINGS PANEL (tab 2)
+═══════════════════════════════════════ */
+.findings-panel {
+  flex: 1; overflow-y: auto; padding: 16px 20px;
+  display: none;
+}
+.findings-panel.visible { display: block; }
+.findings-panel::-webkit-scrollbar { width: 3px; }
+.findings-panel::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.finding-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 16px; margin-bottom: 10px;
+  border-left: 3px solid var(--border);
+  transition: border-color .15s;
+}
+.finding-card:hover { border-left-color: var(--blue); }
+.finding-card.open-port { border-left-color: var(--green); }
+.finding-card.warn-port { border-left-color: var(--orange); }
+.finding-card.info-host { border-left-color: var(--blue); }
+.finding-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+}
+.finding-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.finding-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.finding-badge {
+  font-size: 9px; padding: 2px 7px; border-radius: 4px;
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.fb-open  { background: var(--green-bg); color: var(--green); }
+.fb-info  { background: var(--blue-bg); color: var(--blue); }
+.fb-warn  { background: var(--amber-bg); color: var(--amber); }
+
+/* ═══════════════════════════════════════
+   HISTORY PANEL (tab 3)
+═══════════════════════════════════════ */
+.history-panel {
+  flex: 1; overflow-y: auto; padding: 16px 20px;
+  display: none;
+}
+.history-panel.visible { display: block; }
+.history-panel::-webkit-scrollbar { width: 3px; }
+.h-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.h-icon {
+  width: 28px; height: 28px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; flex-shrink: 0;
+}
+.h-icon.s { background: var(--green-bg); color: var(--green); }
+.h-icon.e { background: var(--red-bg); color: var(--red); }
+.h-target { font-size: 12px; font-weight: 500; color: var(--text); }
+.h-detail { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.h-time   { font-size: 10px; color: var(--faint); margin-left: auto; white-space: nowrap; }
+
+/* ═══════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════ */
+.btn {
+  padding: 5px 13px; border-radius: 5px;
+  border: 1px solid var(--border2);
+  font-size: 12px; cursor: pointer;
+  font-family: inherit;
+  transition: background .15s, border-color .15s, color .15s;
+  font-weight: 500;
+}
+.btn-ghost { background: var(--bg3); color: var(--text); }
+.btn-ghost:hover { background: var(--bg4); border-color: var(--muted); }
+.btn-primary { background: var(--green-d); color: #fff; border-color: var(--green); }
+.btn-primary:hover { background: #2ea043; }
+.btn-danger { background: var(--bg3); color: var(--red); border-color: var(--red); }
+.btn-danger:hover { background: var(--red-bg); }
+
+/* ═══════════════════════════════════════
+   MODAL
+═══════════════════════════════════════ */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.72); z-index: 100;
+  align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 10px; width: 400px; padding: 24px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  animation: modalIn .15s ease;
+}
+.modal h3 { font-size: 16px; color: var(--text); margin-bottom: 8px; }
+.modal p { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-warn { color: var(--amber); background: var(--amber-bg); border: 1px solid var(--amber); border-radius: 6px; padding: 8px 12px; font-size: 11px; margin-bottom: 16px; }
+
+/* toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 8px; padding: 10px 16px;
+  font-size: 12px; color: var(--text);
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  display: flex; align-items: center; gap: 8px;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .2s, transform .2s;
+  pointer-events: none; z-index: 200;
+  max-width: 280px;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* ═══════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════ */
+@keyframes spin    { to { transform: rotate(360deg); } }
+@keyframes pulse   { 0%,100%{opacity:1} 50%{opacity:.4} }
+@keyframes blink   { 0%,100%{opacity:1} 50%{opacity:0} }
+@keyframes fadein  { from{opacity:0;transform:translateY(3px)} to{opacity:1;transform:translateY(0)} }
+@keyframes modalIn { from{opacity:0;transform:scale(.97)} to{opacity:1;transform:scale(1)} }
+
+.cursor {
+  display: inline-block; width: 7px; height: 13px;
+  background: var(--green); vertical-align: text-bottom;
+  animation: blink 1s step-end infinite; margin-left: 1px;
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE & ACCESSIBILITY RESTORATION
+═══════════════════════════════════════ */
+@media (max-width: 900px) {
+  .main { flex-direction: column; overflow-y: auto; height: auto; }
+  .left-panel { width: 100%; min-width: 100%; border-right: none; border-bottom: 1px solid var(--border); max-height: 480px; }
+  .right-panel { min-height: 520px; }
+  .stat-bar { overflow-x: auto; white-space: nowrap; }
+  .stat-bar::-webkit-scrollbar { display: none; }
+  .topnav-center { overflow-x: auto; white-space: nowrap; }
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+
+/* ═══════════════════════════════════════
+   DATA TABLES (Subdomains & Fuzzing)
+═══════════════════════════════════════ */
+.table-panel {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 20px;
+}
+.table-panel.visible {
+  display: flex;
+}
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.table-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+.table-search {
+  max-width: 320px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  outline: none;
+}
+.table-search:focus {
+  border-color: var(--blue);
+}
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.data-table-container {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg2);
+}
+.data-table-container::-webkit-scrollbar { width: 3px; }
+.data-table-container::-webkit-scrollbar-thumb { background: var(--border2); }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  text-align: left;
+}
+.data-table th {
+  background: var(--bg3);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.data-table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+}
+.data-table tr:hover {
+  background: var(--bg4);
+}
+.badge-status-200 { background: var(--green-bg); color: var(--green); }
+.badge-status-301, .badge-status-302 { background: var(--blue-bg); color: var(--blue); }
+.badge-status-401 { background: var(--amber-bg); color: var(--amber); }
+.badge-status-403 { background: var(--red-bg); color: var(--red); }
+.badge-status-503 { background: var(--amber-bg); color: var(--orange); }
+.badge-status-live { background: var(--green-bg); color: var(--green); }
+.td-btn {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .15s;
+}
+.td-btn:hover {
+  color: var(--text);
+  border-color: var(--blue);
+}
+
+</style>
+</head>
+<body>
+
+
+<!-- ── TOP NAV ── -->
+<div class="topnav">
+  <div class="topnav-left">
+    <div class="logo">
+      <div class="logo-icon">R</div>
+      ReconX
+    </div>
+    <div class="breadcrumb">
+      <span>Q3</span>
+      <span class="sep">/</span>
+      <span class="current" id="currentProjectBreadcrumb">2625</span>
+    </div>
+  </div>
+  <div class="topnav-center">
+    <button class="tab active" onclick="switchTab(this,'recon')">Recon &amp; Info</button>
+    <button class="tab" onclick="switchTab(this,'subdomain')">Subdomain Enum</button>
+    <button class="tab" onclick="switchTab(this,'fuzzing')">Directory &amp; Fuzzing</button>
+    <button class="tab" onclick="switchTab(this,'exposure')">Exposures &amp; Tech</button>
+    <button class="tab" onclick="switchTab(this,'web')">Web Enum</button>
+    <button class="tab" onclick="switchTab(this,'cloud')">Cloud</button>
+    <button class="tab" id="topnav-tab-intel" onclick="switchRTab('graph', document.getElementById('tab-graph'))">🧠 Attack Surface</button>
+  </div>
+  <div class="topnav-right">
+    <button class="btn btn-ghost" onclick="promptForAuthToken()" title="Set API Bearer Token">🔑 Token</button>
+    <button class="btn btn-danger" onclick="openModal('deleteModal')">Delete Project</button>
+    <button class="btn btn-ghost" onclick="openModal('switchModal')">Switch Project</button>
+    <button class="btn btn-primary" onclick="openModal('newModal')">+ New Project</button>
+  </div>
+</div>
+
+<!-- ── STAT BAR ── -->
+<div class="stat-bar">
+  <div class="stat-item">
+    <div class="stat-dot green" id="scanStatusDot"></div>
+    <span class="stat-label">Status</span>
+    <span class="stat-val green" id="scanStatusVal">Idle</span>
+  </div>
+  <div class="stat-bar-sep"></div>
+  <div class="stat-item">
+    <span class="stat-label">Target</span>
+    <span class="stat-val blue" id="statTarget">scanme.nmap.com</span>
+  </div>
+  <div class="stat-bar-sep"></div>
+  <div class="stat-item">
+    <span class="stat-label">Open Ports</span>
+    <span class="stat-val green" id="statPorts">2</span>
+  </div>
+  <div class="stat-bar-sep"></div>
+  <div class="stat-item">
+    <span class="stat-label">Services</span>
+    <span class="stat-val blue" id="statServices">2</span>
+  </div>
+  <div class="stat-bar-sep"></div>
+  <div class="stat-item">
+    <span class="stat-label">Last Scan</span>
+    <span class="stat-val" id="statLastScan">11:54:33</span>
+  </div>
+  <div class="stat-bar-sep"></div>
+  <div class="stat-item">
+    <span class="stat-label">Duration</span>
+    <span class="stat-val amber" id="statDuration">88.9s</span>
+  </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+
+  <!-- ── LEFT PANEL ── -->
+  <div class="left-panel">
+    <div class="panel-header">
+      <h2 id="panelTitle">Recon &amp; Info Gathering</h2>
+      <p id="panelDesc">Discover live hosts, open ports, subdomains, and exposed services.</p>
+    </div>
+    <div class="left-panel-scroll">
+
+      <div class="section-label">General Options</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Target Scope <span class="req">*</span></label>
+          <input class="inp" id="targetScope" type="text" value="scanme.nmap.com" placeholder="host / CIDR / URL"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Wordlist / Template</label>
+          <select class="inp">
+            <option>SecLists/Discovery/I...</option>
+            <option>SecLists/Discovery/Web</option>
+            <option>Custom Wordlist</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Rate Limit / Threads</label>
+          <input class="inp" type="number" value="50"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">API Key / Auth Token</label>
+          <input class="inp" type="text" placeholder="sk-... or Bearer token"/>
+        </div>
+      </div>
+
+      <button class="run-btn" id="runBtn" onclick="runAllTools()">
+        <span class="spinner"></span>
+        <span class="run-icon">▶</span>
+        <span id="runBtnTxt">Run All Tools</span>
+      </button>
+
+      <div class="divider"></div>
+      <!-- DYNAMIC CATEGORY TOOL LIST CONTAINER -->
+      <div id="categoryToolsContainer"></div>
+
+    </div><!-- /scroll -->
+  </div><!-- /left-panel -->
+
+  <!-- ── RIGHT PANEL ── -->
+  <div class="right-panel">
+
+    <div class="right-tabs">
+      <button class="rtab active" id="tab-terminal" onclick="switchRTab('terminal', this)">Terminal</button>
+      <button class="rtab" id="tab-subdomains" onclick="switchRTab('subdomains', this)">
+        Subdomains <span class="rtab-count" id="subdomainsCount">7</span>
+      </button>
+      <button class="rtab" id="tab-fuzzing" onclick="switchRTab('fuzzing', this)">
+        Endpoints / Fuzzing <span class="rtab-count" id="fuzzingCount">12</span>
+      </button>
+      <button class="rtab" id="tab-findings" onclick="switchRTab('findings', this)">
+        Findings <span class="rtab-count" id="findingsCount">4</span>
+      </button>
+      <button class="rtab" id="tab-graph" onclick="switchRTab('graph', this)">
+        🕸️ Graph <span class="rtab-count" id="graphCount">0</span>
+      </button>
+      <button class="rtab" id="tab-tech" onclick="switchRTab('tech', this)">
+        ⚡ Tech <span class="rtab-count" id="techCount">0</span>
+      </button>
+      <button class="rtab" id="tab-timeline" onclick="switchRTab('timeline', this)">⏱️ Timeline &amp; Diff</button>
+      <button class="rtab" id="tab-report" onclick="switchRTab('report', this)">📑 Report</button>
+      <button class="rtab" id="tab-history" onclick="switchRTab('history', this)">History</button>
+    </div>
+
+    <div class="right-header">
+      <div class="exec-info">
+        <div class="exec-title">Execution Log</div>
+        <div class="exec-time" id="execTime">Completed at 11:54:33</div>
+      </div>
+      <div class="live-pill idle" id="livePill">
+        <div class="live-dot"></div>
+        LIVE
+      </div>
+    </div>
+
+    <!-- TERMINAL TAB -->
+    <div id="view-terminal" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+      <div class="terminal-wrap">
+        <div class="terminal-window">
+          <div class="terminal-bar">
+            <div class="tdot tdot-r"></div>
+            <div class="tdot tdot-y"></div>
+            <div class="tdot tdot-g"></div>
+            <span class="t-title" id="termTitle">pentdash — recon</span>
+            <button class="t-copy-btn" onclick="copyLog()">Copy Log</button>
+          </div>
+          <div class="terminal-body" id="termBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBDOMAINS TAB -->
+    <div id="view-subdomains" class="table-panel">
+      <div class="table-toolbar">
+        <div class="table-search-wrap">
+          <input class="table-search" id="subdomainSearchInput" type="text" placeholder="Filter subdomains (e.g. api, vpn, 45.33)..." oninput="filterSubdomainsTable()"/>
+          <span style="font-size:11px;color:var(--muted);" id="subdomainFilterStatus">Showing 7 records</span>
+        </div>
+        <div class="table-actions">
+          <button class="btn btn-ghost" onclick="exportSubdomainsCSV()">Export CSV</button>
+          <button class="btn btn-ghost" onclick="exportSubdomainsJSON()">Export JSON</button>
+        </div>
+      </div>
+      <div class="data-table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Subdomain / Host</th>
+              <th>IP Address</th>
+              <th>CNAME / Target</th>
+              <th>Source Engine</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="subdomainsTableBody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FUZZING & ENDPOINTS TAB -->
+    <div id="view-fuzzing" class="table-panel">
+      <div class="table-toolbar">
+        <div class="table-search-wrap">
+          <input class="table-search" id="fuzzingSearchInput" type="text" placeholder="Filter paths (e.g. /api, /admin, .json)..." oninput="filterFuzzingTable()"/>
+          <select class="inp" id="fuzzingStatusFilter" style="max-width:130px;padding:5px 8px;font-size:11px;" onchange="filterFuzzingTable()">
+            <option value="all">All Statuses</option>
+            <option value="200">200 OK</option>
+            <option value="301">301/302 Redirect</option>
+            <option value="401">401/403 Forbidden</option>
+          </select>
+          <span style="font-size:11px;color:var(--muted);" id="fuzzingFilterStatus">Showing 12 records</span>
+        </div>
+        <div class="table-actions">
+          <button class="btn btn-ghost" onclick="exportFuzzingCSV()">Export CSV</button>
+          <button class="btn btn-ghost" onclick="exportFuzzingJSON()">Export JSON</button>
+        </div>
+      </div>
+      <div class="data-table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Discovered Path</th>
+              <th>Status</th>
+              <th>Size</th>
+              <th>Content Type</th>
+              <th>Discovery Tool</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fuzzingTableBody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FINDINGS TAB -->
+    <div id="view-findings" class="findings-panel">
+      <div class="finding-card open-port">
+        <div class="finding-header">
+          <div>
+            <div class="finding-title">22/tcp — SSH Open</div>
+            <div class="finding-meta">OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13 · 45.33.32.156</div>
+          </div>
+          <span class="finding-badge fb-open">Open Port</span>
+        </div>
+      </div>
+      <div class="finding-card open-port">
+        <div class="finding-header">
+          <div>
+            <div class="finding-title">80/tcp — HTTP Open</div>
+            <div class="finding-meta">Apache httpd 2.4.7 · 45.33.32.156</div>
+          </div>
+          <span class="finding-badge fb-open">Open Port</span>
+        </div>
+      </div>
+      <div class="finding-card info-host">
+        <div class="finding-header">
+          <div>
+            <div class="finding-title">Host Identified</div>
+            <div class="finding-meta">scanme.nmap.com → 45.33.32.156 · rDNS: scanme.nmap.org</div>
+          </div>
+          <span class="finding-badge fb-info">Host Info</span>
+        </div>
+      </div>
+      <div class="finding-card warn-port">
+        <div class="finding-header">
+          <div>
+            <div class="finding-title">OS Fingerprint</div>
+            <div class="finding-meta">Linux · CPE: cpe:/o:linux:linux_kernel</div>
+          </div>
+          <span class="finding-badge fb-warn">OS Info</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div id="view-history" class="history-panel">
+      <div class="h-row">
+        <div class="h-icon s">✓</div>
+        <div>
+          <div class="h-target">scanme.nmap.com</div>
+          <div class="h-detail">Nmap · 2 open ports · 88.9s</div>
+        </div>
+        <div class="h-time">Today 11:54</div>
+      </div>
+      <div class="h-row">
+        <div class="h-icon s">✓</div>
+        <div>
+          <div class="h-target">192.168.1.0/24</div>
+          <div class="h-detail">Nmap · 12 open ports · 142s</div>
+        </div>
+        <div class="h-time">Yesterday 09:22</div>
+      </div>
+      <div class="h-row">
+        <div class="h-icon e">✗</div>
+        <div>
+          <div class="h-target">testphp.vulnweb.com</div>
+          <div class="h-detail">Nmap · Timeout after 60s</div>
+        </div>
+        <div class="h-time">Jun 8 · 14:07</div>
+      </div>
+      <div class="h-row">
+        <div class="h-icon s">✓</div>
+        <div>
+          <div class="h-target">demo.ine.com</div>
+          <div class="h-detail">Nmap · 5 open ports · 37.2s</div>
+        </div>
+        <div class="h-time">Jun 7 · 18:45</div>
+      </div>
+    </div>
+
+    <!-- ── ATTACK SURFACE GRAPH TAB ── -->
+    <div id="view-graph" class="table-panel" style="display:none;flex:1;flex-direction:column;overflow:hidden;padding:0;">
+      <div class="table-toolbar" style="padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:11px;font-weight:700;color:var(--text);letter-spacing:0.04em;">FILTER:</span>
+          <button class="btn btn-ghost btn-sm graph-filter-btn active" onclick="filterGraphEntity('ALL', this)">All</button>
+          <button class="btn btn-ghost btn-sm graph-filter-btn" onclick="filterGraphEntity('DOMAIN', this)">Domains</button>
+          <button class="btn btn-ghost btn-sm graph-filter-btn" onclick="filterGraphEntity('SUBDOMAIN', this)">Subdomains</button>
+          <button class="btn btn-ghost btn-sm graph-filter-btn" onclick="filterGraphEntity('IP', this)">IPs</button>
+          <button class="btn btn-ghost btn-sm graph-filter-btn" onclick="filterGraphEntity('SERVICE', this)">Services</button>
+          <button class="btn btn-ghost btn-sm graph-filter-btn" onclick="filterGraphEntity('ENDPOINT', this)">Endpoints</button>
+          <button class="btn btn-ghost btn-sm graph-filter-btn" onclick="filterGraphEntity('TECHNOLOGY', this)">Tech</button>
+          <button class="btn btn-ghost btn-sm graph-filter-btn" onclick="filterGraphEntity('FINDING', this)">Findings</button>
+        </div>
+        <div class="table-actions" style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-sm" onclick="triggerSnapshotCreation()" title="Save point-in-time snapshot">📸 Snapshot</button>
+          <button class="btn btn-ghost btn-sm" onclick="loadAttackSurfaceGraph()" title="Reload graph">↻ Refresh</button>
+        </div>
+      </div>
+      <div style="flex:1;position:relative;background:#020617;overflow:hidden;display:flex;">
+        <canvas id="attackSurfaceCanvas" style="flex:1;cursor:grab;"></canvas>
+        <div id="graphEmptyState" style="position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;color:var(--muted);gap:10px;background:rgba(2,6,23,0.9);">
+          <div style="font-size:36px;">🕸️</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text);">No Correlated Attack Surface Yet</div>
+          <div style="font-size:12px;max-width:380px;text-align:center;color:var(--muted);">Execute reconnaissance tools (Subfinder, HTTPX, Nmap) to automatically correlate targets into a unified attack graph.</div>
+        </div>
+        <!-- Node Inspector Slide-out -->
+        <div id="graphNodeInspector" style="width:310px;background:var(--bg2);border-left:1px solid var(--border);padding:14px;overflow-y:auto;display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--cyan);" id="inspectorType">NODE DETAILS</span>
+            <button class="btn btn-ghost btn-sm" onclick="closeNodeInspector()">✕</button>
+          </div>
+          <div style="font-size:13px;font-weight:600;color:var(--text);word-break:break-all;margin-bottom:8px;" id="inspectorTitle">-</div>
+          <div style="display:flex;gap:6px;margin-bottom:12px;" id="inspectorBadges"></div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Canonical ID: <code style="color:var(--cyan);font-size:10px;" id="inspectorCanonicalId">-</code></div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Confidence: <span style="color:var(--green);font-weight:600;" id="inspectorConfidence">-</span></div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">First Seen: <span style="color:var(--text);" id="inspectorFirstSeen">-</span></div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">Last Seen: <span style="color:var(--text);" id="inspectorLastSeen">-</span></div>
+          <div style="border-top:1px solid var(--border);padding-top:10px;">
+            <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;">Connected Relationships:</div>
+            <div id="inspectorEdges" style="font-size:11px;color:var(--text);display:flex;flex-direction:column;gap:4px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TECHNOLOGY INTELLIGENCE TAB ── -->
+    <div id="view-tech" class="table-panel" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+      <div class="table-toolbar">
+        <div class="table-search-wrap">
+          <input class="table-search" id="techSearchInput" type="text" placeholder="Filter technologies (e.g. nginx, Apache, React, PHP)..." oninput="filterTechTable()"/>
+          <span style="font-size:11px;color:var(--muted);" id="techFilterStatus">Showing 0 technologies</span>
+        </div>
+        <div class="table-actions">
+          <button class="btn btn-ghost btn-sm" onclick="loadTechnologies()">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="data-table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Technology / Component</th>
+              <th>Detected Version</th>
+              <th>Full Fingerprint</th>
+              <th>Confidence Level</th>
+              <th>First Observed</th>
+            </tr>
+          </thead>
+          <tbody id="techTableBody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── TIMELINE & DIFF TAB ── -->
+    <div id="view-timeline" class="table-panel" style="display:none;flex:1;flex-direction:column;overflow:hidden;padding:16px;">
+      <div style="display:flex;gap:12px;margin-bottom:14px;background:var(--bg2);padding:10px 14px;border-radius:6px;border:1px solid var(--border);align-items:center;flex-wrap:wrap;">
+        <span style="font-size:12px;font-weight:600;color:var(--text);">Snapshot Diff:</span>
+        <select class="inp" id="diffBaseSnapshot" style="max-width:210px;font-size:11px;padding:4px 8px;"></select>
+        <span style="color:var(--muted);font-size:12px;">vs</span>
+        <select class="inp" id="diffCompareSnapshot" style="max-width:210px;font-size:11px;padding:4px 8px;"></select>
+        <button class="btn btn-primary btn-sm" onclick="executeSnapshotDiff()">Compare</button>
+      </div>
+      <div id="diffResultsContainer" style="display:none;margin-bottom:14px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--cyan);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em;">Differential Analysis Results</div>
+        <div id="diffSummaryMetrics" style="display:flex;gap:16px;font-size:12px;color:var(--text);margin-bottom:10px;flex-wrap:wrap;"></div>
+        <div id="diffDetails" style="font-size:11px;color:var(--muted);line-height:1.6;"></div>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em;">Chronological Observation Stream</div>
+      <div id="timelineContainer" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+        <!-- Dynamically populated -->
+      </div>
+    </div>
+
+    <!-- ── RECON REPORT PANEL (tab 9) ── -->
+    <div id="view-report" class="table-panel" style="display:none;flex:1;flex-direction:column;overflow:hidden;padding:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <h3 style="margin:0;font-size:14px;color:var(--text);font-weight:600;">📑 Reconnaissance Intelligence Report</h3>
+          <span style="font-size:11px;color:var(--muted);background:var(--bg3);padding:2px 8px;border-radius:4px;">Pure Technical Recon — Zero Vulnerability Assumptions</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <select id="reportFormatSelect" class="inp" style="padding:4px 8px;font-size:12px;width:120px;">
+            <option value="markdown">Markdown (.md)</option>
+            <option value="json">JSON (.json)</option>
+            <option value="csv">CSV (.csv)</option>
+          </select>
+          <button class="btn btn-primary" onclick="generateAndRenderReport()">Compile Dossier</button>
+          <button class="btn btn-ghost" onclick="downloadCompiledReport()">⬇ Export</button>
+        </div>
+      </div>
+      <div id="reportContentWrap" style="flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:16px;overflow-y:auto;font-family:monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;color:var(--text);">
+Click 'Compile Dossier' to aggregate and generate the complete technical reconnaissance report for the active target.
+      </div>
+    </div>
+
+  </div><!-- /right-panel -->
+</div><!-- /main -->
+
+<!-- ── DELETE MODAL ── -->
+<div class="overlay" id="deleteModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Delete Project</h3>
+    <div class="modal-warn">⚠ This action is permanent and cannot be undone.</div>
+    <p>All scan data, findings, and history for <strong style="color:var(--text)">Q3 / 2625</strong> will be permanently removed.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SWITCH MODAL ── -->
+<div class="overlay" id="switchModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Switch Project</h3>
+    <p>Select a project to switch to, or create a new one.</p>
+    <div id="projectListContainer" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('switchModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── NEW PROJECT MODAL ── -->
+<div class="overlay" id="newModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>New Project</h3>
+    <p>Create a new reconnaissance project to organize your targets and scans.</p>
+    <div class="form-group" style="padding:0;margin-bottom:8px;">
+      <label class="form-label">Project Name</label>
+      <input class="inp" type="text" placeholder="e.g. Bug Bounty · H1" id="newProjectName"/>
+    </div>
+    <div class="form-group" style="padding:0;margin-bottom:16px;">
+      <label class="form-label">Initial Target</label>
+      <input class="inp" type="text" placeholder="domain.com or 10.0.0.0/24" id="newProjectTarget"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('newModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmNew()">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot" id="toastDot"></div>
+  <span id="toastMsg"></span>
+</div>
+
+
+<script>
+
+/* ═══════════════════════════════════════
+   RECONX V2 DASHBOARD — CORE CONTROLLER
+═══════════════════════════════════════ */
+
+// Security & API Helpers
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Active Level 5 pure recon adapters. Retired: nuclei (vulnerability scanning prohibited in v3.0)
+const EXECUTABLE_TOOLS = new Set(['subfinder', 'dnsx', 'httpx', 'nmap', 'gobuster', 'katana']);
+
+function getAuthHeaders() {
+  const token = localStorage.getItem('reconx_token') || sessionStorage.getItem('reconx_token');
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+function promptForAuthToken() {
+  const current = localStorage.getItem('reconx_token') || '';
+  const token = prompt('Enter ReconX API Bearer JWT token:', current);
+  if (token !== null) {
+    if (token.trim()) {
+      localStorage.setItem('reconx_token', token.trim());
+      showToast('API Bearer Token saved');
+    } else {
+      localStorage.removeItem('reconx_token');
+      showToast('API Bearer Token cleared');
+    }
+  }
+}
+
+// Application State
+const state = {
+  isRunning: false,
+  activeCategory: 'recon',
+  activeRightTab: 'terminal',
+  activeProject: 'Q3 / 2625',
+  target: 'scanme.nmap.com',
+  openPorts: 2,
+  services: 2,
+  lastScan: '11:54:33',
+  duration: '88.9s',
+  status: 'Idle',
+  projects: [
+    { id: 'proj-1', name: 'Q3 / 2625', target: 'scanme.nmap.com', ports: 2, services: 2 },
+    { id: 'proj-2', name: 'Q2 / 1841', target: 'target.internal', ports: 5, services: 4 },
+    { id: 'proj-3', name: 'Labs / Dev', target: '192.168.1.0/24', ports: 12, services: 9 }
+  ],
+  expandedTools: { 'nmap': true },
+  subdomains: [
+    { host: 'api.scanme.nmap.com', ip: '45.33.32.156', cname: 'api-lb.scanme.nmap.org', source: 'subfinder', status: '200 OK' },
+    { host: 'admin.scanme.nmap.com', ip: '45.33.32.156', cname: 'direct', source: 'amass', status: '403 Forbidden' },
+    { host: 'vpn.scanme.nmap.com', ip: '45.33.32.158', cname: 'vpn-gw.nmap.org', source: 'assetfinder', status: '200 OK' },
+    { host: 'dev.scanme.nmap.com', ip: '45.33.32.160', cname: 'dev-cluster.local', source: 'findomain', status: '503 Svc Unavail' },
+    { host: 'mail.scanme.nmap.com', ip: '45.33.32.157', cname: 'mail-mx.nmap.org', source: 'chaos', status: '200 OK' },
+    { host: 'auth.scanme.nmap.com', ip: '45.33.32.159', cname: 'auth-idp.nmap.org', source: 'subfinder', status: '302 Redirect' },
+    { host: 'staging.scanme.nmap.com', ip: '45.33.32.161', cname: 'staging-k8s.internal', source: 'dnsx', status: '200 OK' }
+  ],
+  endpoints: [
+    { path: '/robots.txt', status: 200, size: '142 B', type: 'text/plain', tool: 'gobuster' },
+    { path: '/sitemap.xml', status: 200, size: '2.4 KB', type: 'application/xml', tool: 'katana' },
+    { path: '/api/v1/health', status: 200, size: '48 B', type: 'application/json', tool: 'ffuf' },
+    { path: '/api/v1/auth', status: 401, size: '64 B', type: 'application/json', tool: 'ffuf' },
+    { path: '/admin/login', status: 200, size: '4.8 KB', type: 'text/html', tool: 'gobuster' },
+    { path: '/dashboard', status: 302, size: '0 B', type: 'text/html', tool: 'waybackurls' },
+    { path: '/.git/HEAD', status: 403, size: '280 B', type: 'text/html', tool: 'ffuf' },
+    { path: '/.env', status: 403, size: '280 B', type: 'text/html', tool: 'gobuster' },
+    { path: '/server-status', status: 403, size: '312 B', type: 'text/html', tool: 'gobuster' },
+    { path: '/swagger.json', status: 200, size: '34.2 KB', type: 'application/json', tool: 'gau' },
+    { path: '/openapi.json', status: 200, size: '31.5 KB', type: 'application/json', tool: 'katana' },
+    { path: '/metrics', status: 401, size: '52 B', type: 'text/plain', tool: 'ffuf' }
+  ],
+  toolState: {
+    'nmap': { scanType: '-sV', ports: '1-1000', timing: 'T4', sV: true, os: false, sC: false },
+    'subfinder': { allSources: true, recursive: false },
+    'amass': { passive: true, brute: false },
+    'assetfinder': { subsOnly: true },
+    'findomain': { quiet: true, resolved: true },
+    'chaos': { key: 'auto', silent: true },
+    'dnsx': { resolver: '8.8.8.8,1.1.1.1', silent: true, resp: true },
+    'masscan': { rate: '10000', ports: '1-10000' },
+    'naabu': { topPorts: '100', verify: true },
+    'theharvester': { limit: '500', sources: 'all' },
+    'shodan': { history: false, vulns: false },
+    'nikto': { tuning: '1,2,3,b', ssl: true },
+    'searchsploit': { mirror: false, exact: true },
+    'vulners': { minCvss: '7.0' },
+    'sslscan': { heartbleed: true, tlsall: true },
+    'wpscan': { enum: 'vp,vt,tt', mode: 'aggressive' },
+    'gobuster': { ext: 'php,html,js,txt', threads: '30' },
+    'katana': { depth: '3', headless: true },
+    'ffuf': { codes: '200,301', threads: '40' },
+    'waybackurls': { noSubs: false },
+    'gau': { subs: true },
+    'whatweb': { aggression: '3' },
+    'aws_enum': { region: 'all' },
+    'azure_enum': { checkBlobs: true },
+    'gcp_enum': { checkBuckets: true },
+    's3_scanner': { dumpReadable: true },
+    'cloud_discovery': { correlateAsn: true }
+  },
+  findings: [
+    { id: 'f-1', title: '22/tcp — SSH Open', meta: 'OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13 · 45.33.32.156', type: 'open-port', badge: 'Open Port', badgeCls: 'fb-open' },
+    { id: 'f-2', title: '80/tcp — HTTP Open', meta: 'Apache httpd 2.4.7 · 45.33.32.156', type: 'open-port', badge: 'Open Port', badgeCls: 'fb-open' },
+    { id: 'f-3', title: 'Host Identified', meta: 'scanme.nmap.com → 45.33.32.156 · rDNS: scanme.nmap.org', type: 'info-host', badge: 'Host Info', badgeCls: 'fb-info' },
+    { id: 'f-4', title: 'OS Fingerprint', meta: 'Linux · CPE: cpe:/o:linux:linux_kernel', type: 'warn-port', badge: 'OS Info', badgeCls: 'fb-warn' }
+  ],
+  history: [
+    { target: 'scanme.nmap.com', detail: 'Nmap · 2 open ports · 88.9s', time: 'Today 11:54', success: true },
+    { target: '192.168.1.0/24', detail: 'Nmap · 12 open ports · 142s', time: 'Yesterday 09:22', success: true },
+    { target: 'testphp.vulnweb.com', detail: 'Nmap · Timeout after 60s', time: 'Jun 8 · 14:07', success: false },
+    { target: 'demo.ine.com', detail: 'Nmap · 5 open ports · 37.2s', time: 'Jun 7 · 18:45', success: true }
+  ]
+};
+
+// Initial Log Lines
+const initLog = [
+  {c:'tc',  h:'# Executing 1 tool(s) against scanme.nmap.com'},
+  {c:'',    h:''},
+  {c:'thead',h:'— Nmap —'},
+  {c:'',    h:'<span class="tp">pentdash@kali</span><span class="tlbl">:~$</span> <span class="tcmd">nmap -sV -sV -T4 -p 1-1000 scanme.nmap.com</span>'},
+  {c:'ti',  h:'Nmap scan report for <span class="th">scanme.nmap.com</span> (<span class="th">45.33.32.156</span>)'},
+  {c:'tval',h:'Host is up (0.24s latency).'},
+  {c:'tval',h:'Other addresses for scanme.nmap.com (not scanned): 2600:3c01::f03c:91ff:fe18:bb2f'},
+  {c:'tlbl',h:'rDNS record for 45.33.32.156: scanme.nmap.org'},
+  {c:'tval',h:'Not shown: 998 closed tcp ports (conn-refused)'},
+  {c:'',    h:'<span class="tlbl">PORT      STATE  SERVICE  VERSION</span>'},
+  {c:'',    h:'<span class="tport">22/tcp</span>    <span class="topen">open</span>   <span class="tlbl">ssh</span>      <span class="tval">OpenSSH 6.6.1p1 Ubuntu 2ubuntu2.13 (Ubuntu Linux; protocol 2.0)</span>'},
+  {c:'',    h:'<span class="tport">80/tcp</span>    <span class="topen">open</span>   <span class="tlbl">http?</span>'},
+  {c:'tval',h:'Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel'},
+  {c:'tval',h:'Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .'},
+  {c:'tlbl',h:'Nmap done: 1 IP address (1 host up) scanned in 88.89 seconds'},
+  {c:'tw',  h:'[!] Process killed after 60s timeout.'},
+  {c:'te',  h:'✗  Nmap exited with code -1'},
+  {c:'',    h:''},
+  {c:'ts',  h:'✓  All tools completed at 11:54:33'},
+];
+
+// Tool Definitions per Category
+const categories = {
+  'subdomain': {
+    title: 'Subdomain Enumeration (Manual Workflow)',
+    desc: 'Perform manual multi-engine subdomain discovery with active/passive tool selection, wordlists, and DNS resolvers.',
+    manualWorkflow: true,
+    tools: [
+      { id: 'subfinder', name: 'Subfinder', desc: 'subfinder -d {target} -silent -all' },
+      { id: 'amass', name: 'Amass Enum', desc: 'amass enum -passive -d {target}' },
+      { id: 'assetfinder', name: 'Assetfinder', desc: 'assetfinder --subs-only {target}' },
+      { id: 'findomain', name: 'Findomain', desc: 'findomain -t {target} --quiet' },
+      { id: 'chaos', name: 'Chaos Client', desc: 'chaos -d {target} -silent' },
+      { id: 'dnsx', name: 'Dnsx Resolver', desc: 'dnsx -d {target} -silent -a -resp' }
+    ]
+  },
+  'fuzzing': {
+    title: 'Directory &amp; File Fuzzing (Manual Workflow)',
+    desc: 'Execute manual content discovery, endpoint discovery, and file fuzzing with recursive wordlist matching.',
+    manualWorkflow: true,
+    tools: [
+      { id: 'gobuster', name: 'Gobuster Dir', desc: 'gobuster dir -u https://{target} -w /wordlists/dir.txt -t 30' },
+      { id: 'katana', name: 'Katana Crawler', desc: 'katana -u https://{target} -depth 3 -jc' },
+      { id: 'ffuf', name: 'Ffuf Fuzzer', desc: 'ffuf -u https://{target}/FUZZ -w /wordlists/common.txt -mc 200,301' },
+      { id: 'waybackurls', name: 'Waybackurls', desc: 'waybackurls {target}' },
+      { id: 'gau', name: 'GAU (GetAllUrls)', desc: 'gau --subs {target}' }
+    ]
+  },
+  'recon': {
+    title: 'Recon & Info Gathering',
+    desc: 'Discover live hosts, open ports, subdomains, and exposed services.',
+    tools: [
+      { id: 'nmap', name: 'Nmap', desc: 'nmap -sV -T4 -p 1-1000', hasDrawer: true },
+      { id: 'subfinder', name: 'Subfinder', desc: 'subfinder -d {target} -silent -all' },
+      { id: 'amass', name: 'Amass', desc: 'amass enum -passive -d {target}' },
+      { id: 'masscan', name: 'Masscan', desc: 'masscan {target} -p 1-10000 --rate 10000' },
+      { id: 'naabu', name: 'Naabu', desc: 'naabu -host {target} -top-ports 100 -silent' },
+      { id: 'theharvester', name: 'theHarvester', desc: 'theHarvester -d {target} -b all -l 500' },
+      { id: 'shodan', name: 'Shodan CLI', desc: 'shodan host {target}' }
+    ]
+  },
+  'exposure': {
+    title: 'Exposures &amp; Technology Enumeration',
+    desc: 'Enumerate exposed panels, configuration files, SSL/TLS certificates, and technology signatures without vulnerability exploits.',
+    tools: [
+      { id: 'sslscan', name: 'SSLScan', desc: 'sslscan --tlsall {target}:443' },
+      { id: 'wpscan', name: 'WPScan (Enumeration)', desc: 'wpscan --url {target} --enumerate u,vp,vt' },
+      { id: 'nikto', name: 'Nikto (Header Check)', desc: 'nikto -h {target} -Tuning 1,b' }
+    ]
+  },
+  'vuln': {
+    title: 'Exposures &amp; Technology Enumeration',
+    desc: 'Enumerate exposed panels, configuration files, SSL/TLS certificates, and technology signatures.',
+    tools: [
+      { id: 'sslscan', name: 'SSLScan', desc: 'sslscan --tlsall {target}:443' }
+    ]
+  },
+  'web': {
+    title: 'Web Enumeration & Content',
+    desc: 'Fuzz directories, discover endpoints, and fingerprint web applications.',
+    tools: [
+      { id: 'gobuster', name: 'Gobuster', desc: 'gobuster dir -u https://{target} -w /wordlists/dir.txt' },
+      { id: 'katana', name: 'Katana', desc: 'katana -u https://{target} -depth 3 -jc' },
+      { id: 'ffuf', name: 'Ffuf', desc: 'ffuf -u https://{target}/FUZZ -w /wordlists/common.txt' },
+      { id: 'waybackurls', name: 'Waybackurls', desc: 'waybackurls {target}' },
+      { id: 'gau', name: 'GAU (GetAllUrls)', desc: 'gau --subs {target}' },
+      { id: 'whatweb', name: 'WhatWeb', desc: 'whatweb -a 3 https://{target}' }
+    ]
+  },
+  'cloud': {
+    title: 'Cloud & Asset Discovery',
+    desc: 'Audit cloud buckets, IAM perms, and cloud infrastructure assets.',
+    tools: [
+      { id: 'aws_enum', name: 'AWS Enumeration', desc: 'aws_enumeration {target}' },
+      { id: 'azure_enum', name: 'Azure Enumeration', desc: 'azure_enumeration {target}' },
+      { id: 'gcp_enum', name: 'GCP Enumeration', desc: 'gcp_enumeration {target}' },
+      { id: 's3_scanner', name: 'S3 Scanner', desc: 's3_scanner {target}' },
+      { id: 'cloud_discovery', name: 'Cloud Asset Discovery', desc: 'cloud_asset_discovery {target}' }
+    ]
+  }
+};
+
+/* ═══════════ RENDERING FUNCTIONS ═══════════ */
+
+function getToolPreview(toolId) {
+  const target = document.getElementById('targetScope')?.value.trim() || state.target;
+  const cfg = state.toolState[toolId] || {};
+  switch(toolId) {
+    case 'nmap': {
+      const type = cfg.scanType || '-sV';
+      const ports = cfg.ports || '1-1000';
+      const timing = cfg.timing || 'T4';
+      return `nmap ${type} -${timing} -p ${ports} ${target}`;
+    }
+    case 'subfinder': return `subfinder -d ${target} -silent -all`;
+    case 'amass': return `amass enum -passive -d ${target}`;
+    case 'assetfinder': return `assetfinder --subs-only ${target}`;
+    case 'findomain': return `findomain -t ${target} --quiet`;
+    case 'chaos': return `chaos -d ${target} -silent`;
+    case 'dnsx': return `dnsx -d ${target} -silent -a -resp`;
+    case 'masscan': return `masscan ${target} -p 1-10000 --rate 10000`;
+    case 'naabu': return `naabu -host ${target} -top-ports 100 -silent`;
+    case 'theharvester': return `theHarvester -d ${target} -b all -l 500`;
+    case 'shodan': return `shodan host ${target}`;
+    case 'nikto': return `nikto -h ${target} -Tuning 1,2,3,b`;
+    case 'searchsploit': return `searchsploit --nmap ${target}.xml`;
+    case 'vulners': return `vulners-cli -s ${target}`;
+    case 'sslscan': return `sslscan --tlsall ${target}:443`;
+    case 'wpscan': return `wpscan --url ${target} --enumerate vp,vt`;
+    case 'gobuster': return `gobuster dir -u https://${target} -w /wordlists/dir.txt -t 30`;
+    case 'katana': return `katana -u https://${target} -depth 3 -jc`;
+    case 'ffuf': return `ffuf -u https://${target}/FUZZ -w /wordlists/common.txt -mc 200,301`;
+    case 'waybackurls': return `waybackurls ${target}`;
+    case 'gau': return `gau --subs ${target}`;
+    case 'whatweb': return `whatweb -a 3 https://${target}`;
+    case 'aws_enum': return `aws_enumeration ${target}`;
+    case 'azure_enum': return `azure_enumeration ${target}`;
+    case 'gcp_enum': return `gcp_enumeration ${target}`;
+    case 's3_scanner': return `s3_scanner ${target}`;
+    case 'cloud_discovery': return `cloud_asset_discovery ${target}`;
+    default: return `${toolId} ${target}`;
+  }
+}
+
+function renderToolsForCategory(catKey) {
+  const container = document.getElementById('categoryToolsContainer');
+  if (!container) return;
+  const cat = categories[catKey] || categories['recon'];
+  
+  let html = '';
+  cat.tools.forEach(tool => {
+    const isExpanded = !!state.expandedTools[tool.id];
+    const preview = getToolPreview(tool.id);
+    const activeClass = isExpanded ? 'active' : '';
+    const isExec = EXECUTABLE_TOOLS.has(tool.id);
+    const badgeText = isExec ? 'active' : 'preview';
+    const badgeClass = isExec ? 'badge b-active' : 'badge b-soon';
+    const runTitle = isExec ? `Run ${tool.name} (Live Backend Adapter)` : `${tool.name} (Roadmap Preview)`;
+    
+    html += `
+      <div class="tool-item ${activeClass}" id="tool-item-${tool.id}" onclick="toggleToolExpand('${tool.id}')">
+        <div class="tool-row">
+          <div class="tool-name-row">
+            <span class="tool-name">${tool.name}</span>
+            <span class="${badgeClass}" id="badge-${tool.id}">${badgeText}</span>
+          </div>
+          <div class="tool-actions">
+            <button class="icon-btn" title="${runTitle}" onclick="event.stopPropagation(); runSingleTool('${tool.id}')" aria-label="${runTitle}">${isExec ? '▶' : '⏸'}</button>
+            <button class="icon-btn" title="Configure ${tool.name}" onclick="event.stopPropagation(); toggleToolExpand('${tool.id}')" aria-label="Configure ${tool.name}">›</button>
+          </div>
+        </div>
+        <div class="tool-desc" id="preview-${tool.id}">${preview}</div>
+      </div>
+    `;
+
+    // Nmap custom drawer or generic drawer
+    if (tool.id === 'nmap') {
+      html += `
+        <div id="expand-nmap" class="tool-expanded" style="display:${isExpanded ? 'block' : 'none'};">
+          <div class="sub-row">
+            <div class="form-group">
+              <label class="form-label">Scan Type</label>
+              <select class="inp" id="nmapType" onchange="updateNmapConfig()">
+                <option value="-sV">-sV - Version Detec...</option>
+                <option value="-sS">-sS - SYN Scan</option>
+                <option value="-sT">-sT - TCP Connect</option>
+                <option value="-sU">-sU - UDP Scan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Port Range</label>
+              <input class="inp" id="nmapPorts" type="text" value="${state.toolState.nmap.ports}" oninput="updateNmapConfig()"/>
+            </div>
+          </div>
+          <div class="sub-row">
+            <div class="form-group">
+              <label class="form-label">Timing</label>
+              <select class="inp" id="nmapTiming" onchange="updateNmapConfig()">
+                <option value="T4">T4 - Aggressive</option>
+                <option value="T1">T1 - Sneaky</option>
+                <option value="T2">T2 - Polite</option>
+                <option value="T3">T3 - Normal</option>
+                <option value="T5">T5 - Insane</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Output</label>
+              <select class="inp">
+                <option>Normal (stdout)</option>
+                <option>XML</option>
+                <option>Grepable</option>
+              </select>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-lbl">Service Version Detection (-sV)</span>
+            <button class="toggle ${state.toolState.nmap.sV ? 'on' : ''}" onclick="toggleNmapFlag('sV', this)" aria-label="Toggle Service Version"></button>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-lbl">OS Detection (-O)</span>
+            <button class="toggle ${state.toolState.nmap.os ? 'on' : ''}" onclick="toggleNmapFlag('os', this)" aria-label="Toggle OS Detection"></button>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-lbl">Script Scan (-sC)</span>
+            <button class="toggle ${state.toolState.nmap.sC ? 'on' : ''}" onclick="toggleNmapFlag('sC', this)" aria-label="Toggle Script Scan"></button>
+          </div>
+          <p class="expand-note">These options override general settings for this tool only.</p>
+        </div>
+      `;
+    } else {
+      // Generic options drawer for other tools
+      html += `
+        <div id="expand-${tool.id}" class="tool-expanded" style="display:${isExpanded ? 'block' : 'none'};">
+          <div class="sub-row">
+            <div class="form-group">
+              <label class="form-label">Execution Mode</label>
+              <select class="inp" onchange="updateGenericConfig('${tool.id}')">
+                <option>Standard Mode</option>
+                <option>Aggressive</option>
+                <option>Stealth / Passive</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Concurrency / Threads</label>
+              <input class="inp" type="number" value="25" oninput="updateGenericConfig('${tool.id}')"/>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-lbl">Output Verbosity / JSON</span>
+            <button class="toggle on" onclick="this.classList.toggle('on')" aria-label="Toggle Verbosity"></button>
+          </div>
+          <p class="expand-note">Configured for execution against current target scope.</p>
+        </div>
+      `;
+    }
+  });
+
+  container.innerHTML = html;
+}
+
+function updateNmapConfig() {
+  const type = document.getElementById('nmapType')?.value || '-sV';
+  const ports = document.getElementById('nmapPorts')?.value || '1-1000';
+  const timing = document.getElementById('nmapTiming')?.value || 'T4';
+  state.toolState.nmap.scanType = type;
+  state.toolState.nmap.ports = ports;
+  state.toolState.nmap.timing = timing;
+  const p = document.getElementById('preview-nmap');
+  if (p) p.textContent = getToolPreview('nmap');
+}
+
+function toggleNmapFlag(flag, btn) {
+  btn.classList.toggle('on');
+  state.toolState.nmap[flag] = btn.classList.contains('on');
+  updateNmapConfig();
+}
+
+function updateGenericConfig(id) {
+  const p = document.getElementById(`preview-${id}`);
+  if (p) p.textContent = getToolPreview(id);
+}
+
+function toggleToolExpand(id) {
+  const drawer = document.getElementById(`expand-${id}`);
+  const item = document.getElementById(`tool-item-${id}`);
+  if (!drawer) return;
+  const isOpen = drawer.style.display !== 'none';
+  drawer.style.display = isOpen ? 'none' : 'block';
+  state.expandedTools[id] = !isOpen;
+  if (item) {
+    if (!isOpen) item.classList.add('active');
+    else item.classList.remove('active');
+  }
+}
+
+function updateAllPreviews() {
+  const target = document.getElementById('targetScope')?.value.trim() || 'scanme.nmap.com';
+  state.target = target;
+  document.getElementById('statTarget').textContent = target;
+  
+  const cat = categories[state.activeCategory];
+  if (!cat) return;
+  cat.tools.forEach(t => {
+    const p = document.getElementById(`preview-${t.id}`);
+    if (p) p.textContent = getToolPreview(t.id);
+  });
+}
+
+
+/* ═══════════ TABLE RENDERING & EXPORTS ═══════════ */
+
+function renderSubdomainsTable(filterText = '') {
+  const tbody = document.getElementById('subdomainsTableBody');
+  const statusEl = document.getElementById('subdomainFilterStatus');
+  const countEl = document.getElementById('subdomainsCount');
+  if (!tbody) return;
+  
+  const q = filterText.toLowerCase().trim();
+  const filtered = state.subdomains.filter(s => {
+    return !q || s.host.toLowerCase().includes(q) || s.ip.toLowerCase().includes(q) || s.source.toLowerCase().includes(q);
+  });
+  
+  if (statusEl) statusEl.textContent = `Showing ${filtered.length} of ${state.subdomains.length} records`;
+  if (countEl) countEl.textContent = state.subdomains.length;
+  
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No matching subdomains discovered.</td></tr>`;
+    return;
+  }
+  
+  tbody.innerHTML = filtered.map(s => {
+    const badgeClass = s.status.includes('200') ? 'badge-status-200' : (s.status.includes('403') ? 'badge-status-403' : 'badge-status-301');
+    return `
+      <tr>
+        <td style="font-weight:600;color:var(--text);">${escapeHtml(s.host)}</td>
+        <td style="color:var(--blue);">${escapeHtml(s.ip)}</td>
+        <td style="color:var(--muted);">${escapeHtml(s.cname)}</td>
+        <td><span class="badge b-active">${escapeHtml(s.source)}</span></td>
+        <td><span class="finding-badge ${badgeClass}">${escapeHtml(s.status)}</span></td>
+        <td>
+          <button class="td-btn" onclick="navigator.clipboard.writeText('${escapeHtml(s.host)}'); showToast('Copied host to clipboard')">Copy</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterSubdomainsTable() {
+  const input = document.getElementById('subdomainSearchInput');
+  renderSubdomainsTable(input ? input.value : '');
+}
+
+function renderFuzzingTable(filterText = '', statusFilter = 'all') {
+  const tbody = document.getElementById('fuzzingTableBody');
+  const statusEl = document.getElementById('fuzzingFilterStatus');
+  const countEl = document.getElementById('fuzzingCount');
+  if (!tbody) return;
+  
+  const q = filterText.toLowerCase().trim();
+  const filtered = state.endpoints.filter(e => {
+    const matchText = !q || e.path.toLowerCase().includes(q) || e.type.toLowerCase().includes(q) || e.tool.toLowerCase().includes(q);
+    const matchStatus = statusFilter === 'all' || 
+      (statusFilter === '200' && e.status === 200) ||
+      (statusFilter === '301' && (e.status === 301 || e.status === 302)) ||
+      (statusFilter === '401' && (e.status === 401 || e.status === 403));
+    return matchText && matchStatus;
+  });
+  
+  if (statusEl) statusEl.textContent = `Showing ${filtered.length} of ${state.endpoints.length} records`;
+  if (countEl) countEl.textContent = state.endpoints.length;
+  
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No matching endpoints discovered.</td></tr>`;
+    return;
+  }
+  
+  tbody.innerHTML = filtered.map(e => {
+    let badgeClass = 'badge-status-200';
+    if (e.status === 301 || e.status === 302) badgeClass = 'badge-status-301';
+    else if (e.status === 401) badgeClass = 'badge-status-401';
+    else if (e.status === 403) badgeClass = 'badge-status-403';
+    
+    return `
+      <tr>
+        <td style="font-weight:600;color:var(--blue);">${escapeHtml(e.path)}</td>
+        <td><span class="finding-badge ${badgeClass}">${e.status}</span></td>
+        <td style="color:var(--text);">${escapeHtml(e.size)}</td>
+        <td style="color:var(--muted);">${escapeHtml(e.type)}</td>
+        <td><span class="badge b-active">${escapeHtml(e.tool)}</span></td>
+        <td>
+          <button class="td-btn" onclick="navigator.clipboard.writeText('https://${state.target}${escapeHtml(e.path)}'); showToast('Copied URL to clipboard')">Copy</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterFuzzingTable() {
+  const input = document.getElementById('fuzzingSearchInput');
+  const sel = document.getElementById('fuzzingStatusFilter');
+  renderFuzzingTable(input ? input.value : '', sel ? sel.value : 'all');
+}
+
+function downloadFile(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast(`Exported ${filename}`);
+}
+
+function exportSubdomainsCSV() {
+  let csv = 'Host,IP,CNAME,Source,Status\n';
+  state.subdomains.forEach(s => {
+    csv += `"${s.host}","${s.ip}","${s.cname}","${s.source}","${s.status}"\n`;
+  });
+  downloadFile(`reconx_subdomains_${state.target}.csv`, csv, 'text/csv');
+}
+
+function exportSubdomainsJSON() {
+  const json = JSON.stringify(state.subdomains, null, 2);
+  downloadFile(`reconx_subdomains_${state.target}.json`, json, 'application/json');
+}
+
+function exportFuzzingCSV() {
+  let csv = 'Path,Status,Size,Type,Tool\n';
+  state.endpoints.forEach(e => {
+    csv += `"${e.path}",${e.status},"${e.size}","${e.type}","${e.tool}"\n`;
+  });
+  downloadFile(`reconx_endpoints_${state.target}.csv`, csv, 'text/csv');
+}
+
+function exportFuzzingJSON() {
+  const json = JSON.stringify(state.endpoints, null, 2);
+  downloadFile(`reconx_endpoints_${state.target}.json`, json, 'application/json');
+}
+
+/* ═══════════ TAB SWITCHING ═══════════ */
+
+function switchTab(el, id) {
+  document.querySelectorAll('.topnav-center .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  state.activeCategory = id;
+
+  const cat = categories[id] || categories['recon'];
+  const titleEl = document.getElementById('panelTitle');
+  const descEl = document.getElementById('panelDesc');
+  if (titleEl) titleEl.innerHTML = cat.title;
+  if (descEl) descEl.innerHTML = cat.desc;
+
+  const runBtnTxt = document.getElementById('runBtnTxt');
+  if (runBtnTxt) {
+    if (id === 'subdomain') runBtnTxt.textContent = 'Run Subdomain Enumeration (Manual)';
+    else if (id === 'fuzzing') runBtnTxt.textContent = 'Run Directory & File Fuzzing (Manual)';
+    else runBtnTxt.textContent = 'Run ' + (cat.title.split(' ')[0] || 'All') + ' Tools';
+  }
+
+  renderToolsForCategory(id);
+}
+
+function switchRTab(name, el) {
+  state.activeRightTab = name;
+  ['terminal','subdomains','fuzzing','findings','history','graph','tech','timeline','report'].forEach(v => {
+    const view = document.getElementById('view-'+v);
+    if(view) {
+      view.style.display = 'none';
+      view.classList.remove('visible');
+    }
+  });
+  document.querySelectorAll('.rtab').forEach(t => t.classList.remove('active'));
+  
+  const view = document.getElementById('view-'+name);
+  if (view) {
+    if (name === 'terminal') {
+      view.style.display = 'flex';
+    } else if (name === 'subdomains') {
+      view.style.display = 'flex';
+      view.classList.add('visible');
+      renderSubdomainsTable();
+    } else if (name === 'fuzzing') {
+      view.style.display = 'flex';
+      view.classList.add('visible');
+      renderFuzzingTable();
+    } else if (name === 'graph') {
+      view.style.display = 'flex';
+      view.classList.add('visible');
+      loadAttackSurfaceGraph();
+    } else if (name === 'tech') {
+      view.style.display = 'flex';
+      view.classList.add('visible');
+      loadTechnologies();
+    } else if (name === 'timeline') {
+      view.style.display = 'flex';
+      view.classList.add('visible');
+      loadTimelineAndSnapshots();
+    } else if (name === 'report') {
+      view.style.display = 'flex';
+      view.classList.add('visible');
+    } else {
+      view.style.display = 'block';
+      view.classList.add('visible');
+    }
+  }
+  if (el) el.classList.add('active');
+}
+
+/* ═══════════ LOG RENDERING & EXECUTION ═══════════ */
+
+function renderLog(lines) {
+  const b = document.getElementById('termBody');
+  if (!b) return;
+  b.innerHTML = lines.map(l =>
+    `<span class="tline ${l.c}">${l.h || '&nbsp;'}</span>
+`
+  ).join('');
+  b.scrollTop = b.scrollHeight;
+}
+
+function appendLogLine(c, h) {
+  const b = document.getElementById('termBody');
+  if (!b) return;
+  const sp = document.createElement('span');
+  sp.className = `tline ${c}`;
+  sp.innerHTML = (h || '&nbsp;');
+  b.appendChild(document.createTextNode('\n'));
+  b.appendChild(sp);
+  b.scrollTop = b.scrollHeight;
+}
+
+function finishWorkflowExecution() {
+  state.isRunning = false;
+  const btn = document.getElementById('runBtn');
+  if (btn) {
+    btn.classList.remove('running');
+    const txt = document.getElementById('runBtnTxt');
+    if (txt) txt.textContent = 'Start Recon';
+  }
+  const livePill = document.getElementById('livePill');
+  if (livePill) livePill.classList.add('idle');
+  const dot = document.getElementById('scanStatusDot');
+  if (dot) {
+    dot.classList.add('green');
+    dot.style.background = 'var(--green)';
+    dot.style.animation = 'none';
+  }
+  const statusVal = document.getElementById('scanStatusVal');
+  if (statusVal) {
+    statusVal.textContent = 'Idle';
+    statusVal.style.color = 'var(--green)';
+  }
+  const now = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const execTime = document.getElementById('execTime');
+  if (execTime) execTime.textContent = `Finished at ${now}`;
+  const lastScan = document.getElementById('statLastScan');
+  if (lastScan) lastScan.textContent = now;
+}
+
+function runSingleTool(toolId) {
+  if (state.isRunning) return;
+  const target = document.getElementById('targetScope')?.value.trim() || state.target;
+  const cat = categories[state.activeCategory] || categories['recon'];
+  const tool = cat.tools.find(t => t.id === toolId) || { id: toolId, name: toolId };
+
+  if (!EXECUTABLE_TOOLS.has(toolId)) {
+    switchRTab('terminal', document.getElementById('tab-terminal'));
+    appendLogLine('thead', `— ${tool.name} —`);
+    appendLogLine('twarn', `[Roadmap Preview] ${tool.name} is a designated Roadmap tool without a live backend adapter.`);
+    appendLogLine('ti', `[Active Adapters] The following 6 tools are fully implemented: Subfinder, Dnsx, HTTPX, Nmap, Gobuster, Katana.`);
+    return;
+  }
+
+  executeWorkflow([tool], target);
+}
+
+function runAllTools() {
+  if (state.isRunning) return;
+  const target = document.getElementById('targetScope')?.value.trim() || state.target;
+  const cat = categories[state.activeCategory] || categories['recon'];
+  executeWorkflow(cat.tools, target);
+}
+
+async function executeWorkflow(tools, target) {
+  state.isRunning = true;
+  switchRTab('terminal', document.getElementById('tab-terminal'));
+
+  const btn = document.getElementById('runBtn');
+  if (btn) btn.classList.add('running');
+  const txt = document.getElementById('runBtnTxt');
+  if (txt) txt.textContent = 'Running...';
+
+  const livePill = document.getElementById('livePill');
+  if (livePill) livePill.classList.remove('idle');
+  
+  const dot = document.getElementById('scanStatusDot');
+  if (dot) {
+    dot.classList.remove('green');
+    dot.style.background = 'var(--amber)';
+    dot.style.animation = 'pulse 1s ease infinite';
+  }
+  
+  const statusVal = document.getElementById('scanStatusVal');
+  if (statusVal) {
+    statusVal.textContent = 'Running';
+    statusVal.style.color = 'var(--amber)';
+  }
+  const statTarget = document.getElementById('statTarget');
+  if (statTarget) statTarget.textContent = target;
+  
+  const startTimeStr = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const execTime = document.getElementById('execTime');
+  if (execTime) execTime.textContent = `Started at ${startTimeStr}`;
+  const termTitle = document.getElementById('termTitle');
+  if (termTitle) termTitle.textContent = `reconx — execution · ${target}`;
+
+  const body = document.getElementById('termBody');
+  if (body) body.innerHTML = '';
+
+  appendLogLine('tc', `# Initializing ReconX execution engine`);
+  appendLogLine('ti', `[Pipeline] Target Scope: ${target} · Local-First Verified`);
+  appendLogLine('', '');
+
+  const executableTools = tools.filter(t => EXECUTABLE_TOOLS.has(t.id));
+  const previewTools = tools.filter(t => !EXECUTABLE_TOOLS.has(t.id));
+
+  if (previewTools.length > 0) {
+    appendLogLine('tc', `[Notice] ${previewTools.length} preview tools skipped (${previewTools.map(t => t.name).join(', ')}).`);
+    appendLogLine('tc', `[Notice] Executing ${executableTools.length} verified Level 5 tool adapters.`);
+    appendLogLine('', '');
+  }
+
+  if (executableTools.length === 0) {
+    appendLogLine('twarn', `[Warning] No active backend adapters selected in this category.`);
+    appendLogLine('ti', `[Active Adapters] Subfinder, Dnsx, HTTPX, Nmap, Gobuster, Katana.`);
+    finishWorkflowExecution();
+    return;
+  }
+
+  for (const t of executableTools) {
+    const badge = document.getElementById(`badge-${t.id}`);
+    if (badge) {
+      badge.textContent = 'running';
+      badge.className = 'badge b-run';
+    }
+
+    appendLogLine('thead', `— ${t.name} (Live Backend Adapter) —`);
+    const preview = getToolPreview(t.id);
+    appendLogLine('', `<span class="tp">reconx@local</span><span class="tlbl">:~$</span> <span class="tcmd">${escapeHtml(preview)}</span>`);
+
+    try {
+      const res = await fetch(`/api/v1/tools/${t.id}/run`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          target: target,
+          options: state.toolState[t.id] || {}
+        })
+      });
+
+      if (!res.ok) {
+        let errDetail = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          errDetail = errJson.detail || errDetail;
+        } catch (_) {}
+
+        if (res.status === 401) {
+          appendLogLine('te', `[${t.name}] Authentication required. Click 'Token' in top navigation to enter Bearer JWT.`);
+          promptForAuthToken();
+        } else {
+          appendLogLine('te', `[${t.name}] Error: ${escapeHtml(errDetail)}`);
+        }
+
+        if (badge) {
+          badge.textContent = 'error';
+          badge.className = 'badge b-error';
+        }
+        continue;
+      }
+
+      const data = await res.json();
+      appendLogLine('ts', `[${t.name}] Completed in ${data.duration_seconds || 0}s (exit code ${data.exit_code}). Mode: ${data.execution_mode || 'native'}`);
+
+      if (data.stdout) {
+        const lines = data.stdout.trim().split('\n');
+        const displayLines = lines.slice(0, 40);
+        displayLines.forEach(line => {
+          if (line.trim()) appendLogLine('tlbl', escapeHtml(line));
+        });
+        if (lines.length > 40) {
+          appendLogLine('tc', `... (${lines.length - 40} more lines captured in database)`);
+        }
+      }
+
+      if (data.assets && data.assets.length > 0) {
+        appendLogLine('ts', `[${t.name}] Discovered ${data.assets.length} structured assets.`);
+        data.assets.forEach(asset => {
+          if (asset.type === 'subdomain' || asset.host) {
+            state.subdomains.unshift({
+              host: asset.host || asset.value || '',
+              ip: asset.ip || '-',
+              cname: asset.cname || '-',
+              source: t.name,
+              status: asset.status || '200 OK',
+              date: new Date().toISOString().split('T')[0]
+            });
+          } else if (asset.type === 'endpoint' || asset.path) {
+            state.endpoints.unshift({
+              path: asset.path || asset.value || '',
+              status: asset.status || 200,
+              size: asset.size || '-',
+              type: asset.content_type || 'endpoint',
+              tool: t.name
+            });
+          }
+        });
+        renderSubdomainsTable();
+        renderFuzzingTable();
+      }
+
+      if (data.findings && data.findings.length > 0) {
+        appendLogLine('ts', `[${t.name}] Identified ${data.findings.length} security findings.`);
+        data.findings.forEach(f => {
+          const sev = (f.severity || 'info').toLowerCase();
+          state.findings.unshift({
+            title: f.title || f.name || 'Security Finding',
+            meta: `${t.name} · ${f.template_id || f.id || ''} · ${target}`,
+            type: sev,
+            badge: sev.toUpperCase(),
+            badgeCls: sev === 'critical' ? 'crit' : (sev === 'high' ? 'high' : (sev === 'medium' ? 'med' : 'low'))
+          });
+        });
+        renderFindings();
+      }
+
+      state.history.unshift({
+        target: target,
+        detail: `${t.name}: exit ${data.exit_code}, ${data.duration_seconds || 0}s, ${(data.assets || []).length} assets, ${(data.findings || []).length} findings`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        success: data.exit_code === 0
+      });
+      renderHistory();
+
+      if (badge) {
+        badge.textContent = 'active';
+        badge.className = 'badge b-active';
+      }
+
+    } catch (netErr) {
+      appendLogLine('te', `[${t.name}] Network error: ${escapeHtml(netErr.message)}`);
+      if (badge) {
+        badge.textContent = 'error';
+        badge.className = 'badge b-error';
+      }
+    }
+  }
+
+  appendLogLine('', '');
+  appendLogLine('ts', `[Success] All active execution tasks completed.`);
+  finishWorkflowExecution();
+  toast(`Execution finished — ${executableTools.length} active tool(s) completed`, 'green');
+}
+
+/* ═══════════ FINDINGS & HISTORY PANELS ═══════════ */
+
+function renderFindings() {
+  const container = document.getElementById('view-findings');
+  if (!container) return;
+  const countEl = document.getElementById('findingsCount');
+  if (countEl) countEl.textContent = state.findings.length;
+
+  if (state.findings.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--muted); border:1px dashed var(--border); border-radius:8px;">No vulnerabilities or security findings recorded yet. Run reconnaissance tools to discover assets.</div>';
+    return;
+  }
+
+  container.innerHTML = state.findings.map(f => `
+    <div class="finding-card ${f.type}">
+      <div class="finding-header">
+        <div>
+          <div class="finding-title">${f.title}</div>
+          <div class="finding-meta">${f.meta}</div>
+        </div>
+        <span class="finding-badge ${f.badgeCls}">${f.badge}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHistory() {
+  const container = document.getElementById('view-history');
+  if (!container) return;
+  if (state.history.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:30px; color:var(--muted);">No previous scans found. Launch a tool above to begin.</div>';
+    return;
+  }
+  container.innerHTML = state.history.map(h => `
+    <div class="h-row">
+      <div class="h-icon ${h.success ? 's' : 'e'}">${h.success ? '✓' : '✗'}</div>
+      <div>
+        <div class="h-target">${h.target}</div>
+        <div class="h-detail">${h.detail}</div>
+      </div>
+      <div class="h-time">${h.time}</div>
+    </div>
+  `).join('');
+}
+
+/* ═══════════ MODALS & PROJECT MANAGEMENT ═══════════ */
+
+function openModal(id) {
+  if (id === 'switchModal') renderProjectList();
+  const m = document.getElementById(id);
+  if (m) m.classList.add('open');
+}
+
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.remove('open');
+}
+
+function renderProjectList() {
+  const container = document.getElementById('projectListContainer');
+  if (!container) return;
+  container.innerHTML = state.projects.map(p => {
+    const isCurrent = (p.name === state.activeProject);
+    const bg = isCurrent ? 'var(--bg4)' : 'var(--bg)';
+    const border = isCurrent ? 'var(--blue-d)' : 'var(--border2)';
+    const color = isCurrent ? 'var(--blue)' : 'var(--text)';
+    const badge = isCurrent ? '<span style="font-size:10px;color:var(--muted);margin-left:6px;">(current)</span>' : '';
+    return `
+      <div style="background:${bg};border:1px solid ${border};border-radius:6px;padding:9px 12px;font-size:12px;color:${color};cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="selectProject('${p.id}')">
+        <div><strong>${p.name}</strong> ${badge}</div>
+        <span style="font-size:11px;color:var(--muted);">${p.target}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectProject(projId) {
+  const proj = state.projects.find(p => p.id === projId);
+  if (!proj) return;
+  state.activeProject = proj.name;
+  state.target = proj.target;
+  
+  const crumb = document.getElementById('currentProjectBreadcrumb');
+  if (crumb) crumb.textContent = proj.name.replace(/^Q[0-9]\s*\/\s*/, '');
+  
+  const tgtInp = document.getElementById('targetScope');
+  if (tgtInp) tgtInp.value = proj.target;
+  
+  document.getElementById('statTarget').textContent = proj.target;
+  document.getElementById('statPorts').textContent = proj.ports || 0;
+  document.getElementById('statServices').textContent = proj.services || 0;
+  
+  updateAllPreviews();
+  closeModal('switchModal');
+  toast(`Switched to ${proj.name}`, 'blue');
+}
+
+function confirmDelete() {
+  closeModal('deleteModal');
+  const deletedName = state.activeProject;
+  state.projects = state.projects.filter(p => p.name !== deletedName);
+  if (state.projects.length === 0) {
+    state.projects.push({ id: 'proj-default', name: 'Default Project', target: 'example.com', ports: 0, services: 0 });
+  }
+  selectProject(state.projects[0].id);
+
+  const b = document.getElementById('termBody');
+  if (b) b.innerHTML = `<span class="tline te">✗  Project ${deletedName} deleted. All associated session data removed.</span>`;
+  document.getElementById('execTime').textContent = 'Project deleted.';
+  document.getElementById('livePill').classList.add('idle');
+  document.getElementById('scanStatusVal').textContent = 'Idle';
+  toast(`Project ${deletedName} deleted`, 'red');
+}
+
+function confirmNew() {
+  const nameInp = document.getElementById('newProjectName');
+  const targetInp = document.getElementById('newProjectTarget');
+  const name = nameInp?.value.trim() || 'New Project';
+  const target = targetInp?.value.trim() || 'example.com';
+  
+  const newId = 'proj-' + Date.now();
+  state.projects.push({ id: newId, name: name, target: target, ports: 0, services: 0 });
+  
+  if (nameInp) nameInp.value = '';
+  if (targetInp) targetInp.value = '';
+  
+  closeModal('newModal');
+  selectProject(newId);
+  toast(`Project "${name}" created`, 'green');
+}
+
+/* ═══════════ RESILIENT COPY LOG ═══════════ */
+
+function copyLog() {
+  const b = document.getElementById('termBody');
+  const text = b ? b.innerText : '';
+  if (!text.trim()) {
+    toast('Terminal log is empty', 'amber');
+    return;
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text)
+      .then(() => toast('Log copied to clipboard', 'blue'))
+      .catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.top = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    const success = document.execCommand('copy');
+    if (success) toast('Log copied to clipboard', 'blue');
+    else toast('Copy failed', 'red');
+  } catch (err) {
+    toast('Copy not supported', 'red');
+  }
+  document.body.removeChild(ta);
+}
+
+/* ═══════════ TOAST & GLOBAL EVENT LISTENERS ═══════════ */
+
+function toast(msg, color='green') {
+  const t = document.getElementById('toast');
+  const d = document.getElementById('toastDot');
+  const m = document.getElementById('toastMsg');
+  if (!t || !d || !m) return;
+  const colors = {
+    green: 'var(--green)',
+    blue: 'var(--blue)',
+    red: 'var(--red)',
+    amber: 'var(--amber)'
+  };
+  d.style.background = colors[color] || 'var(--green)';
+  m.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Modal Backdrop & ESC Dismissal
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => {
+    if (e.target === o) o.classList.remove('open');
+  });
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+  }
+});
+
+// Target Input Live Updates
+const tgtScopeInput = document.getElementById('targetScope');
+if (tgtScopeInput) {
+  tgtScopeInput.addEventListener('input', updateAllPreviews);
+}
+
+
+/* ═══════════ LIVE WEBSOCKET TERMINAL STREAMING ═══════════ */
+
+let liveWs = null;
+function connectTerminalWebSocket() {
+  if (liveWs && (liveWs.readyState === WebSocket.OPEN || liveWs.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const token = localStorage.getItem('reconx_token') || '';
+  const wsUrl = `${proto}//${location.host}/api/v1/ws/live?token=${encodeURIComponent(token)}`;
+  try {
+    liveWs = new WebSocket(wsUrl);
+    liveWs.onopen = () => {
+      console.log('[ReconX WS] Connected to live streaming socket');
+    };
+    liveWs.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        handleLiveSocketEvent(msg);
+      } catch (_) {}
+    };
+    liveWs.onerror = () => {
+      console.debug('[ReconX WS] Socket waiting for authentication or reconnect');
+    };
+    liveWs.onclose = () => {
+      liveWs = null;
+      setTimeout(connectTerminalWebSocket, 5000);
+    };
+  } catch (err) {
+    console.debug('[ReconX WS] Init failed:', err);
+  }
+}
+
+function handleLiveSocketEvent(msg) {
+  if (!msg) return;
+  const evt = msg.event || msg.type;
+  const d = msg.data || msg;
+
+  if (evt === 'job.output') {
+    if (d.line) {
+      const cls = d.stream === 'stderr' ? 'te' : 'tlbl';
+      appendLogLine(cls, escapeHtml(d.line));
+    }
+  } else if (evt === 'job.status') {
+    if (d.status === 'RUNNING' && d.tool_id) {
+      const badge = document.getElementById(`badge-${d.tool_id}`);
+      if (badge) {
+        badge.textContent = 'running';
+        badge.className = 'badge b-run';
+      }
+    }
+  } else if (evt === 'job.completed') {
+    if (d.tool_id) {
+      const badge = document.getElementById(`badge-${d.tool_id}`);
+      if (badge) {
+        badge.textContent = d.exit_code === 0 ? 'active' : 'error';
+        badge.className = d.exit_code === 0 ? 'badge b-active' : 'badge b-error';
+      }
+    }
+    loadBackendData();
+  }
+}
+
+/* ═══════════ BACKEND DATA SYNCHRONIZATION ═══════════ */
+
+async function loadBackendData() {
+  const headers = getAuthHeaders();
+
+  // 1. Load registered tools & status
+  try {
+    const res = await fetch('/api/v1/tools', { headers });
+    if (res.ok) {
+      const tools = await res.json();
+      if (Array.isArray(tools)) {
+        tools.forEach(t => {
+          if (t.adapter_registered) {
+            EXECUTABLE_TOOLS.add(t.id);
+          }
+          const badge = document.getElementById(`badge-${t.id}`);
+          if (badge && badge.textContent !== 'running') {
+            if (t.adapter_registered) {
+              badge.textContent = t.installed ? 'active' : 'missing';
+              badge.className = t.installed ? 'badge b-active' : 'badge b-error';
+            } else {
+              badge.textContent = 'preview';
+              badge.className = 'badge b-preview';
+            }
+          }
+        });
+      }
+    }
+  } catch (_) {}
+
+  // 2. Load real scans from database
+  try {
+    const res = await fetch('/api/v1/scans', { headers });
+    if (res.ok) {
+      const scans = await res.json();
+      if (Array.isArray(scans) && scans.length > 0) {
+        state.history = scans.map(s => ({
+          target: s.target_id || s.id || 'Workspace Scan',
+          detail: `Scan ${s.id.slice(0, 8)} · Status: ${s.status} · ${s.duration_seconds || 0}s`,
+          time: s.created_at ? new Date(s.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-',
+          success: s.status === 'completed'
+        }));
+        renderHistory();
+      }
+    }
+  } catch (_) {}
+
+  // 3. Load real assets from database
+  try {
+    const res = await fetch('/api/v1/assets', { headers });
+    if (res.ok) {
+      const assets = await res.json();
+      if (Array.isArray(assets) && assets.length > 0) {
+        state.subdomains = [];
+        state.endpoints = [];
+        assets.forEach(a => {
+          if (a.asset_type === 'subdomain' || a.asset_type === 'domain') {
+            state.subdomains.push({
+              host: a.value,
+              ip: (a.metadata && a.metadata.ip) || '-',
+              cname: (a.metadata && a.metadata.cname) || '-',
+              source: a.source || 'ReconX',
+              status: '200 OK',
+              date: a.discovered_at ? a.discovered_at.split('T')[0] : '-'
+            });
+          } else if (a.asset_type === 'url' || a.asset_type === 'endpoint') {
+            state.endpoints.push({
+              path: a.value,
+              status: 200,
+              size: '-',
+              type: 'endpoint',
+              tool: a.source || 'ReconX'
+            });
+          }
+        });
+        renderSubdomainsTable();
+        renderFuzzingTable();
+        const subCount = document.getElementById('subdomainCount');
+        if (subCount) subCount.textContent = state.subdomains.length;
+        const endCount = document.getElementById('endpointCount');
+        if (endCount) endCount.textContent = state.endpoints.length;
+      }
+    }
+  } catch (_) {}
+
+  // 4. Load real findings from database
+  try {
+    const res = await fetch('/api/v1/findings', { headers });
+    if (res.ok) {
+      const findings = await res.json();
+      if (Array.isArray(findings) && findings.length > 0) {
+        state.findings = findings.map(f => {
+          const sev = (f.severity || 'info').toLowerCase();
+          return {
+            title: f.title || 'Security Finding',
+            meta: `${f.scan_id || 'Finding'} · ${f.created_at ? f.created_at.split('T')[0] : ''}`,
+            type: sev,
+            badge: sev.toUpperCase(),
+            badgeCls: sev === 'critical' ? 'crit' : (sev === 'high' ? 'high' : (sev === 'medium' ? 'med' : 'low'))
+          };
+        });
+        renderFindings();
+        const fCount = document.getElementById('findingsCount');
+        if (fCount) fCount.textContent = state.findings.length;
+      }
+    }
+  } catch (_) {}
+
+  // 5. Load real projects
+  try {
+    const res = await fetch('/api/v1/projects', { headers });
+    if (res.ok) {
+      const projects = await res.json();
+      if (Array.isArray(projects) && projects.length > 0) {
+        state.projects = projects;
+        renderProjectList();
+      }
+    }
+  } catch (_) {}
+
+  // 6. Load attack-surface intelligence overview metrics
+  try {
+    const res = await fetch('/api/v1/intelligence/overview', { headers });
+    if (res.ok) {
+      const overview = await res.json();
+      state.intelligenceOverview = overview;
+      const gCount = document.getElementById('graphCount');
+      if (gCount) gCount.textContent = overview.total_nodes || 0;
+      const tCount = document.getElementById('techCount');
+      if (tCount && overview.metrics) tCount.textContent = overview.metrics.technologies || 0;
+    }
+  } catch (_) {}
+}
+
+/* ═══════════ ATTACK SURFACE GRAPH ENGINE ═══════════ */
+let graphData = { nodes: [], edges: [] };
+let filteredGraphNodes = [];
+let activeGraphFilter = 'ALL';
+let selectedNode = null;
+
+const ENTITY_COLORS = {
+  DOMAIN: '#38bdf8',      // light blue
+  SUBDOMAIN: '#58a6ff',   // cyan/blue
+  IP: '#bc8cff',          // purple
+  HOST: '#a5b4fc',        // indigo
+  SERVICE: '#3fb950',     // green
+  PORT: '#2ea043',        // dark green
+  ENDPOINT: '#f0883e',    // orange
+  URL: '#db6d28',         // dark orange
+  TECHNOLOGY: '#d29922',  // amber
+  FINDING: '#f85149',     // red
+  EVIDENCE: '#ec4899',    // pink
+};
+
+async function loadAttackSurfaceGraph() {
+  const headers = getAuthHeaders();
+  const canvas = document.getElementById('attackSurfaceCanvas');
+  const emptyState = document.getElementById('graphEmptyState');
+  if (!canvas) return;
+
+  try {
+    const res = await fetch('/api/v1/intelligence/graph?limit=1000', { headers });
+    if (res.ok) {
+      const data = await res.json();
+      graphData = data;
+      const gCount = document.getElementById('graphCount');
+      if (gCount) gCount.textContent = data.nodes_count || 0;
+
+      if (!data.nodes || data.nodes.length === 0) {
+        if (emptyState) emptyState.style.display = 'flex';
+        return;
+      }
+      if (emptyState) emptyState.style.display = 'none';
+
+      initCanvasGraph(data.nodes, data.edges);
+    }
+  } catch (_) {
+    if (emptyState) emptyState.style.display = 'flex';
+  }
+}
+
+function initCanvasGraph(rawNodes, rawEdges) {
+  const canvas = document.getElementById('attackSurfaceCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width || 800;
+  canvas.height = rect.height || 600;
+
+  filteredGraphNodes = activeGraphFilter === 'ALL' 
+    ? rawNodes 
+    : rawNodes.filter(n => n.entity_type === activeGraphFilter);
+
+  const nodeMap = new Map();
+  const radius = Math.min(canvas.width, canvas.height) * 0.38;
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+
+  filteredGraphNodes.forEach((n, idx) => {
+    const angle = (idx / Math.max(1, filteredGraphNodes.length)) * Math.PI * 2;
+    const r = radius * (0.45 + (idx % 3) * 0.28);
+    const nodeObj = {
+      ...n,
+      x: centerX + Math.cos(angle) * r,
+      y: centerY + Math.sin(angle) * r,
+      radius: n.entity_type === 'DOMAIN' ? 14 : (n.entity_type === 'FINDING' ? 12 : 9)
+    };
+    nodeMap.set(n.id, nodeObj);
+  });
+
+  const validEdges = (rawEdges || []).filter(e => nodeMap.has(e.source) && nodeMap.has(e.target));
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw background grid
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 1;
+    const gridSize = 40;
+    for (let x = 0; x < canvas.width; x += gridSize) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += gridSize) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    // Draw edges
+    validEdges.forEach(e => {
+      const src = nodeMap.get(e.source);
+      const tgt = nodeMap.get(e.target);
+      if (!src || !tgt) return;
+
+      const isConnected = selectedNode && (selectedNode.id === src.id || selectedNode.id === tgt.id);
+      ctx.beginPath();
+      ctx.moveTo(src.x, src.y);
+      ctx.lineTo(tgt.x, tgt.y);
+      ctx.strokeStyle = isConnected ? '#58a6ff' : 'rgba(88, 166, 255, 0.22)';
+      ctx.lineWidth = isConnected ? 2 : 1;
+      ctx.stroke();
+
+      if (isConnected) {
+        const midX = (src.x + tgt.x) / 2;
+        const midY = (src.y + tgt.y) / 2;
+        ctx.fillStyle = '#8b949e';
+        ctx.font = '9px monospace';
+        ctx.fillText(e.relationship || '', midX + 3, midY - 3);
+      }
+    });
+
+    // Draw nodes
+    nodeMap.forEach(n => {
+      const isSelected = selectedNode && selectedNode.id === n.id;
+      const color = ENTITY_COLORS[n.entity_type] || '#58a6ff';
+
+      if (isSelected) {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.radius + 6, 0, Math.PI * 2);
+        ctx.fillStyle = color + '44';
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+      ctx.fillStyle = isSelected ? '#ffffff' : color;
+      ctx.fill();
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = isSelected ? '#ffffff' : '#c9d1d9';
+      ctx.font = isSelected ? 'bold 11px monospace' : '10px monospace';
+      const label = n.value.length > 24 ? n.value.slice(0, 22) + '…' : n.value;
+      ctx.fillText(label, n.x + n.radius + 4, n.y + 4);
+    });
+  }
+
+  draw();
+
+  let isDragging = false;
+  let draggedNode = null;
+
+  canvas.onmousedown = (evt) => {
+    const b = canvas.getBoundingClientRect();
+    const mx = evt.clientX - b.left;
+    const my = evt.clientY - b.top;
+
+    draggedNode = null;
+    nodeMap.forEach(n => {
+      const dist = Math.hypot(n.x - mx, n.y - my);
+      if (dist <= n.radius + 4) {
+        draggedNode = n;
+      }
+    });
+
+    if (draggedNode) {
+      isDragging = true;
+      selectedNode = draggedNode;
+      inspectNode(draggedNode, validEdges);
+      draw();
+    }
+  };
+
+  canvas.onmousemove = (evt) => {
+    if (isDragging && draggedNode) {
+      const b = canvas.getBoundingClientRect();
+      draggedNode.x = evt.clientX - b.left;
+      draggedNode.y = evt.clientY - b.top;
+      draw();
+    }
+  };
+
+  window.onmouseup = () => {
+    isDragging = false;
+    draggedNode = null;
+  };
+}
+
+function filterGraphEntity(entityType, btnEl) {
+  activeGraphFilter = entityType;
+  document.querySelectorAll('.graph-filter-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  if (graphData && graphData.nodes) {
+    initCanvasGraph(graphData.nodes, graphData.edges);
+  }
+}
+
+function inspectNode(node, edges) {
+  const inspector = document.getElementById('graphNodeInspector');
+  if (!inspector) return;
+  inspector.style.display = 'block';
+
+  document.getElementById('inspectorType').textContent = node.entity_type;
+  document.getElementById('inspectorTitle').textContent = node.value;
+  document.getElementById('inspectorCanonicalId').textContent = node.canonical_id;
+  document.getElementById('inspectorConfidence').textContent = `${node.confidence_level} (${Math.round((node.confidence_score || 1.0) * 100)}%)`;
+  document.getElementById('inspectorFirstSeen').textContent = node.first_seen ? new Date(node.first_seen).toLocaleString() : '-';
+  document.getElementById('inspectorLastSeen').textContent = node.last_seen ? new Date(node.last_seen).toLocaleString() : '-';
+
+  const badgeBox = document.getElementById('inspectorBadges');
+  if (badgeBox) {
+    const col = ENTITY_COLORS[node.entity_type] || '#58a6ff';
+    badgeBox.innerHTML = `
+      <span class="badge" style="background:${col}22;color:${col};border:1px solid ${col}44;">${escapeHtml(node.entity_type)}</span>
+      <span class="badge" style="background:var(--bg4);color:var(--text);">${escapeHtml(node.scope || 'IN_SCOPE')}</span>
+    `;
+  }
+
+  const edgeBox = document.getElementById('inspectorEdges');
+  if (edgeBox) {
+    const connected = (edges || []).filter(e => e.source === node.id || e.target === node.id);
+    if (connected.length === 0) {
+      edgeBox.innerHTML = '<span style="color:var(--muted);font-style:italic;">No direct connections</span>';
+    } else {
+      edgeBox.innerHTML = connected.map(e => `
+        <div style="padding:4px 6px;background:var(--bg3);border-radius:4px;border:1px solid var(--border);">
+          <span style="color:var(--cyan);font-weight:600;">${escapeHtml(e.relationship)}</span>
+          <span style="color:var(--muted);font-size:10px;"> (${escapeHtml(e.source_system)})</span>
+        </div>
+      `).join('');
+    }
+  }
+}
+
+function closeNodeInspector() {
+  const inspector = document.getElementById('graphNodeInspector');
+  if (inspector) inspector.style.display = 'none';
+  selectedNode = null;
+  if (graphData && graphData.nodes) {
+    initCanvasGraph(graphData.nodes, graphData.edges);
+  }
+}
+
+async function triggerSnapshotCreation() {
+  const headers = getAuthHeaders();
+  headers['Content-Type'] = 'application/json';
+  try {
+    const res = await fetch('/api/v1/intelligence/snapshots', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ label: `Manual Snapshot · ${new Date().toLocaleTimeString()}` })
+    });
+    if (res.ok) {
+      const snap = await res.json();
+      appendLogLine('ts', `[Intelligence Snapshot] Saved snapshot '${snap.label}' (${snap.nodes_count} nodes, ${snap.edges_count} edges).`);
+      loadTimelineAndSnapshots();
+    }
+  } catch (err) {
+    appendLogLine('err', `[Error] Failed to create snapshot: ${err.message}`);
+  }
+}
+
+/* ═══════════ TECHNOLOGY INTELLIGENCE ENGINE ═══════════ */
+let rawTechnologies = [];
+
+async function loadTechnologies() {
+  const headers = getAuthHeaders();
+  const tbody = document.getElementById('techTableBody');
+  const statusEl = document.getElementById('techFilterStatus');
+  if (!tbody) return;
+
+  try {
+    const res = await fetch('/api/v1/intelligence/technologies', { headers });
+    if (res.ok) {
+      const techs = await res.json();
+      rawTechnologies = Array.isArray(techs) ? techs : [];
+      if (statusEl) statusEl.textContent = `Showing ${rawTechnologies.length} technologies`;
+      const tCount = document.getElementById('techCount');
+      if (tCount) tCount.textContent = rawTechnologies.length;
+      renderTechTable(rawTechnologies);
+    }
+  } catch (_) {
+    renderTechTable([]);
+  }
+}
+
+function renderTechTable(techs) {
+  const tbody = document.getElementById('techTableBody');
+  if (!tbody) return;
+  if (!techs || techs.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted);">No fingerprinted technologies found. Execute HTTPX or Nmap to discover running web servers and frameworks.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = techs.map(t => `
+    <tr>
+      <td style="font-weight:600;color:var(--text);">${escapeHtml(t.name)}</td>
+      <td><span class="badge" style="background:var(--blue-bg);color:var(--blue);">${escapeHtml(t.version || 'Unversioned')}</span></td>
+      <td><code style="color:var(--cyan);font-size:11px;">${escapeHtml(t.full_name)}</code></td>
+      <td><span class="badge" style="background:var(--green-bg);color:var(--green);">${escapeHtml(t.confidence)}</span></td>
+      <td style="color:var(--muted);">${t.first_seen ? new Date(t.first_seen).toLocaleDateString() : '-'}</td>
+    </tr>
+  `).join('');
+}
+
+function filterTechTable() {
+  const q = (document.getElementById('techSearchInput')?.value || '').toLowerCase().trim();
+  const filtered = rawTechnologies.filter(t => 
+    t.name.toLowerCase().includes(q) || 
+    (t.version && t.version.toLowerCase().includes(q)) || 
+    t.full_name.toLowerCase().includes(q)
+  );
+  renderTechTable(filtered);
+}
+
+/* ═══════════ HISTORICAL TIMELINE & SNAPSHOT DIFF ═══════════ */
+async function loadTimelineAndSnapshots() {
+  const headers = getAuthHeaders();
+
+  try {
+    const snapRes = await fetch('/api/v1/intelligence/snapshots', { headers });
+    if (snapRes.ok) {
+      const snapshots = await snapRes.json();
+      const baseSel = document.getElementById('diffBaseSnapshot');
+      const compSel = document.getElementById('diffCompareSnapshot');
+      if (baseSel && compSel && Array.isArray(snapshots)) {
+        const opts = snapshots.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)} (${s.nodes_count}n)</option>`).join('');
+        baseSel.innerHTML = opts || '<option value="">No snapshots available</option>';
+        compSel.innerHTML = opts || '<option value="">No snapshots available</option>';
+        if (snapshots.length >= 2) {
+          compSel.selectedIndex = 0;
+          baseSel.selectedIndex = 1;
+        }
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const timeRes = await fetch('/api/v1/intelligence/timeline?limit=100', { headers });
+    if (timeRes.ok) {
+      const timeline = await timeRes.json();
+      const container = document.getElementById('timelineContainer');
+      if (container && Array.isArray(timeline)) {
+        if (timeline.length === 0) {
+          container.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px;">No historical reconnaissance events logged yet.</div>';
+          return;
+        }
+        container.innerHTML = timeline.map(e => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:5px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="badge" style="background:var(--blue-bg);color:var(--cyan);font-size:10px;">${escapeHtml(e.event_type)}</span>
+              <span style="font-weight:600;color:var(--text);font-size:12px;">${escapeHtml(e.value)}</span>
+              <span style="color:var(--muted);font-size:11px;">via ${escapeHtml(e.source)}</span>
+            </div>
+            <span style="color:var(--muted);font-size:11px;">${e.timestamp ? new Date(e.timestamp).toLocaleTimeString() : '-'}</span>
+          </div>
+        `).join('');
+      }
+    }
+  } catch (_) {}
+}
+
+async function executeSnapshotDiff() {
+  const baseId = document.getElementById('diffBaseSnapshot')?.value;
+  const compId = document.getElementById('diffCompareSnapshot')?.value;
+  if (!baseId || !compId) {
+    alert('Please select two snapshots to compare.');
+    return;
+  }
+  const headers = getAuthHeaders();
+  const resContainer = document.getElementById('diffResultsContainer');
+  const summaryBox = document.getElementById('diffSummaryMetrics');
+  const detailsBox = document.getElementById('diffDetails');
+
+  try {
+    const res = await fetch(`/api/v1/intelligence/diff?base_snapshot_id=${encodeURIComponent(baseId)}&compare_snapshot_id=${encodeURIComponent(compId)}`, { headers });
+    if (res.ok) {
+      const diff = await res.json();
+      if (resContainer) resContainer.style.display = 'block';
+
+      if (summaryBox) {
+        summaryBox.innerHTML = `
+          <div><span style="color:var(--green);font-weight:700;">+${diff.diff_summary.total_new_nodes}</span> New Nodes</div>
+          <div><span style="color:var(--red);font-weight:700;">-${diff.diff_summary.total_disappeared_nodes}</span> Disappeared Nodes</div>
+          <div><span style="color:var(--cyan);font-weight:700;">${diff.diff_summary.retained_nodes}</span> Retained Nodes</div>
+        `;
+      }
+
+      if (detailsBox) {
+        const newAssets = diff.new_discoveries.assets.map(a => `<span class="badge b-active" style="margin-right:4px;">${escapeHtml(a.value)}</span>`).join('') || '<span style="color:var(--muted)">None</span>';
+        const newFindings = diff.new_discoveries.findings.map(f => `<span class="badge b-crit" style="margin-right:4px;">${escapeHtml(f.value)}</span>`).join('') || '<span style="color:var(--muted)">None</span>';
+        const unobserved = diff.disappeared_or_unobserved.findings_not_observed.map(f => `<span class="badge b-warn" style="margin-right:4px;">${escapeHtml(f.value)} (Not Observed)</span>`).join('') || '<span style="color:var(--muted)">None</span>';
+
+        detailsBox.innerHTML = `
+          <div style="margin-bottom:6px;"><strong>Newly Discovered Assets:</strong> ${newAssets}</div>
+          <div style="margin-bottom:6px;"><strong>Newly Discovered Findings:</strong> ${newFindings}</div>
+          <div><strong>Findings No Longer Observed (Verification Required):</strong> ${unobserved}</div>
+        `;
+      }
+    }
+  } catch (err) {
+    alert(`Failed to compare snapshots: ${err.message}`);
+  }
+}
+
+let compiledReportCache = '';
+
+async function generateAndRenderReport() {
+  const format = document.getElementById('reportFormatSelect')?.value || 'markdown';
+  const target = document.getElementById('targetInput')?.value || state.activeProject?.target || 'example.com';
+  const reportBox = document.getElementById('reportContentWrap');
+  if (reportBox) reportBox.textContent = 'Compiling multi-domain reconnaissance dossier from active graph...';
+  
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+    const res = await fetch('/api/v1/recon/report', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({ target: target, format: format })
+    });
+    if (!res.ok) {
+      throw new Error(`Server returned HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    compiledReportCache = data.report || '';
+    if (reportBox) {
+      reportBox.textContent = compiledReportCache;
+    }
+  } catch (err) {
+    if (reportBox) reportBox.textContent = `Error compiling report: ${err.message}`;
+  }
+}
+
+function downloadCompiledReport() {
+  if (!compiledReportCache) {
+    alert('Please compile the dossier first.');
+    return;
+  }
+  const format = document.getElementById('reportFormatSelect')?.value || 'markdown';
+  const ext = format === 'json' ? 'json' : (format === 'csv' ? 'csv' : 'md');
+  const blob = new Blob([compiledReportCache], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `reconx_report_${new Date().toISOString().slice(0,10)}.${ext}`;
+  a.click();
+}
+
+/* ═══════════ INITIALIZATION ═══════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  renderLog(initLog);
+  renderToolsForCategory('recon');
+  renderFindings();
+  renderHistory();
+  renderProjectList();
+  connectTerminalWebSocket();
+  loadBackendData();
+  
+  // Verify backend connectivity gracefully
+  fetch('/api/v1/tools')
+    .then(res => res.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        appendLogLine('ts', `[ReconX Daemon] Connected to active API backend (${data.length} registered tools detected).`);
+      }
+    })
+    .catch(() => {
+      // Standalone / offline mode is fully operational
+    });
+});
+
+</script>
+</body>
+</html>

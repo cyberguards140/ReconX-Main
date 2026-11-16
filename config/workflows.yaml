@@ -1,0 +1,11 @@
+# ReconX Workflow Execution Settings
+# ==============================================================================
+
+workflows:
+  enabled: true
+  directory: "src/reconx/workflows"
+  default_workflow: "full_recon"
+  max_parallel_stages: 4
+  stage_timeout_seconds: 300
+  allow_vulnerability_workflows: false
+  persist_intermediate_artifacts: true

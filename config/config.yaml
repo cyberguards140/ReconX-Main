@@ -1,0 +1,43 @@
+# ReconX Master Configuration
+# ==============================================================================
+
+app:
+  name: "ReconX"
+  version: "3.0.0"
+  env: "development"
+  debug: false
+  log_level: "INFO"
+
+api:
+  host: "127.0.0.1"
+  port: 8000
+  workers: 1
+
+dashboard:
+  enabled: true
+  authoritative_file: "src/reconx/dashboard/reconx-dashboard-v2.html"
+  theme: "v2-cyber"
+
+database:
+  url: "sqlite+aiosqlite:///reconx.db"
+
+paths:
+  output_dir: "outputs"
+  reports_dir: "reports"
+  logs_dir: "logs"
+  data_dir: "data"
+  wordlists_dir: "src/data/wordlists"
+
+active_profile: "standard"
+
+modules:
+  defaults: "defaults.yaml"
+  tools: "tools.yaml"
+  recon: "recon.yaml"
+  network: "network.yaml"
+  web: "web.yaml"
+  crawler: "crawler.yaml"
+  fuzzing: "fuzzing.yaml"
+  intelligence: "intelligence.yaml"
+  reporting: "reporting.yaml"
+  workflows: "workflows.yaml"

@@ -1,0 +1,18 @@
+# ReconX Global Defaults & Safety Policies
+# ==============================================================================
+
+global_timeout_seconds: 30
+global_concurrency: 20
+rate_limit_rps: 50
+user_agent: "Mozilla/5.0 (compatible; ReconX/3.0; +https://github.com/reconx)"
+follow_redirects: true
+max_redirects: 5
+
+safety:
+  safe_mode: true
+  allow_internal_scopes: false
+  authorized_lab_cidrs: []
+  anti_ssrf_dns_pinning: true
+  multi_answer_dns_check: true
+  prohibit_vulnerability_scanners: true
+  evidence_retention_days: 90

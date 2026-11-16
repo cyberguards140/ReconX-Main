@@ -1,0 +1,24 @@
+﻿name: full_recon
+tasks:
+  - id: subfinder
+    plugin: subfinder
+  - id: assetfinder
+    plugin: assetfinder
+  - id: httpx
+    plugin: httpx
+    depends_on:
+      - subfinder
+      - assetfinder
+  - id: katana
+    plugin: katana
+    depends_on:
+      - httpx
+  - id: gobuster
+    plugin: gobuster
+    depends_on:
+      - httpx
+  - id: report
+    plugin: report
+    depends_on:
+      - katana
+      - gobuster

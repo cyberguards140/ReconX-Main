@@ -1,0 +1,29 @@
+# ReconX Content, Directory & Virtual Host Fuzzing Settings
+# ==============================================================================
+
+fuzzing:
+  enabled: true
+  allowed_methods:
+    - "GET"
+    - "HEAD"
+  max_concurrency: 15
+  default_timeout_seconds: 3.0
+  delay_ms: 0
+  wildcard_calibration: true
+  soft_404_tolerance_bytes: 32
+  response_size_limit_bytes: 1048576
+
+  sensitive_file_extensions:
+    - ".env"
+    - ".bak"
+    - ".config"
+    - ".git"
+    - ".old"
+    - ".backup"
+    - ".secret"
+    - ".key"
+
+  redaction:
+    enabled: true
+    store_raw_sensitive_body: false
+    hash_algorithm: "sha256"

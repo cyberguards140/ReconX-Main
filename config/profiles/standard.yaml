@@ -1,0 +1,34 @@
+# ReconX Profile: Standard Reconnaissance
+# ==============================================================================
+# Standard authorized discovery: DNS, HTTP probing, technology detection, and bounded crawling.
+
+name: "standard"
+description: "Balanced reconnaissance including DNS, service liveliness, web headers, tech stack, and bounded crawl."
+
+engines:
+  dns:
+    enabled: true
+    all_record_types: true
+  whois:
+    enabled: true
+  asn:
+    enabled: true
+  tls:
+    enabled: true
+    ports: [443, 8443]
+  network:
+    enabled: true
+    ports_mode: "common"
+    concurrency: 20
+    timeout: 1.5
+  web_probe:
+    enabled: true
+    audit_headers: true
+    audit_cookies: true
+    fingerprint_tech: true
+  crawler:
+    enabled: true
+    max_depth: 2
+    max_pages: 30
+  fuzzing:
+    enabled: false

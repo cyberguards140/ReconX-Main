@@ -1,0 +1,14 @@
+# ReconX Web Crawling & Endpoint Discovery Settings
+# ==============================================================================
+
+crawler:
+  enabled: true
+  max_depth: 2
+  max_pages: 50
+  timeout_seconds: 5.0
+  concurrency: 5
+  harvest_forms: true
+  harvest_inputs: true
+  harvest_scripts: true
+  harvest_query_parameters: true
+  separate_external_links: true

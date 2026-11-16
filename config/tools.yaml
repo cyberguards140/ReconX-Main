@@ -1,0 +1,90 @@
+# ReconX Executable Tool Adapters Configuration
+# ==============================================================================
+
+tools:
+  subfinder:
+    enabled: true
+    binary: "subfinder"
+    default_timeout: 180
+    concurrency: 10
+    capabilities:
+      - "subdomain_enumeration"
+      - "passive_dns"
+    safe_defaults:
+      - "-silent"
+      - "-all"
+
+  dnsx:
+    enabled: true
+    binary: "dnsx"
+    default_timeout: 120
+    concurrency: 25
+    capabilities:
+      - "dns_resolution"
+      - "wildcard_filtering"
+    safe_defaults:
+      - "-silent"
+      - "-resp"
+
+  httpx:
+    enabled: true
+    binary: "httpx"
+    default_timeout: 120
+    concurrency: 50
+    capabilities:
+      - "http_probe"
+      - "status_code"
+      - "title_extraction"
+      - "tech_detection"
+    safe_defaults:
+      - "-silent"
+      - "-title"
+      - "-status-code"
+      - "-tech-detect"
+
+  nmap:
+    enabled: true
+    binary: "nmap"
+    default_timeout: 300
+    concurrency: 10
+    capabilities:
+      - "port_enumeration"
+      - "service_version"
+    safe_defaults:
+      - "-sV"
+      - "-Pn"
+      - "-T4"
+      - "--top-ports"
+      - "100"
+
+  gobuster:
+    enabled: true
+    binary: "gobuster"
+    default_timeout: 240
+    concurrency: 20
+    capabilities:
+      - "directory_enumeration"
+      - "vhost_discovery"
+    safe_defaults:
+      - "dir"
+      - "-q"
+
+  katana:
+    enabled: true
+    binary: "katana"
+    default_timeout: 300
+    concurrency: 15
+    capabilities:
+      - "web_crawling"
+      - "endpoint_discovery"
+    safe_defaults:
+      - "-silent"
+      - "-d"
+      - "2"
+
+  nuclei:
+    enabled: false
+    status: "retired"
+    binary: "nuclei"
+    retired_reason: "Vulnerability scanners and exploit tools are excluded from the pure reconnaissance platform."
+    capabilities: []

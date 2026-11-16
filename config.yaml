@@ -1,0 +1,67 @@
+# Horizon Platform Configuration
+# ==============================================================================
+
+app:
+  name: "Horizon"
+  env: "development"
+  debug: false
+
+api:
+  host: "127.0.0.1"
+  port: 8000
+
+database:
+  url: "sqlite+aiosqlite:///reconx.db"
+
+logging:
+  level: "INFO"
+
+worker:
+  concurrency: 5
+  task_timeout: 300
+  request_timeout: 10
+
+security:
+  rate_limit: 100
+  cors_origins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+    - "http://localhost:8000"
+    - "http://127.0.0.1:8000"
+
+# Phase 21: Conservative Safe Defaults (Section 19 Invariants)
+automation:
+  enabled: false
+
+monitoring:
+  enabled: false
+
+verification:
+  enabled: false
+
+notifications:
+  enabled: false
+
+adaptive_testing:
+  enabled: false
+
+automatic_verification:
+  enabled: false
+
+automatic_submission:
+  enabled: false
+
+automatic_execution:
+  enabled: false
+
+automatic_scope_expansion:
+  enabled: false
+
+automatic_approval:
+  enabled: false
+
+automatic_risk_acceptance:
+  enabled: false
+
+automatic_claim_approval:
+  enabled: false

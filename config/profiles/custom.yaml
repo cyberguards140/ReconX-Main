@@ -1,0 +1,26 @@
+# ReconX Profile: Custom Reconnaissance
+# ==============================================================================
+# User-configurable profile template enabling tailored combinations of engines.
+
+name: "custom"
+description: "User-defined profile configuration."
+
+engines:
+  dns:
+    enabled: true
+  whois:
+    enabled: false
+  asn:
+    enabled: true
+  tls:
+    enabled: true
+  network:
+    enabled: false
+  web_probe:
+    enabled: true
+  crawler:
+    enabled: false
+  javascript:
+    enabled: false
+  fuzzing:
+    enabled: false

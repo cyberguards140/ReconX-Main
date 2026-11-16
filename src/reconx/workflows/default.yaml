@@ -1,0 +1,14 @@
+id: default_recon
+execution_mode: parallel
+stages:
+  - id: s1
+    plugin: subfinder
+  - id: s2
+    plugin: httpx
+    depends_on: ["s1"]
+  - id: s3
+    plugin: katana
+    depends_on: ["s2"]
+  - id: s4
+    plugin: gobuster
+    depends_on: ["s2"]
