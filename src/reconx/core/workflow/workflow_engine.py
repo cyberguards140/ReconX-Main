@@ -34,13 +34,17 @@ class WorkflowEngine:
         if not file_path.exists():
             file_path = self.workflows_dir / "custom" / f"{name}.yaml"
             if not file_path.exists():
+                from reconx.core.workflow.registry import workflow_registry
+                wf = workflow_registry.get(name)
+                if wf:
+                    return wf.model_dump()
                 raise WorkflowValidationError(f"Workflow {name} not found")
 
         with open(file_path, encoding="utf-8") as f:
             data = yaml.safe_load(f)
 
-        if "name" not in data or "tasks" not in data:
-            raise WorkflowValidationError("Workflow must contain 'name' and 'tasks'")
+        if "name" not in data or ("tasks" not in data and "steps" not in data):
+            raise WorkflowValidationError("Workflow must contain 'name' and either 'tasks' or 'steps'")
 
         return data
 
@@ -95,6 +99,31 @@ class WorkflowEngine:
                         )
 
         workflow_def = self.load_workflow(name)
+
+        if "steps" in workflow_def and "tasks" not in workflow_def:
+            from reconx.core.workflow.coordinator import workflow_coordinator
+            from reconx.core.workflow.models import WorkflowDefinitionModel
+
+            step_model = WorkflowDefinitionModel(**workflow_def)
+            record = await workflow_coordinator.execute_workflow(
+                definition_or_name=step_model,
+                target=target,
+                project_id=project_id,
+                user_id=user_id,
+            )
+            return {
+                "execution_id": record.execution_id,
+                "status": record.status.value,
+                "summary": {
+                    "total_steps": record.total_steps,
+                    "completed_steps": record.completed_steps,
+                    "failed_steps": record.failed_steps,
+                    "skipped_steps": record.skipped_steps,
+                    "target": record.target,
+                },
+                "tasks_completed": record.completed_steps,
+                "tasks_failed": record.failed_steps,
+            }
 
         tasks = []
         for t in workflow_def["tasks"]:

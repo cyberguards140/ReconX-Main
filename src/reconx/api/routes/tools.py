@@ -17,7 +17,6 @@ from reconx.core.scope import (
     normalize_target,
     scope_allows,
 )
-from reconx.core.tools.nuclei_templates import nuclei_template_manager
 from reconx.core.tools.registry import tool_registry
 from reconx.core.tools.wordlist_manager import STANDARD_WORDLIST_CANDIDATES, wordlist_manager
 from reconx.core.utils.http_client import is_private_ip
@@ -44,10 +43,10 @@ async def get_capabilities(current_user: User = Depends(get_current_user)):
     return tool_registry.get_capability_matrix()
 
 
-@router.get("/nuclei/templates")
-async def get_nuclei_templates_status(current_user: User = Depends(get_current_user)):
-    """Return offline Nuclei template intelligence summary and cache inventory."""
-    return nuclei_template_manager.get_summary()
+@router.get("/inventory/export")
+async def export_tool_inventory(current_user: User = Depends(get_current_user)):
+    """Export complete machine-readable tool registry inventory."""
+    return tool_registry.export_inventory()
 
 
 @router.get("/gobuster/wordlists")
@@ -66,10 +65,58 @@ async def get_gobuster_wordlists_status(current_user: User = Depends(get_current
     }
 
 
+@router.get("/{tool_id}/health")
+async def get_tool_health(tool_id: str, current_user: User = Depends(get_current_user)):
+    """Return comprehensive 8-point health check report for a specific tool."""
+    report = tool_registry.check_health(tool_id)
+    if not report:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Tool '{tool_id}' not found in registry",
+        )
+    return report.model_dump()
+
+
+@router.post("/{tool_id}/health/check")
+async def refresh_tool_health(tool_id: str, current_user: User = Depends(require_operator)):
+    """Trigger an on-demand health check evaluation for a specific tool."""
+    report = tool_registry.check_health(tool_id, refresh=True)
+    if not report:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Tool '{tool_id}' not found in registry",
+        )
+    return report.model_dump()
+
+
+@router.get("/{tool_id}/parameters/summary")
+async def get_tool_parameter_summary(tool_id: str, current_user: User = Depends(get_current_user)):
+    """Return parameter registry metadata reference (preparing for Stage 5)."""
+    defn = tool_registry.get_tool_definition(tool_id)
+    if not defn:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Tool '{tool_id}' not found in registry",
+        )
+    return {
+        "tool_id": tool_id,
+        "parameter_registry_id": defn.parameter_ref.registry_id,
+        "version": defn.parameter_ref.version,
+        "total_parameters": defn.parameter_ref.total_parameters,
+        "required_parameters": defn.parameter_ref.required_parameters,
+        "optional_parameters": defn.parameter_ref.optional_parameters,
+        "supported_flags": defn.parameter_ref.supported_flags,
+        "prohibited_flags": defn.parameter_ref.prohibited_flags,
+    }
+
+
 @router.get("/{tool_id}")
 async def get_tool(tool_id: str, current_user: User = Depends(get_current_user)):
     """Get metadata and health status for a specific tool."""
     adapter = tool_registry.get_adapter(tool_id)
+    health = tool_registry.check_health(tool_id)
+    defn = tool_registry.get_tool_definition(tool_id)
+
     if adapter:
         installed, path, version = adapter.refresh_installation_status()
         return {
@@ -89,6 +136,14 @@ async def get_tool(tool_id: str, current_user: User = Depends(get_current_user))
             "adapter_registered": True,
             "integration_level": "level_5_adapter",
             "execution_capability": "executable",
+            # Stage 4 Health & Status Fields
+            "health_status": health.overall_health.value if health else "unknown",
+            "version_status": health.version_status.value if health else ("compatible" if version else "unknown"),
+            "installation_status": health.installation_status.value if health else ("installed" if installed else "missing"),
+            "execution_readiness": health.execution_readiness.value if health else ("ready" if installed else "blocked"),
+            "parameter_registry_id": defn.parameter_ref.registry_id if defn else f"{tool_id}_parameters",
+            "total_parameters": defn.parameter_ref.total_parameters if defn else 0,
+            "last_checked": health.last_checked if health else None,
         }
 
     full_catalog = tool_registry.get_full_catalog()
@@ -104,7 +159,7 @@ async def get_tool(tool_id: str, current_user: User = Depends(get_current_user))
             "binary": cat["binary"],
             "installed": bin_path is not None,
             "executable_path": bin_path,
-            "version": None,
+            "version": health.detected_version if health else None,
             "install_command": cat["install_command"],
             "documentation_url": cat["documentation_url"],
             "risk_level": cat["risk_level"],
@@ -113,6 +168,14 @@ async def get_tool(tool_id: str, current_user: User = Depends(get_current_user))
             "adapter_registered": False,
             "integration_level": "level_1_preview",
             "execution_capability": "preview",
+            # Stage 4 Health & Status Fields
+            "health_status": health.overall_health.value if health else ("warning" if bin_path else "unhealthy"),
+            "version_status": health.version_status.value if health else "missing",
+            "installation_status": health.installation_status.value if health else ("installed" if bin_path else "missing"),
+            "execution_readiness": "requires_configuration" if bin_path else "blocked",
+            "parameter_registry_id": defn.parameter_ref.registry_id if defn else f"{tool_id}_parameters",
+            "total_parameters": defn.parameter_ref.total_parameters if defn else 0,
+            "last_checked": health.last_checked if health else None,
         }
 
     raise HTTPException(

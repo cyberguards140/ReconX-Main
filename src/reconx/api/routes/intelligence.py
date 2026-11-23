@@ -18,7 +18,19 @@ from reconx.core.intelligence.models import (
     AttackSurfaceEvidenceLink,
     AttackSurfaceNode,
     AttackSurfaceSnapshot,
+    UnifiedObservationRecord,
+    UnifiedProvenanceRecord,
 )
+from reconx.core.intelligence.enums import (
+    AssetStatus,
+    AssetType,
+    ConfidenceLevel,
+    ObservationType,
+    RelationshipType,
+)
+from reconx.core.intelligence.history import TemporalIntelligenceEngine
+from reconx.core.intelligence.pipeline import IngestionRequest, UnifiedIngestionPipeline
+from reconx.core.intelligence.query import IntelligenceQueryService
 
 logger = logging.getLogger("reconx.api.routes.intelligence")
 
@@ -387,3 +399,193 @@ async def trigger_correlation(
         stdout=payload.raw_output,
     )
     return {"status": "SUCCESS", "stats": stats}
+
+
+# =============================================================================
+# 9. STAGE 7 UNIFIED INTELLIGENCE, PROVENANCE & GRAPH SERVICES
+# =============================================================================
+@router.get("/types")
+async def get_intelligence_types():
+    """Retrieve canonical registries for asset types, observation types, relationship types, and statuses."""
+    return {
+        "asset_types": [e.value for e in AssetType],
+        "observation_types": [e.value for e in ObservationType],
+        "relationship_types": [e.value for e in RelationshipType],
+        "asset_statuses": [e.value for e in AssetStatus],
+        "confidence_levels": [e.value for e in ConfidenceLevel],
+    }
+
+
+@router.get("/observations")
+async def get_observations(
+    project_id: str | None = None,
+    asset_id: str | None = None,
+    canonical_id: str | None = None,
+    observation_type: str | None = None,
+    source_tool_id: str | None = None,
+    execution_id: str | None = None,
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Retrieve unified, time-aware observations with filtering."""
+    pid = await _resolve_project_id(db, current_user, project_id)
+    service = IntelligenceQueryService(db)
+    return await service.query_observations(
+        project_id=pid,
+        asset_id=asset_id,
+        canonical_id=canonical_id,
+        observation_type=observation_type,
+        source_tool_id=source_tool_id,
+        execution_id=execution_id,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/provenance")
+async def get_provenance(
+    project_id: str | None = None,
+    observation_id: str | None = None,
+    asset_id: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Retrieve immutable provenance records for an observation or asset."""
+    pid = await _resolve_project_id(db, current_user, project_id)
+    service = IntelligenceQueryService(db)
+    return await service.get_provenance_lineage(
+        project_id=pid,
+        observation_id=observation_id,
+        asset_id=asset_id,
+    )
+
+
+@router.get("/provenance/verify/{provenance_id}")
+async def verify_provenance_evidence(
+    provenance_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Cryptographically verify evidence file on disk against recorded SHA-256."""
+    service = IntelligenceQueryService(db)
+    result = await service.verify_provenance_evidence(provenance_id)
+    if "error" in result and not result.get("verified"):
+        if "not found" in result.get("error", "").lower():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=result["error"])
+    return result
+
+
+@router.get("/relationships/{asset_id}")
+async def get_relationships(
+    asset_id: str,
+    direction: str = Query("both", pattern="^(incoming|outgoing|both)$"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Retrieve semantic relationships connecting to/from an asset."""
+    service = IntelligenceQueryService(db)
+    return await service.get_asset_relationships(asset_id, direction=direction)
+
+
+@router.get("/traverse")
+async def traverse_graph(
+    start_canonical_id: str,
+    project_id: str | None = None,
+    max_depth: int = Query(2, ge=1, le=5),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Depth-bounded graph traversal from a root canonical identity."""
+    pid = await _resolve_project_id(db, current_user, project_id)
+    service = IntelligenceQueryService(db)
+    result = await service.traverse_graph(
+        project_id=pid,
+        start_canonical_id=start_canonical_id,
+        max_depth=max_depth,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=result["error"])
+    return result
+
+
+class UnifiedIngestPayload(BaseModel):
+    project_id: str | None = None
+    source_tool_id: str
+    raw_value: str
+    asset_type: str | None = None
+    observation_type: str = "observation.generic"
+    observed_value: str | None = None
+    attributes: dict[str, Any] = {}
+    confidence: str = "CONFIRMED"
+    confidence_score: float = 1.0
+    source_tool_version: str | None = None
+    source_adapter_id: str | None = None
+    execution_id: str | None = None
+    target_scope: str = "IN_SCOPE"
+    parameters: dict[str, Any] | None = None
+    raw_evidence_path: str | None = None
+    raw_evidence_sha256: str | None = None
+    evidence_ref: str | None = None
+    related_to: list[dict[str, Any]] = []
+
+
+@router.post("/ingest")
+async def ingest_observation(
+    payload: UnifiedIngestPayload,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Directly ingest an observation through the 12-step transactional pipeline."""
+    pid = await _resolve_project_id(db, current_user, payload.project_id)
+    pipeline = UnifiedIngestionPipeline(db)
+    req = IngestionRequest(
+        project_id=pid,
+        source_tool_id=payload.source_tool_id,
+        raw_value=payload.raw_value,
+        asset_type=payload.asset_type,
+        observation_type=payload.observation_type,
+        observed_value=payload.observed_value,
+        attributes=payload.attributes,
+        confidence=payload.confidence,
+        confidence_score=payload.confidence_score,
+        source_tool_version=payload.source_tool_version,
+        source_adapter_id=payload.source_adapter_id,
+        execution_id=payload.execution_id,
+        target_scope=payload.target_scope,
+        parameters=payload.parameters,
+        raw_evidence_path=payload.raw_evidence_path,
+        raw_evidence_sha256=payload.raw_evidence_sha256,
+        evidence_ref=payload.evidence_ref,
+        related_to=payload.related_to,
+    )
+    result = await pipeline.ingest_single(req)
+    if not result.success:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.error)
+
+    await db.commit()
+    return {
+        "success": True,
+        "asset_id": result.asset.id if result.asset else None,
+        "canonical_id": result.node.canonical_id if result.node else None,
+        "observation_id": result.observation.id if result.observation else None,
+        "provenance_id": result.provenance.id if result.provenance else None,
+        "relationships_created": result.relationships_created,
+        "status_transition": result.status_transition,
+    }
+
+
+@router.get("/diff/executions")
+async def compare_executions(
+    execution_id_1: str,
+    execution_id_2: str,
+    project_id: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Differential analytics between two executions."""
+    pid = await _resolve_project_id(db, current_user, project_id)
+    engine = TemporalIntelligenceEngine(db)
+    return await engine.compare_executions(pid, execution_id_1, execution_id_2)
+

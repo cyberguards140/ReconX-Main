@@ -835,6 +835,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       <button class="rtab" id="tab-tech" onclick="switchRTab('tech', this)">
         ⚡ Tech <span class="rtab-count" id="techCount">0</span>
       </button>
+      <button class="rtab" id="tab-email" onclick="switchRTab('email', this)">
+        ✉️ Mail &amp; DNS <span class="rtab-count" id="emailCount">0</span>
+      </button>
       <button class="rtab" id="tab-timeline" onclick="switchRTab('timeline', this)">⏱️ Timeline &amp; Diff</button>
       <button class="rtab" id="tab-report" onclick="switchRTab('report', this)">📑 Report</button>
       <button class="rtab" id="tab-history" onclick="switchRTab('history', this)">History</button>
@@ -1083,6 +1086,67 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             <!-- Dynamically populated -->
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- ── EMAIL & DNS POSTURE TAB ── -->
+    <div id="view-email" class="table-panel" style="display:none;flex:1;flex-direction:column;overflow-y:auto;padding:16px;gap:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;">
+          <input class="table-search" id="emailDomainInput" type="text" placeholder="Enter target domain (e.g. example.com)..." style="max-width:300px;"/>
+          <button class="btn btn-primary" onclick="loadEmailSecurity()">Inspect Email Posture</button>
+          <span id="emailStatusBadge" style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--bg4);color:var(--muted);font-weight:600;">STATUS: IDLE</span>
+        </div>
+        <div class="table-actions">
+          <button class="btn btn-ghost" onclick="exportEmailJSON()">Export JSON</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:12px;">
+        <!-- SPF Card -->
+        <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:12px;font-weight:700;color:var(--cyan);">SPF Policy (Sender Policy Framework)</span>
+            <span id="spfBadge" style="font-size:10px;padding:2px 6px;border-radius:3px;background:var(--bg4);color:var(--muted);">UNCHECKED</span>
+          </div>
+          <div id="spfDetails" style="font-size:11px;color:var(--muted);line-height:1.6;font-family:'JetBrains Mono',monospace;">No domain inspected yet.</div>
+        </div>
+
+        <!-- DMARC Card -->
+        <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:12px;font-weight:700;color:var(--cyan);">DMARC Policy</span>
+            <span id="dmarcBadge" style="font-size:10px;padding:2px 6px;border-radius:3px;background:var(--bg4);color:var(--muted);">UNCHECKED</span>
+          </div>
+          <div id="dmarcDetails" style="font-size:11px;color:var(--muted);line-height:1.6;font-family:'JetBrains Mono',monospace;">No domain inspected yet.</div>
+        </div>
+
+        <!-- DKIM Card -->
+        <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:12px;font-weight:700;color:var(--cyan);">DKIM Public Keys</span>
+            <span id="dkimBadge" style="font-size:10px;padding:2px 6px;border-radius:3px;background:var(--bg4);color:var(--muted);">0 SELECTORS</span>
+          </div>
+          <div id="dkimDetails" style="font-size:11px;color:var(--muted);line-height:1.6;font-family:'JetBrains Mono',monospace;">No domain inspected yet.</div>
+        </div>
+      </div>
+
+      <!-- MX Records Table -->
+      <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:14px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px;">Mail Exchange (MX) Infrastructure Topology</div>
+        <div class="data-table-container" style="max-height:200px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:100px;">Priority</th>
+                <th>Mail Exchanger Host</th>
+              </tr>
+            </thead>
+            <tbody id="mxTableBody">
+              <tr><td colspan="2" style="text-align:center;color:var(--faint);padding:14px;">No MX records loaded</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -1416,44 +1480,286 @@ const categories = {
 
 /* ═══════════ RENDERING FUNCTIONS ═══════════ */
 
+// Universal Tool Parameter Registry (Stage 5 Authoritative Catalog)
+const TOOL_PARAMETER_CATALOG = {"subfinder":{"tool_id":"subfinder","tool_name":"Subfinder","version":"2.16.0","total_parameters":30,"boolean_count":13,"non_boolean_count":17,"supported_count":29,"unsupported_count":1,"is_retired":false,"groups":["authentication","discovery","filter","general","network","output","probe","target","timing"],"parameters":[{"id":"subfinder.domain","name":"Domain Target","short_flag":"-domain","long_flag":"-d","type":"string","control":"text","group":"target","description":"Domain to find subdomains for","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.list","name":"Domain List File","short_flag":"-list","long_flag":"-dL","type":"file","control":"path_input","group":"target","description":"File containing list of domains for subdomain discovery","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.all","name":"Use All Sources","short_flag":null,"long_flag":"-all","type":"boolean","control":"toggle","group":"discovery","description":"Use all available sources for passive enumeration (slower, broader)","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.recursive","name":"Recursive Discovery","short_flag":null,"long_flag":"-recursive","type":"boolean","control":"toggle","group":"discovery","description":"Use only sources that can handle subdomains recursively","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.sources","name":"Specific Sources","short_flag":"-sources","long_flag":"-s","type":"string_list","control":"repeatable_input","group":"discovery","description":"Comma-separated list of specific sources to use (e.g. crtsh,github)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.exclude_sources","name":"Exclude Sources","short_flag":"-exclude-sources","long_flag":"-es","type":"string_list","control":"repeatable_input","group":"discovery","description":"Sources to exclude from enumeration","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.active","name":"Active Verification","short_flag":"-active","long_flag":"-nW","type":"boolean","control":"toggle","group":"probe","description":"Verify and display active subdomains only via DNS","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.ip","name":"Include IP Address","short_flag":"-ip","long_flag":"-oI","type":"boolean","control":"toggle","group":"probe","description":"Include host IP in output (active mode only)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.resolvers","name":"Resolvers","short_flag":null,"long_flag":"-r","type":"string_list","control":"repeatable_input","group":"network","description":"Comma-separated list of custom resolvers to use","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.resolver_list","name":"Resolver List File","short_flag":"-rlist","long_flag":"-rL","type":"file","control":"path_input","group":"network","description":"File containing list of custom DNS resolvers","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.match","name":"Match Filter","short_flag":"-match","long_flag":"-m","type":"string_list","control":"repeatable_input","group":"filter","description":"Subdomain substrings or patterns to match","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.filter","name":"Filter / Exclude","short_flag":"-filter","long_flag":"-f","type":"string_list","control":"repeatable_input","group":"filter","description":"Subdomain substrings or patterns to exclude","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.exclude_ip","name":"Exclude IP Match","short_flag":"-exclude-ip","long_flag":"-ei","type":"boolean","control":"toggle","group":"filter","description":"Exclude IPs from the list of returned domains","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.max_results","name":"Max Results Per Source","short_flag":"-max-results","long_flag":"-mr","type":"integer","control":"number","group":"filter","description":"Limit the number of results per source (0 = unlimited)","default":0,"allowed_values":null,"min_value":0.0,"max_value":1000000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.rate_limit","name":"Rate Limit (req/sec)","short_flag":"-rate-limit","long_flag":"-rl","type":"integer","control":"number","group":"timing","description":"Maximum number of HTTP requests to send per second globally","default":0,"allowed_values":null,"min_value":0.0,"max_value":1000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.threads","name":"Threads / Concurrency","short_flag":null,"long_flag":"-t","type":"integer","control":"number","group":"timing","description":"Number of concurrent goroutines for resolving (-active only)","default":10,"allowed_values":null,"min_value":1.0,"max_value":200.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.timeout","name":"HTTP Timeout (sec)","short_flag":null,"long_flag":"-timeout","type":"integer","control":"number","group":"timing","description":"Seconds to wait before passive HTTP request timeout","default":30,"allowed_values":null,"min_value":1.0,"max_value":300.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.max_time","name":"Max Enumeration Time (min)","short_flag":null,"long_flag":"-max-time","type":"integer","control":"number","group":"timing","description":"Minutes to wait for total enumeration results","default":10,"allowed_values":null,"min_value":1.0,"max_value":120.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.proxy","name":"HTTP Proxy","short_flag":null,"long_flag":"-proxy","type":"url","control":"url_input","group":"network","description":"HTTP or SOCKS5 proxy to route requests through","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.silent","name":"Silent Output","short_flag":null,"long_flag":"-silent","type":"boolean","control":"toggle","group":"output","description":"Display only discovered subdomains without banner or noise","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.json","name":"JSON Output","short_flag":"-json","long_flag":"-oJ","type":"boolean","control":"toggle","group":"output","description":"Write output in newline-delimited JSONL format","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.collect_sources","name":"Collect Sources in Output","short_flag":"-collect-sources","long_flag":"-cs","type":"boolean","control":"toggle","group":"output","description":"Include source name attribution in JSON output","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.output_file","name":"Output File","short_flag":"-output","long_flag":"-o","type":"file","control":"path_input","group":"output","description":"Path to save output results to","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.no_color","name":"Disable Color","short_flag":"-no-color","long_flag":"-nc","type":"boolean","control":"toggle","group":"output","description":"Disable ANSI color formatting in output","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.stats","name":"Show Statistics","short_flag":null,"long_flag":"-stats","type":"boolean","control":"toggle","group":"output","description":"Report source discovery statistics in summary","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.provider_config","name":"Provider Config File","short_flag":"-provider-config","long_flag":"-pc","type":"file","control":"path_input","group":"authentication","description":"Path to provider API keys configuration file","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.config_file","name":"Custom Config File","short_flag":null,"long_flag":"-config","type":"file","control":"path_input","group":"general","description":"Path to subfinder configuration YAML","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.disable_update_check","name":"Disable Update Check","short_flag":"-disable-update-check","long_flag":"-duc","type":"boolean","control":"toggle","group":"general","description":"Disable automatic phone-home update check","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.verbose","name":"Verbose Output","short_flag":null,"long_flag":"-v","type":"boolean","control":"toggle","group":"general","description":"Display detailed debug information","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"subfinder.update","name":"Self Update","short_flag":null,"long_flag":"-up","type":"boolean","control":"toggle","group":"general","description":"Update subfinder binary automatically","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Self-updating binaries violate ReconX immutable release baseline and packaging integrity."}]},"dnsx":{"tool_id":"dnsx","tool_name":"dnsx","version":"1.3.1","total_parameters":40,"boolean_count":27,"non_boolean_count":13,"supported_count":39,"unsupported_count":1,"is_retired":false,"groups":["filter","general","network","output","probe","target","timing"],"parameters":[{"id":"dnsx.domain","name":"Domain Target","short_flag":"-domain","long_flag":"-d","type":"string","control":"text","group":"target","description":"Domain to bruteforce or resolve","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.list","name":"Input List File","short_flag":"-list","long_flag":"-l","type":"file","control":"path_input","group":"target","description":"List of subdomains/hosts to resolve from file","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.wordlist","name":"Bruteforce Wordlist","short_flag":"-wordlist","long_flag":"-w","type":"file","control":"path_input","group":"target","description":"List of words to bruteforce","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.recon","name":"Query All Records (-recon)","short_flag":"-all","long_flag":"-recon","type":"boolean","control":"toggle","group":"probe","description":"Query all DNS records (a, aaaa, cname, ns, txt, srv, ptr, mx, soa, axfr, caa)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_a","name":"Query A Record","short_flag":null,"long_flag":"-a","type":"boolean","control":"toggle","group":"probe","description":"Query IPv4 A record","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_aaaa","name":"Query AAAA Record","short_flag":null,"long_flag":"-aaaa","type":"boolean","control":"toggle","group":"probe","description":"Query IPv6 AAAA record","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_cname","name":"Query CNAME Record","short_flag":null,"long_flag":"-cname","type":"boolean","control":"toggle","group":"probe","description":"Query Canonical Name (CNAME) record","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_ns","name":"Query NS Record","short_flag":null,"long_flag":"-ns","type":"boolean","control":"toggle","group":"probe","description":"Query Name Server (NS) records","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_txt","name":"Query TXT Record","short_flag":null,"long_flag":"-txt","type":"boolean","control":"toggle","group":"probe","description":"Query TXT records (SPF, DKIM, verification)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_srv","name":"Query SRV Record","short_flag":null,"long_flag":"-srv","type":"boolean","control":"toggle","group":"probe","description":"Query Service (SRV) records","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_ptr","name":"Query PTR Record","short_flag":null,"long_flag":"-ptr","type":"boolean","control":"toggle","group":"probe","description":"Query Pointer (PTR) reverse DNS record","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_mx","name":"Query MX Record","short_flag":null,"long_flag":"-mx","type":"boolean","control":"toggle","group":"probe","description":"Query Mail Exchange (MX) records","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_soa","name":"Query SOA Record","short_flag":null,"long_flag":"-soa","type":"boolean","control":"toggle","group":"probe","description":"Query Start of Authority (SOA) record","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_any","name":"Query ANY Record","short_flag":null,"long_flag":"-any","type":"boolean","control":"toggle","group":"probe","description":"Query ANY record (where supported by nameserver)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_axfr","name":"Query AXFR (Zone Transfer)","short_flag":null,"long_flag":"-axfr","type":"boolean","control":"toggle","group":"probe","description":"Attempt DNS Zone Transfer (AXFR)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.query_caa","name":"Query CAA Record","short_flag":null,"long_flag":"-caa","type":"boolean","control":"toggle","group":"probe","description":"Query Certification Authority Authorization (CAA) record","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.cdn","name":"Identify CDN","short_flag":null,"long_flag":"-cdn","type":"boolean","control":"toggle","group":"probe","description":"Display CDN provider name if hosted behind CDN","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.asn","name":"Display ASN Info","short_flag":null,"long_flag":"-asn","type":"boolean","control":"toggle","group":"probe","description":"Display host Autonomous System Number (ASN) details","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.response","name":"Display Response","short_flag":"-resp","long_flag":"-re","type":"boolean","control":"toggle","group":"filter","description":"Display complete DNS response in output","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.response_only","name":"Display Response Only","short_flag":"-resp-only","long_flag":"-ro","type":"boolean","control":"toggle","group":"filter","description":"Display only resolved IP / response value","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.rcode","name":"Filter RCODE","short_flag":"-rcode","long_flag":"-rc","type":"string","control":"text","group":"filter","description":"Filter results by DNS status code (e.g. noerror, servfail, nxdomain)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.auto_wildcard","name":"Auto Wildcard Filter","short_flag":null,"long_flag":"-auto-wildcard","type":"boolean","control":"toggle","group":"filter","description":"Automatically detect and filter wildcard DNS records","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.wildcard_threshold","name":"Wildcard Threshold","short_flag":"-wildcard-threshold","long_flag":"-wt","type":"integer","control":"number","group":"filter","description":"Threshold of identical answers before domain is treated as wildcard","default":5,"allowed_values":null,"min_value":1.0,"max_value":20.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.wildcard_domain","name":"Manual Wildcard Domain","short_flag":"-wildcard-domain","long_flag":"-wd","type":"string","control":"text","group":"filter","description":"Explicit domain name for manual wildcard comparison","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.threads","name":"Threads / Concurrency","short_flag":"-threads","long_flag":"-t","type":"integer","control":"number","group":"timing","description":"Number of concurrent worker threads","default":100,"allowed_values":null,"min_value":1.0,"max_value":500.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.rate_limit","name":"Rate Limit (req/sec)","short_flag":"-rate-limit","long_flag":"-rl","type":"integer","control":"number","group":"timing","description":"Number of DNS requests per second (-1 = unlimited)","default":-1,"allowed_values":null,"min_value":-1.0,"max_value":5000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.retry","name":"Retry Attempts","short_flag":null,"long_flag":"-retry","type":"integer","control":"number","group":"timing","description":"Number of DNS retry attempts upon failure","default":2,"allowed_values":null,"min_value":1.0,"max_value":5.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.timeout","name":"Query Timeout (sec)","short_flag":null,"long_flag":"-timeout","type":"integer","control":"number","group":"timing","description":"Seconds to wait for a DNS response","default":3,"allowed_values":null,"min_value":1.0,"max_value":30.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.resolver","name":"Custom Resolvers","short_flag":"-resolver","long_flag":"-r","type":"string","control":"text","group":"network","description":"List of resolvers to use (IP or file path)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.hostsfile","name":"Use System Hostsfile","short_flag":"-hostsfile","long_flag":"-hf","type":"boolean","control":"toggle","group":"network","description":"Respect local /etc/hosts entries","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.proxy","name":"Proxy","short_flag":null,"long_flag":"-proxy","type":"url","control":"url_input","group":"network","description":"SOCKS5 or HTTP proxy URL","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.json","name":"JSON Output","short_flag":"-json","long_flag":"-j","type":"boolean","control":"toggle","group":"output","description":"Output results in JSONL format","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.omit_raw","name":"Omit Raw DNS","short_flag":"-or","long_flag":"-omit-raw","type":"boolean","control":"toggle","group":"output","description":"Omit bulky raw DNS response bytes from JSONL","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.silent","name":"Silent Output","short_flag":null,"long_flag":"-silent","type":"boolean","control":"toggle","group":"output","description":"Display only results without startup banner","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.no_color","name":"Disable Color","short_flag":"-no-color","long_flag":"-nc","type":"boolean","control":"toggle","group":"output","description":"Disable ANSI color formatting","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.output_file","name":"Output File","short_flag":"-output","long_flag":"-o","type":"file","control":"path_input","group":"output","description":"Path to save output results to","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.stats","name":"Show Statistics","short_flag":null,"long_flag":"-stats","type":"boolean","control":"toggle","group":"output","description":"Display live scan statistics","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.verbose","name":"Verbose Output","short_flag":"-verbose","long_flag":"-v","type":"boolean","control":"toggle","group":"output","description":"Display verbose debug logging","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.disable_update_check","name":"Disable Update Check","short_flag":"-disable-update-check","long_flag":"-duc","type":"boolean","control":"toggle","group":"general","description":"Disable automatic phone-home update check","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"dnsx.update","name":"Self Update","short_flag":null,"long_flag":"-up","type":"boolean","control":"toggle","group":"general","description":"Update dnsx binary automatically","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Self-updating binaries violate ReconX immutable release baseline."}]},"httpx":{"tool_id":"httpx","tool_name":"httpx","version":"1.12.0","total_parameters":41,"boolean_count":26,"non_boolean_count":15,"supported_count":39,"unsupported_count":2,"is_retired":false,"groups":["filter","general","network","output","probe","target","timing"],"parameters":[{"id":"httpx.target","name":"Target Host","short_flag":"-target","long_flag":"-u","type":"string","control":"text","group":"target","description":"Single host or URL to probe","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.list","name":"Target List File","short_flag":"-list","long_flag":"-l","type":"file","control":"path_input","group":"target","description":"File containing list of hosts to probe","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.status_code","name":"Probe Status Code","short_flag":"-status-code","long_flag":"-sc","type":"boolean","control":"toggle","group":"probe","description":"Display HTTP response status code","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.content_length","name":"Probe Content Length","short_flag":"-content-length","long_flag":"-cl","type":"boolean","control":"toggle","group":"probe","description":"Display HTTP response body size / content length","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.content_type","name":"Probe Content Type","short_flag":"-content-type","long_flag":"-ct","type":"boolean","control":"toggle","group":"probe","description":"Display response MIME content type","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.title","name":"Probe Page Title","short_flag":null,"long_flag":"-title","type":"boolean","control":"toggle","group":"probe","description":"Extract and display HTML page title","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.tech_detect","name":"Technology Detection","short_flag":"-tech-detect","long_flag":"-td","type":"boolean","control":"toggle","group":"probe","description":"Identify web frameworks, CMS, and technologies (Wappalyzer)","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.web_server","name":"Probe Web Server","short_flag":"-web-server","long_flag":"-server","type":"boolean","control":"toggle","group":"probe","description":"Display Server header banner","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.ip","name":"Probe Host IP","short_flag":null,"long_flag":"-ip","type":"boolean","control":"toggle","group":"probe","description":"Display resolved IP address","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.cname","name":"Probe CNAME","short_flag":null,"long_flag":"-cname","type":"boolean","control":"toggle","group":"probe","description":"Display canonical name record","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.asn","name":"Probe ASN","short_flag":null,"long_flag":"-asn","type":"boolean","control":"toggle","group":"probe","description":"Display Autonomous System Number details","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.cdn","name":"Probe CDN / WAF","short_flag":null,"long_flag":"-cdn","type":"boolean","control":"toggle","group":"probe","description":"Detect CDN and WAF providers","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.response_time","name":"Probe Response Time","short_flag":"-response-time","long_flag":"-rt","type":"boolean","control":"toggle","group":"probe","description":"Display server response round-trip time","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.favicon","name":"Favicon Hash","short_flag":null,"long_flag":"-favicon","type":"boolean","control":"toggle","group":"probe","description":"Calculate and match MMH3 favicon hash","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.jarm","name":"JARM Fingerprint","short_flag":null,"long_flag":"-jarm","type":"boolean","control":"toggle","group":"probe","description":"Compute cryptographic JARM TLS fingerprint","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.location","name":"Redirect Location","short_flag":null,"long_flag":"-location","type":"boolean","control":"toggle","group":"probe","description":"Display target redirect URL","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.websocket","name":"Detect WebSocket","short_flag":"-websocket","long_flag":"-ws","type":"boolean","control":"toggle","group":"probe","description":"Detect active WebSocket endpoints","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.follow_redirects","name":"Follow Redirects","short_flag":"-follow-redirects","long_flag":"-fr","type":"boolean","control":"toggle","group":"network","description":"Follow HTTP 3xx redirect chains","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.max_redirects","name":"Max Redirects","short_flag":"-max-redirects","long_flag":"-maxr","type":"integer","control":"number","group":"network","description":"Maximum number of redirects to follow","default":10,"allowed_values":null,"min_value":1.0,"max_value":50.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.follow_host_redirects","name":"Follow Same-Host Redirects Only","short_flag":"-follow-host-redirects","long_flag":"-fhr","type":"boolean","control":"toggle","group":"network","description":"Restrict redirect following to same origin/host","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.no_fallback","name":"No Protocol Fallback","short_flag":"-no-fallback","long_flag":"-nf","type":"boolean","control":"toggle","group":"network","description":"Probe both HTTPS and HTTP explicitly","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.random_agent","name":"Random User-Agent","short_flag":null,"long_flag":"-random-agent","type":"boolean","control":"toggle","group":"network","description":"Rotate realistic modern browser User-Agent headers","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.custom_headers","name":"Custom Headers","short_flag":"-header","long_flag":"-H","type":"string_list","control":"repeatable_input","group":"network","description":"Additional HTTP headers in 'Header: Value' format","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.http_method","name":"HTTP Method","short_flag":null,"long_flag":"-x","type":"enum","control":"dropdown","group":"network","description":"Request method to probe (GET, HEAD, POST, OPTIONS)","default":"GET","allowed_values":["GET","HEAD","POST","OPTIONS"],"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.proxy","name":"HTTP / SOCKS Proxy","short_flag":"-proxy","long_flag":"-http-proxy","type":"url","control":"url_input","group":"network","description":"Proxy to route requests through (e.g. http://127.0.0.1:8080)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.match_codes","name":"Match Status Codes","short_flag":"-match-code","long_flag":"-mc","type":"string","control":"text","group":"filter","description":"Filter response with specified status codes (e.g. 200,301,302)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.filter_codes","name":"Filter Status Codes","short_flag":"-filter-code","long_flag":"-fc","type":"string","control":"text","group":"filter","description":"Ignore responses with specified status codes (e.g. 404,500)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.match_string","name":"Match Body String","short_flag":"-match-string","long_flag":"-ms","type":"string","control":"text","group":"filter","description":"Only include responses containing specific substring","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.match_regex","name":"Match Regex Pattern","short_flag":"-match-regex","long_flag":"-mr","type":"string","control":"text","group":"filter","description":"Only include responses matching regular expression","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.threads","name":"Threads / Concurrency","short_flag":"-threads","long_flag":"-t","type":"integer","control":"number","group":"timing","description":"Number of concurrent threads","default":50,"allowed_values":null,"min_value":1.0,"max_value":500.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.rate_limit","name":"Rate Limit (req/sec)","short_flag":"-rate-limit","long_flag":"-rl","type":"integer","control":"number","group":"timing","description":"Maximum number of HTTP requests to send per second","default":150,"allowed_values":null,"min_value":1.0,"max_value":2000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.timeout","name":"Timeout (sec)","short_flag":null,"long_flag":"-timeout","type":"integer","control":"number","group":"timing","description":"HTTP probe request timeout in seconds","default":10,"allowed_values":null,"min_value":1.0,"max_value":120.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.retries","name":"Retry Attempts","short_flag":null,"long_flag":"-retries","type":"integer","control":"number","group":"timing","description":"Number of retries upon network failure","default":1,"allowed_values":null,"min_value":0.0,"max_value":5.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.json","name":"JSON Output","short_flag":"-json","long_flag":"-j","type":"boolean","control":"toggle","group":"output","description":"Write output in JSONL format","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.silent","name":"Silent Output","short_flag":null,"long_flag":"-silent","type":"boolean","control":"toggle","group":"output","description":"Display only results in stdout","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.no_color","name":"Disable Color","short_flag":"-no-color","long_flag":"-nc","type":"boolean","control":"toggle","group":"output","description":"Disable ANSI colors in output","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.output_file","name":"Output File","short_flag":"-output","long_flag":"-o","type":"file","control":"path_input","group":"output","description":"Path to save results to","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.stats","name":"Display Stats","short_flag":null,"long_flag":"-stats","type":"boolean","control":"toggle","group":"output","description":"Display live scan statistics","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.verbose","name":"Verbose Output","short_flag":"-verbose","long_flag":"-v","type":"boolean","control":"toggle","group":"output","description":"Display verbose debug logging","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"httpx.update","name":"Self Update","short_flag":null,"long_flag":"-up","type":"boolean","control":"toggle","group":"general","description":"Update binary automatically","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Self-updating binaries violate ReconX immutable release baseline."},{"id":"httpx.dashboard_upload","name":"PDCP Cloud Upload","short_flag":null,"long_flag":"-pd","type":"boolean","control":"toggle","group":"general","description":"Upload scan results to third-party ProjectDiscovery Cloud","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"External SaaS uploads violate local-first security doctrine."}]},"nmap":{"tool_id":"nmap","tool_name":"Nmap","version":"7.94","total_parameters":36,"boolean_count":21,"non_boolean_count":15,"supported_count":35,"unsupported_count":1,"is_retired":false,"groups":["advanced","discovery","network","output","probe","target","timing"],"parameters":[{"id":"nmap.target","name":"Target Host / Network","short_flag":null,"long_flag":"","type":"positional","control":"text","group":"target","description":"Hostname, IP address, or CIDR network range to scan","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.input_file","name":"Target List File","short_flag":null,"long_flag":"-iL","type":"file","control":"path_input","group":"target","description":"Input target specifications from file","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.exclude","name":"Exclude Targets","short_flag":null,"long_flag":"--exclude","type":"string","control":"text","group":"target","description":"Comma-separated hosts/networks to exclude from scan","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.skip_ping","name":"Treat Hosts Online (-Pn)","short_flag":null,"long_flag":"-Pn","type":"boolean","control":"toggle","group":"discovery","description":"Treat all hosts as online -- skip ping discovery probes","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.ping_scan","name":"Ping Scan Only (-sn)","short_flag":null,"long_flag":"-sn","type":"boolean","control":"toggle","group":"discovery","description":"Disable port scanning; host discovery only","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.list_scan","name":"List Scan (-sL)","short_flag":null,"long_flag":"-sL","type":"boolean","control":"toggle","group":"discovery","description":"Simply list targets to scan without sending packets","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.no_dns","name":"Never Resolve DNS (-n)","short_flag":null,"long_flag":"-n","type":"boolean","control":"toggle","group":"discovery","description":"Disable reverse DNS resolution for speed","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.always_dns","name":"Always Resolve DNS (-R)","short_flag":null,"long_flag":"-R","type":"boolean","control":"toggle","group":"discovery","description":"Always resolve reverse DNS for all targets","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.traceroute","name":"Trace Hop Path (--traceroute)","short_flag":null,"long_flag":"--traceroute","type":"boolean","control":"toggle","group":"discovery","description":"Trace network hop path to each active host","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.scan_type","name":"Scan Technique","short_flag":null,"long_flag":"","type":"enum","control":"dropdown","group":"probe","description":"TCP/UDP scan technique (SYN, Connect, UDP, FIN, Null, Xmas)","default":"-sS","allowed_values":["-sS","-sT","-sU","-sA","-sW","-sM","-sN","-sF","-sX"],"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.ports","name":"Port Specification (-p)","short_flag":null,"long_flag":"-p","type":"string","control":"text","group":"probe","description":"Specify port ranges (e.g. '1-1000', '80,443', 'U:53,T:21-25')","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.top_ports","name":"Top Ports (--top-ports)","short_flag":null,"long_flag":"--top-ports","type":"integer","control":"number","group":"probe","description":"Scan N most common ports according to Nmap database","default":100,"allowed_values":null,"min_value":1.0,"max_value":65535.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.fast_mode","name":"Fast Port Scan (-F)","short_flag":null,"long_flag":"-F","type":"boolean","control":"toggle","group":"probe","description":"Scan fewer ports than default (top 100 ports)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.consecutive_ports","name":"Consecutive Order (-r)","short_flag":null,"long_flag":"-r","type":"boolean","control":"toggle","group":"probe","description":"Scan ports sequentially rather than randomized","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.version_detection","name":"Service Version Detection (-sV)","short_flag":null,"long_flag":"-sV","type":"boolean","control":"toggle","group":"probe","description":"Probe open ports to determine service and version info","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.version_intensity","name":"Version Intensity (0-9)","short_flag":null,"long_flag":"--version-intensity","type":"integer","control":"number","group":"probe","description":"Intensity level for service version probes","default":7,"allowed_values":null,"min_value":0.0,"max_value":9.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.version_light","name":"Version Light","short_flag":null,"long_flag":"--version-light","type":"boolean","control":"toggle","group":"probe","description":"Limit to most likely probes (intensity 2)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.version_all","name":"Version All (Try all probes)","short_flag":null,"long_flag":"--version-all","type":"boolean","control":"toggle","group":"probe","description":"Try every single probe (intensity 9)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.os_detection","name":"OS Fingerprinting (-O)","short_flag":null,"long_flag":"-O","type":"boolean","control":"toggle","group":"probe","description":"Enable TCP/IP stack OS fingerprinting","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.osscan_limit","name":"OS Scan Limit","short_flag":null,"long_flag":"--osscan-limit","type":"boolean","control":"toggle","group":"probe","description":"Limit OS detection to promising targets","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.osscan_guess","name":"Aggressive OS Guess","short_flag":null,"long_flag":"--osscan-guess","type":"boolean","control":"toggle","group":"probe","description":"Guess OS more aggressively when exact match fails","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.script_scan","name":"Default Script Scan (-sC)","short_flag":null,"long_flag":"-sC","type":"boolean","control":"toggle","group":"probe","description":"Run default safe reconnaissance NSE scripts","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.script","name":"Custom Script Selection","short_flag":null,"long_flag":"--script","type":"string","control":"text","group":"probe","description":"Safe reconnaissance script categories (e.g. 'discovery,safe')","default":"discovery,safe","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.timing","name":"Timing Template (-T0 to -T5)","short_flag":null,"long_flag":"","type":"enum","control":"dropdown","group":"timing","description":"Set timing template (T0=paranoid, T1=sneaky, T2=polite, T3=normal, T4=aggressive, T5=insane)","default":"-T4","allowed_values":["-T0","-T1","-T2","-T3","-T4","-T5"],"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.min_rate","name":"Minimum Packet Rate","short_flag":null,"long_flag":"--min-rate","type":"integer","control":"number","group":"timing","description":"Send packets no slower than N packets per second","default":null,"allowed_values":null,"min_value":1.0,"max_value":100000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.max_rate","name":"Maximum Packet Rate","short_flag":null,"long_flag":"--max-rate","type":"integer","control":"number","group":"timing","description":"Send packets no faster than N packets per second","default":null,"allowed_values":null,"min_value":1.0,"max_value":100000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.max_retries","name":"Max Probe Retries","short_flag":null,"long_flag":"--max-retries","type":"integer","control":"number","group":"timing","description":"Caps number of port scan probe retransmissions","default":2,"allowed_values":null,"min_value":0.0,"max_value":10.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.host_timeout","name":"Host Timeout","short_flag":null,"long_flag":"--host-timeout","type":"string","control":"text","group":"timing","description":"Give up on target host after specified duration (e.g. 15m, 1h)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.output_xml","name":"XML Output File (-oX)","short_flag":null,"long_flag":"-oX","type":"file","control":"path_input","group":"output","description":"Save scan results in XML format to designated file","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.output_normal","name":"Normal Output File (-oN)","short_flag":null,"long_flag":"-oN","type":"file","control":"path_input","group":"output","description":"Save scan results in human-readable normal format","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.verbose","name":"Increase Verbosity (-v)","short_flag":null,"long_flag":"-v","type":"boolean","control":"toggle","group":"output","description":"Increase console output verbosity level","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.reason","name":"Display Port State Reason","short_flag":null,"long_flag":"--reason","type":"boolean","control":"toggle","group":"output","description":"Display explanation why a port is marked open/closed","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.open_only","name":"Only Show Open Ports (--open)","short_flag":null,"long_flag":"--open","type":"boolean","control":"toggle","group":"output","description":"Show only open (or possibly open) ports","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.ipv6","name":"Enable IPv6 Scanning (-6)","short_flag":null,"long_flag":"-6","type":"boolean","control":"toggle","group":"network","description":"Enable IPv6 address scanning","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.unprivileged","name":"Assume Unprivileged","short_flag":null,"long_flag":"--unprivileged","type":"boolean","control":"toggle","group":"advanced","description":"Force unprivileged mode (non-raw sockets)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"nmap.exploit_scripts","name":"Vulnerability Exploitation Scripts","short_flag":null,"long_flag":"--script=exploit","type":"boolean","control":"toggle","group":"probe","description":"Execution of destructive vulnerability exploit payloads","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Exploitation scripts violate ReconX pure reconnaissance architecture and non-destructive doctrine."}]},"gobuster":{"tool_id":"gobuster","tool_name":"Gobuster","version":"3.6","total_parameters":27,"boolean_count":11,"non_boolean_count":16,"supported_count":27,"unsupported_count":0,"is_retired":false,"groups":["authentication","discovery","filter","general","network","output","target","timing"],"parameters":[{"id":"gobuster.mode","name":"Gobuster Mode","short_flag":null,"long_flag":"dir","type":"enum","control":"dropdown","group":"general","description":"Enumeration mode (dir, dns, fuzz, vhost, s3)","default":"dir","allowed_values":["dir","dns","fuzz","vhost","s3"],"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.url","name":"Target URL","short_flag":"-u","long_flag":"--url","type":"url","control":"url_input","group":"target","description":"Target URL for directory discovery","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.wordlist","name":"Wordlist File","short_flag":"-w","long_flag":"--wordlist","type":"file","control":"path_input","group":"target","description":"Path to dictionary wordlist for brute-forcing","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.extensions","name":"File Extensions","short_flag":"-x","long_flag":"--extensions","type":"string","control":"text","group":"discovery","description":"File extensions to search for (e.g. 'php,html,js,txt')","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.status_codes","name":"Positive Status Codes","short_flag":"-s","long_flag":"--status-codes","type":"string","control":"text","group":"filter","description":"Positive HTTP status codes (e.g. '200,204,301,302,307,401,403')","default":"200,204,301,302,307,401,403","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.status_codes_blacklist","name":"Negative Status Codes","short_flag":"-b","long_flag":"--status-codes-blacklist","type":"string","control":"text","group":"filter","description":"Status codes to ignore / blacklist","default":"404","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.follow_redirect","name":"Follow Redirects","short_flag":"-r","long_flag":"--follow-redirect","type":"boolean","control":"toggle","group":"network","description":"Follow HTTP 3xx redirects","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.add_slash","name":"Append Slash","short_flag":"-f","long_flag":"--add-slash","type":"boolean","control":"toggle","group":"network","description":"Append trailing slash (/) to each request","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.discover_backup","name":"Discover Backups","short_flag":"-d","long_flag":"--discover-backup","type":"boolean","control":"toggle","group":"discovery","description":"Search for backup files by appending common backup extensions (.bak, .old)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.expanded","name":"Expanded URL Mode","short_flag":"-e","long_flag":"--expanded","type":"boolean","control":"toggle","group":"output","description":"Print full URLs instead of relative paths","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.no_tls_validation","name":"Skip TLS Verification","short_flag":"-k","long_flag":"--no-tls-validation","type":"boolean","control":"toggle","group":"network","description":"Skip TLS certificate validation (for self-signed certs)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.random_agent","name":"Random User-Agent","short_flag":null,"long_flag":"--random-agent","type":"boolean","control":"toggle","group":"network","description":"Use random browser User-Agent header","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.http_method","name":"HTTP Method","short_flag":"-m","long_flag":"--method","type":"enum","control":"dropdown","group":"network","description":"HTTP request method to use (GET, POST, HEAD)","default":"GET","allowed_values":["GET","POST","HEAD"],"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.cookies","name":"HTTP Cookies","short_flag":"-c","long_flag":"--cookies","type":"string","control":"text","group":"authentication","description":"Session cookies to send with requests","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.username","name":"Basic Auth Username","short_flag":"-U","long_flag":"--username","type":"string","control":"text","group":"authentication","description":"Username for HTTP Basic Authentication","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.password","name":"Basic Auth Password","short_flag":"-P","long_flag":"--password","type":"secret","control":"masked_input","group":"authentication","description":"Password for HTTP Basic Authentication","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":true,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.threads","name":"Threads / Concurrency","short_flag":"-t","long_flag":"--threads","type":"integer","control":"number","group":"timing","description":"Number of concurrent threads","default":25,"allowed_values":null,"min_value":1.0,"max_value":200.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.delay","name":"Request Delay","short_flag":null,"long_flag":"--delay","type":"string","control":"text","group":"timing","description":"Time each thread waits between requests (e.g. 100ms, 1s)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.timeout","name":"Request Timeout","short_flag":null,"long_flag":"--timeout","type":"string","control":"text","group":"timing","description":"HTTP request timeout duration (e.g. 10s)","default":"10s","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.retry","name":"Retry On Timeout","short_flag":null,"long_flag":"--retry","type":"boolean","control":"toggle","group":"timing","description":"Retry requests when request times out","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.retry_attempts","name":"Retry Attempts","short_flag":null,"long_flag":"--retry-attempts","type":"integer","control":"number","group":"timing","description":"Number of times to retry a timed out request","default":3,"allowed_values":null,"min_value":1.0,"max_value":10.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.proxy","name":"HTTP Proxy","short_flag":null,"long_flag":"--proxy","type":"url","control":"url_input","group":"network","description":"Proxy to route requests through (e.g. http://127.0.0.1:8080)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.output_file","name":"Output File","short_flag":"-o","long_flag":"--output","type":"file","control":"path_input","group":"output","description":"Output file to save results to","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.quiet","name":"Quiet Mode","short_flag":"-q","long_flag":"--quiet","type":"boolean","control":"toggle","group":"output","description":"Suppress startup banner and non-result output","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.no_progress","name":"Disable Progress Bar","short_flag":"-z","long_flag":"--no-progress","type":"boolean","control":"toggle","group":"output","description":"Do not display interactive console progress bar","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.no_color","name":"Disable Color","short_flag":null,"long_flag":"--no-color","type":"boolean","control":"toggle","group":"output","description":"Disable ANSI escape color output","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gobuster.verbose","name":"Verbose Output","short_flag":"-v","long_flag":"--verbose","type":"boolean","control":"toggle","group":"output","description":"Display verbose error output","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"katana":{"tool_id":"katana","tool_name":"Katana","version":"1.7.0","total_parameters":36,"boolean_count":21,"non_boolean_count":15,"supported_count":33,"unsupported_count":3,"is_retired":false,"groups":["advanced","discovery","filter","general","network","output","probe","target","timing"],"parameters":[{"id":"katana.url","name":"Target URL","short_flag":"-list","long_flag":"-u","type":"url","control":"url_input","group":"target","description":"Root URL or target host to crawl","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.depth","name":"Crawl Depth","short_flag":"-depth","long_flag":"-d","type":"integer","control":"number","group":"discovery","description":"Maximum link crawling depth","default":3,"allowed_values":null,"min_value":1.0,"max_value":10.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.js_crawl","name":"JavaScript Endpoint Crawling","short_flag":"-js-crawl","long_flag":"-jc","type":"boolean","control":"toggle","group":"discovery","description":"Parse and extract hidden endpoints from JavaScript files","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.jsluice","name":"JSLuice Deep JS Parsing","short_flag":"-jsluice","long_flag":"-jsl","type":"boolean","control":"toggle","group":"discovery","description":"Enable deep jsluice AST parsing in JavaScript files (memory intensive)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.known_files","name":"Known Files Crawling","short_flag":"-known-files","long_flag":"-kf","type":"enum","control":"dropdown","group":"discovery","description":"Crawl standard files (robots.txt, sitemap.xml, all)","default":"all","allowed_values":["all","robotstxt","sitemapxml"],"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.form_extraction","name":"Form Extraction","short_flag":"-form-extraction","long_flag":"-fx","type":"boolean","control":"toggle","group":"discovery","description":"Extract HTML form, input, textarea, and select elements","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.tech_detect","name":"Technology Detection","short_flag":"-tech-detect","long_flag":"-td","type":"boolean","control":"toggle","group":"probe","description":"Identify web technologies during crawl","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.crawl_duration","name":"Max Crawl Duration","short_flag":"-crawl-duration","long_flag":"-ct","type":"string","control":"text","group":"timing","description":"Maximum crawl duration (e.g. 5m, 1h)","default":"10m","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.strategy","name":"Crawl Strategy","short_flag":"-strategy","long_flag":"-s","type":"enum","control":"dropdown","group":"discovery","description":"Graph visit strategy (depth-first or breadth-first)","default":"depth-first","allowed_values":["depth-first","breadth-first"],"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.path_climb","name":"Path Climbing","short_flag":"-path-climb","long_flag":"-pc","type":"boolean","control":"toggle","group":"discovery","description":"Automatically crawl parent directory paths","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.ignore_query_params","name":"Ignore Query Params","short_flag":"-ignore-query-params","long_flag":"-iqp","type":"boolean","control":"toggle","group":"filter","description":"Ignore crawling same path with differing query parameters","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.filter_similar","name":"Filter Similar URLs","short_flag":"-filter-similar","long_flag":"-fsu","type":"boolean","control":"toggle","group":"filter","description":"Filter out URLs with similar dynamic structural patterns","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.disable_redirects","name":"Disable Redirects","short_flag":"-disable-redirects","long_flag":"-dr","type":"boolean","control":"toggle","group":"network","description":"Disable following HTTP redirect responses","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.max_domain_pages","name":"Max Pages Per Domain","short_flag":"-max-domain-pages","long_flag":"-mdp","type":"integer","control":"number","group":"filter","description":"Maximum number of pages to crawl per domain (0 = unlimited)","default":0,"allowed_values":null,"min_value":0.0,"max_value":100000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.headless","name":"Headless Browser Mode","short_flag":"-headless","long_flag":"-hl","type":"boolean","control":"toggle","group":"advanced","description":"Execute JavaScript via headless Chrome browser","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.system_chrome","name":"Use System Chrome","short_flag":"-system-chrome","long_flag":"-sc","type":"boolean","control":"toggle","group":"advanced","description":"Use host-installed Chrome instead of Katana-managed browser","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.no_sandbox","name":"No Sandbox Flag","short_flag":"-no-sandbox","long_flag":"-nos","type":"boolean","control":"toggle","group":"advanced","description":"Start headless Chrome with --no-sandbox flag","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.xhr_extraction","name":"Extract XHR Requests","short_flag":"-xhr-extraction","long_flag":"-xhr","type":"boolean","control":"toggle","group":"advanced","description":"Extract AJAX/XHR API request URLs during headless execution","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.concurrency","name":"Concurrency / Fetchers","short_flag":"-concurrency","long_flag":"-c","type":"integer","control":"number","group":"timing","description":"Number of concurrent fetchers to use","default":10,"allowed_values":null,"min_value":1.0,"max_value":100.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.parallelism","name":"Parallelism","short_flag":"-parallelism","long_flag":"-p","type":"integer","control":"number","group":"timing","description":"Number of concurrent input items to process","default":10,"allowed_values":null,"min_value":1.0,"max_value":100.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.rate_limit","name":"Rate Limit (req/sec)","short_flag":"-rate-limit","long_flag":"-rl","type":"integer","control":"number","group":"timing","description":"Maximum requests to send per second","default":150,"allowed_values":null,"min_value":1.0,"max_value":1000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.timeout","name":"Request Timeout (sec)","short_flag":null,"long_flag":"-timeout","type":"integer","control":"number","group":"timing","description":"Seconds to wait before request timeout","default":10,"allowed_values":null,"min_value":1.0,"max_value":60.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.retry","name":"Retry Count","short_flag":null,"long_flag":"-retry","type":"integer","control":"number","group":"timing","description":"Number of times to retry a failed request","default":1,"allowed_values":null,"min_value":0.0,"max_value":5.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.proxy","name":"HTTP Proxy","short_flag":null,"long_flag":"-proxy","type":"url","control":"url_input","group":"network","description":"HTTP or SOCKS5 proxy to route crawl traffic through","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.custom_headers","name":"Custom Headers","short_flag":"-headers","long_flag":"-H","type":"string_list","control":"repeatable_input","group":"network","description":"HTTP headers in 'Header: Value' format","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.json","name":"JSONL Output","short_flag":"-jsonl","long_flag":"-j","type":"boolean","control":"toggle","group":"output","description":"Output discovered URLs in JSONL format","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.omit_raw","name":"Omit Raw Responses","short_flag":"-omit-raw","long_flag":"-or","type":"boolean","control":"toggle","group":"output","description":"Omit raw HTTP response payloads from JSONL","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.omit_body","name":"Omit Response Body","short_flag":"-omit-body","long_flag":"-ob","type":"boolean","control":"toggle","group":"output","description":"Omit response body from JSONL output","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.output_file","name":"Output File","short_flag":"-output","long_flag":"-o","type":"file","control":"path_input","group":"output","description":"Path to save results to","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.silent","name":"Silent Output","short_flag":null,"long_flag":"-silent","type":"boolean","control":"toggle","group":"output","description":"Display output only without banner or logs","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.no_color","name":"Disable Color","short_flag":"-no-color","long_flag":"-nc","type":"boolean","control":"toggle","group":"output","description":"Disable ANSI color formatting in output","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.verbose","name":"Verbose Output","short_flag":"-verbose","long_flag":"-v","type":"boolean","control":"toggle","group":"output","description":"Display verbose crawling logs","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.disable_update_check","name":"Disable Update Check","short_flag":"-disable-update-check","long_flag":"-duc","type":"boolean","control":"toggle","group":"general","description":"Disable automatic phone-home check","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"katana.update","name":"Self Update","short_flag":null,"long_flag":"-up","type":"boolean","control":"toggle","group":"general","description":"Update binary automatically","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Self-updating binaries violate ReconX immutable release baseline."},{"id":"katana.captcha_solver","name":"Third-Party CAPTCHA Solver","short_flag":null,"long_flag":"-csp","type":"string","control":"text","group":"advanced","description":"Automated CAPTCHA bypass integration","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Solving or bypassing CAPTCHAs is strictly prohibited by security guidelines."},{"id":"katana.validate_secrets","name":"Validate Secrets Against External Providers","short_flag":null,"long_flag":"-kb-validate-secrets","type":"boolean","control":"toggle","group":"advanced","description":"Live external API key test calls","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Sending discovered tokens to third-party endpoints violates execution scope boundaries."}]},"ffuf":{"tool_id":"ffuf","tool_name":"FFUF Fuzzer","version":"2.1.0","total_parameters":26,"boolean_count":7,"non_boolean_count":19,"supported_count":25,"unsupported_count":1,"is_retired":false,"groups":["authentication","discovery","filter","network","output","target","timing"],"parameters":[{"id":"ffuf.url","name":"Target URL with FUZZ","short_flag":null,"long_flag":"-u","type":"url","control":"url_input","group":"target","description":"Target URL containing FUZZ keyword (e.g. https://example.com/FUZZ)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.wordlist","name":"Wordlist File","short_flag":null,"long_flag":"-w","type":"file","control":"path_input","group":"target","description":"Path to dictionary wordlist file for fuzzing","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.method","name":"HTTP Method","short_flag":null,"long_flag":"-X","type":"enum","control":"dropdown","group":"network","description":"HTTP method to use (GET, POST, PUT, DELETE, HEAD)","default":"GET","allowed_values":["GET","POST","PUT","DELETE","HEAD","OPTIONS"],"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.headers","name":"Custom HTTP Headers","short_flag":null,"long_flag":"-H","type":"string_list","control":"repeatable_input","group":"network","description":"Custom header 'Header: Value' format","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.cookies","name":"Cookie Data","short_flag":null,"long_flag":"-b","type":"string","control":"text","group":"authentication","description":"Cookie string ('NAME1=VALUE1; NAME2=VALUE2')","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.follow_redirects","name":"Follow Redirects","short_flag":null,"long_flag":"-r","type":"boolean","control":"toggle","group":"network","description":"Follow HTTP redirects","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.recursion","name":"Recursive Fuzzing","short_flag":null,"long_flag":"-recursion","type":"boolean","control":"toggle","group":"discovery","description":"Scan recursively (URL must end in /FUZZ)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.recursion_depth","name":"Max Recursion Depth","short_flag":null,"long_flag":"-recursion-depth","type":"integer","control":"number","group":"discovery","description":"Maximum recursion depth limit","default":2,"allowed_values":null,"min_value":0.0,"max_value":10.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.extensions","name":"Extensions List","short_flag":null,"long_flag":"-e","type":"string","control":"text","group":"discovery","description":"Comma-separated extensions to append to FUZZ keyword","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.match_codes","name":"Match Status Codes","short_flag":null,"long_flag":"-mc","type":"string","control":"text","group":"filter","description":"Match HTTP status codes or ranges (e.g. 200,301,302,403)","default":"200,301,302,307,401,403","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.filter_codes","name":"Filter Status Codes","short_flag":null,"long_flag":"-fc","type":"string","control":"text","group":"filter","description":"Filter HTTP status codes from response (e.g. 404,500)","default":"404","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.filter_size","name":"Filter Response Size","short_flag":null,"long_flag":"-fs","type":"string","control":"text","group":"filter","description":"Filter HTTP response size or ranges (e.g. 42,0-100)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.filter_words","name":"Filter Word Count","short_flag":null,"long_flag":"-fw","type":"string","control":"text","group":"filter","description":"Filter response word counts or ranges","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.filter_lines","name":"Filter Line Count","short_flag":null,"long_flag":"-fl","type":"string","control":"text","group":"filter","description":"Filter response line counts or ranges","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.auto_calibration","name":"Auto Calibrate Filtering","short_flag":null,"long_flag":"-ac","type":"boolean","control":"toggle","group":"filter","description":"Automatically calibrate filtering options (-ac)","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.threads","name":"Threads / Concurrency","short_flag":null,"long_flag":"-t","type":"integer","control":"number","group":"timing","description":"Number of concurrent threads","default":40,"allowed_values":null,"min_value":1.0,"max_value":200.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.delay","name":"Request Delay (sec)","short_flag":null,"long_flag":"-p","type":"string","control":"text","group":"timing","description":"Seconds of delay between requests (e.g. 0.1)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.rate","name":"Rate Limit (req/sec)","short_flag":null,"long_flag":"-rate","type":"integer","control":"number","group":"timing","description":"Max requests per second (0 = unlimited)","default":0,"allowed_values":null,"min_value":0.0,"max_value":2000.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.timeout","name":"Request Timeout (sec)","short_flag":null,"long_flag":"-timeout","type":"integer","control":"number","group":"timing","description":"HTTP request timeout in seconds","default":10,"allowed_values":null,"min_value":1.0,"max_value":60.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.stop_on_errors","name":"Stop On Error Spikes (-sf)","short_flag":null,"long_flag":"-sf","type":"boolean","control":"toggle","group":"timing","description":"Stop when > 95% of responses return 403 Forbidden","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.proxy","name":"HTTP Proxy","short_flag":null,"long_flag":"-x","type":"url","control":"url_input","group":"network","description":"Proxy URL (SOCKS5 or HTTP)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.json","name":"JSON Output","short_flag":null,"long_flag":"-json","type":"boolean","control":"toggle","group":"output","description":"Output results in JSON format","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.output_file","name":"Output File","short_flag":null,"long_flag":"-o","type":"file","control":"path_input","group":"output","description":"Path to save results to","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.silent","name":"Silent Output","short_flag":null,"long_flag":"-s","type":"boolean","control":"toggle","group":"output","description":"Do not print banner or non-match details","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.verbose","name":"Verbose Output","short_flag":null,"long_flag":"-v","type":"boolean","control":"toggle","group":"output","description":"Display full URL and redirect locations","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"ffuf.input_cmd","name":"Shell Input Command","short_flag":null,"long_flag":"-input-cmd","type":"string","control":"text","group":"target","description":"Execute arbitrary local shell command producing wordlist","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Executing dynamic host shell commands violates ReconX command injection prevention boundaries."}]},"gau":{"tool_id":"gau","tool_name":"GetAllUrls (gau)","version":"2.2.4","total_parameters":16,"boolean_count":4,"non_boolean_count":12,"supported_count":16,"unsupported_count":0,"is_retired":false,"groups":["discovery","filter","network","output","target","timing"],"parameters":[{"id":"gau.target","name":"Target Domain","short_flag":null,"long_flag":"","type":"positional","control":"text","group":"target","description":"Domain to fetch cached archive URLs for","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.subs","name":"Include Subdomains","short_flag":null,"long_flag":"--subs","type":"boolean","control":"toggle","group":"discovery","description":"Include subdomains of target domain in results (--subs)","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.providers","name":"Archive Providers","short_flag":null,"long_flag":"--providers","type":"string_list","control":"repeatable_input","group":"discovery","description":"List of providers to use (wayback, commoncrawl, otx, urlscan)","default":["wayback","commoncrawl","otx","urlscan"],"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.blacklist","name":"Blacklisted Extensions","short_flag":null,"long_flag":"--blacklist","type":"string_list","control":"repeatable_input","group":"filter","description":"List of extensions to skip (e.g. ttf,woff,svg,png,jpg)","default":["ttf","woff","svg","png","jpg"],"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.filter_params","name":"Filter Duplicate Parameters","short_flag":null,"long_flag":"--fp","type":"boolean","control":"toggle","group":"filter","description":"Remove different query parameters of the same endpoint (--fp)","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.match_codes","name":"Match Status Codes","short_flag":null,"long_flag":"--mc","type":"string","control":"text","group":"filter","description":"List of HTTP status codes to match (e.g. 200,301)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.filter_codes","name":"Filter Status Codes","short_flag":null,"long_flag":"--fc","type":"string","control":"text","group":"filter","description":"List of HTTP status codes to filter (e.g. 404,500)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.from_date","name":"From Date (YYYYMM)","short_flag":null,"long_flag":"--from","type":"string","control":"text","group":"timing","description":"Fetch archive URLs from specific date (e.g. 202301)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.to_date","name":"To Date (YYYYMM)","short_flag":null,"long_flag":"--to","type":"string","control":"text","group":"timing","description":"Fetch archive URLs up to specific date (e.g. 202611)","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.threads","name":"Threads / Workers","short_flag":null,"long_flag":"--threads","type":"integer","control":"number","group":"timing","description":"Number of concurrent workers to spawn","default":5,"allowed_values":null,"min_value":1.0,"max_value":50.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.timeout","name":"HTTP Client Timeout","short_flag":null,"long_flag":"--timeout","type":"integer","control":"number","group":"timing","description":"Timeout in seconds for HTTP requests","default":45,"allowed_values":null,"min_value":5.0,"max_value":180.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.retries","name":"Client Retries","short_flag":null,"long_flag":"--retries","type":"integer","control":"number","group":"timing","description":"Number of retries upon network failure","default":2,"allowed_values":null,"min_value":0.0,"max_value":10.0,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.proxy","name":"HTTP Proxy","short_flag":null,"long_flag":"--proxy","type":"url","control":"url_input","group":"network","description":"Proxy to route requests through","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.json","name":"JSON Output","short_flag":null,"long_flag":"--json","type":"boolean","control":"toggle","group":"output","description":"Output URLs in JSON format","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.output_file","name":"Output File","short_flag":null,"long_flag":"--o","type":"file","control":"path_input","group":"output","description":"Filename to write results to","default":null,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"gau.verbose","name":"Verbose Output","short_flag":null,"long_flag":"--verbose","type":"boolean","control":"toggle","group":"output","description":"Display verbose debug output","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"nuclei":{"tool_id":"nuclei","tool_name":"Nuclei (Retired)","version":"retired","total_parameters":0,"boolean_count":0,"non_boolean_count":0,"supported_count":0,"unsupported_count":1,"is_retired":true,"groups":["general"],"parameters":[{"id":"nuclei.prohibited","name":"Retired Tool","short_flag":null,"long_flag":null,"type":"boolean","control":"toggle","group":"general","description":"Vulnerability scanners are prohibited under ReconX pure reconnaissance architecture.","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Vulnerability scanners are prohibited under ReconX pure reconnaissance architecture."}]},"nikto":{"tool_id":"nikto","tool_name":"Nikto (Retired)","version":"retired","total_parameters":0,"boolean_count":0,"non_boolean_count":0,"supported_count":0,"unsupported_count":1,"is_retired":true,"groups":["general"],"parameters":[{"id":"nikto.prohibited","name":"Retired Tool","short_flag":null,"long_flag":null,"type":"boolean","control":"toggle","group":"general","description":"Web application vulnerability scanning is prohibited.","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Web application vulnerability scanning is prohibited."}]},"searchsploit":{"tool_id":"searchsploit","tool_name":"Searchsploit (Retired)","version":"retired","total_parameters":0,"boolean_count":0,"non_boolean_count":0,"supported_count":0,"unsupported_count":1,"is_retired":true,"groups":["general"],"parameters":[{"id":"searchsploit.prohibited","name":"Retired Tool","short_flag":null,"long_flag":null,"type":"boolean","control":"toggle","group":"general","description":"Exploit database search and payload inspection is prohibited.","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Exploit database search and payload inspection is prohibited."}]},"vulners":{"tool_id":"vulners","tool_name":"Vulners (Retired)","version":"retired","total_parameters":0,"boolean_count":0,"non_boolean_count":0,"supported_count":0,"unsupported_count":1,"is_retired":true,"groups":["general"],"parameters":[{"id":"vulners.prohibited","name":"Retired Tool","short_flag":null,"long_flag":null,"type":"boolean","control":"toggle","group":"general","description":"Vulnerability intelligence probing is prohibited.","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"Vulnerability intelligence probing is prohibited."}]},"wpscan":{"tool_id":"wpscan","tool_name":"WPScan (Retired)","version":"retired","total_parameters":0,"boolean_count":0,"non_boolean_count":0,"supported_count":0,"unsupported_count":1,"is_retired":true,"groups":["general"],"parameters":[{"id":"wpscan.prohibited","name":"Retired Tool","short_flag":null,"long_flag":null,"type":"boolean","control":"toggle","group":"general","description":"CMS vulnerability scanning is prohibited.","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":false,"unsupported_reason":"CMS vulnerability scanning is prohibited."}]},"amass":{"tool_id":"amass","tool_name":"OWASP Amass","version":"preview","total_parameters":4,"boolean_count":3,"non_boolean_count":1,"supported_count":4,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"amass.passive","name":"Passive Enumeration","short_flag":null,"long_flag":"--passive","type":"boolean","control":"toggle","group":"general","description":"Passive Enumeration parameter for OWASP Amass","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"amass.active","name":"Active Enumeration","short_flag":null,"long_flag":"--active","type":"boolean","control":"toggle","group":"general","description":"Active Enumeration parameter for OWASP Amass","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"amass.brute","name":"Brute Force Subdomains","short_flag":null,"long_flag":"--brute","type":"boolean","control":"toggle","group":"general","description":"Brute Force Subdomains parameter for OWASP Amass","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"amass.timeout","name":"Timeout (min)","short_flag":null,"long_flag":"--timeout","type":"integer","control":"number","group":"general","description":"Timeout (min) parameter for OWASP Amass","default":15,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"assetfinder":{"tool_id":"assetfinder","tool_name":"Assetfinder","version":"preview","total_parameters":1,"boolean_count":1,"non_boolean_count":0,"supported_count":1,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"assetfinder.subs_only","name":"Subdomains Only","short_flag":null,"long_flag":"--subs-only","type":"boolean","control":"toggle","group":"general","description":"Subdomains Only parameter for Assetfinder","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"findomain":{"tool_id":"findomain","tool_name":"Findomain","version":"preview","total_parameters":2,"boolean_count":2,"non_boolean_count":0,"supported_count":2,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"findomain.resolved","name":"Show Resolved Only","short_flag":null,"long_flag":"--resolved","type":"boolean","control":"toggle","group":"general","description":"Show Resolved Only parameter for Findomain","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"findomain.verbose","name":"Verbose Output","short_flag":null,"long_flag":"--verbose","type":"boolean","control":"toggle","group":"general","description":"Verbose Output parameter for Findomain","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"chaos":{"tool_id":"chaos","tool_name":"Chaos Client","version":"preview","total_parameters":2,"boolean_count":2,"non_boolean_count":0,"supported_count":2,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"chaos.count","name":"Display Count Only","short_flag":null,"long_flag":"--count","type":"boolean","control":"toggle","group":"general","description":"Display Count Only parameter for Chaos Client","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"chaos.silent","name":"Silent Output","short_flag":null,"long_flag":"--silent","type":"boolean","control":"toggle","group":"general","description":"Silent Output parameter for Chaos Client","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"masscan":{"tool_id":"masscan","tool_name":"Masscan","version":"preview","total_parameters":2,"boolean_count":0,"non_boolean_count":2,"supported_count":2,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"masscan.rate","name":"Packet Rate (packets/sec)","short_flag":null,"long_flag":"--rate","type":"integer","control":"number","group":"general","description":"Packet Rate (packets/sec) parameter for Masscan","default":1000,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"masscan.ports","name":"Port Specification","short_flag":null,"long_flag":"--ports","type":"string","control":"text","group":"general","description":"Port Specification parameter for Masscan","default":"80,443,8080","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"naabu":{"tool_id":"naabu","tool_name":"Naabu","version":"preview","total_parameters":3,"boolean_count":2,"non_boolean_count":1,"supported_count":3,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"naabu.top_ports","name":"Top Ports","short_flag":null,"long_flag":"--top-ports","type":"string","control":"dropdown","group":"general","description":"Top Ports parameter for Naabu","default":"100","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"naabu.silent","name":"Silent Output","short_flag":null,"long_flag":"--silent","type":"boolean","control":"toggle","group":"general","description":"Silent Output parameter for Naabu","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"naabu.passive","name":"Passive Port Scan","short_flag":null,"long_flag":"--passive","type":"boolean","control":"toggle","group":"general","description":"Passive Port Scan parameter for Naabu","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"theharvester":{"tool_id":"theharvester","tool_name":"theHarvester","version":"preview","total_parameters":2,"boolean_count":0,"non_boolean_count":2,"supported_count":2,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"theharvester.limit","name":"Results Limit","short_flag":null,"long_flag":"--limit","type":"integer","control":"number","group":"general","description":"Results Limit parameter for theHarvester","default":500,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"theharvester.sources","name":"Sources","short_flag":null,"long_flag":"--sources","type":"string","control":"text","group":"general","description":"Sources parameter for theHarvester","default":"all","allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"shodan":{"tool_id":"shodan","tool_name":"Shodan CLI","version":"preview","total_parameters":1,"boolean_count":1,"non_boolean_count":0,"supported_count":1,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"shodan.history","name":"Historical Data","short_flag":null,"long_flag":"--history","type":"boolean","control":"toggle","group":"general","description":"Historical Data parameter for Shodan CLI","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"sslscan":{"tool_id":"sslscan","tool_name":"SSLScan","version":"preview","total_parameters":2,"boolean_count":2,"non_boolean_count":0,"supported_count":2,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"sslscan.tlsall","name":"Check All TLS Versions","short_flag":null,"long_flag":"--tlsall","type":"boolean","control":"toggle","group":"general","description":"Check All TLS Versions parameter for SSLScan","default":true,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null},{"id":"sslscan.no_ciphersuites","name":"Do Not Check Ciphers","short_flag":null,"long_flag":"--no-ciphersuites","type":"boolean","control":"toggle","group":"general","description":"Do Not Check Ciphers parameter for SSLScan","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]},"waybackurls":{"tool_id":"waybackurls","tool_name":"Waybackurls","version":"preview","total_parameters":1,"boolean_count":1,"non_boolean_count":0,"supported_count":1,"unsupported_count":0,"is_retired":false,"groups":["general"],"parameters":[{"id":"waybackurls.no_subs","name":"Don't Fetch Subdomains","short_flag":null,"long_flag":"--no-subs","type":"boolean","control":"toggle","group":"general","description":"Don't Fetch Subdomains parameter for Waybackurls","default":false,"allowed_values":null,"min_value":null,"max_value":null,"is_secret":false,"is_supported":true,"unsupported_reason":null}]}};
+
 function getToolPreview(toolId) {
   const target = document.getElementById('targetScope')?.value.trim() || state.target;
   const cfg = state.toolState[toolId] || {};
-  switch(toolId) {
-    case 'nmap': {
-      const type = cfg.scanType || '-sV';
-      const ports = cfg.ports || '1-1000';
-      const timing = cfg.timing || 'T4';
-      return `nmap ${type} -${timing} -p ${ports} ${target}`;
-    }
-    case 'subfinder': return `subfinder -d ${target} -silent -all`;
-    case 'amass': return `amass enum -passive -d ${target}`;
-    case 'assetfinder': return `assetfinder --subs-only ${target}`;
-    case 'findomain': return `findomain -t ${target} --quiet`;
-    case 'chaos': return `chaos -d ${target} -silent`;
-    case 'dnsx': return `dnsx -d ${target} -silent -a -resp`;
-    case 'masscan': return `masscan ${target} -p 1-10000 --rate 10000`;
-    case 'naabu': return `naabu -host ${target} -top-ports 100 -silent`;
-    case 'theharvester': return `theHarvester -d ${target} -b all -l 500`;
-    case 'shodan': return `shodan host ${target}`;
-    case 'nikto': return `nikto -h ${target} -Tuning 1,2,3,b`;
-    case 'searchsploit': return `searchsploit --nmap ${target}.xml`;
-    case 'vulners': return `vulners-cli -s ${target}`;
-    case 'sslscan': return `sslscan --tlsall ${target}:443`;
-    case 'wpscan': return `wpscan --url ${target} --enumerate vp,vt`;
-    case 'gobuster': return `gobuster dir -u https://${target} -w /wordlists/dir.txt -t 30`;
-    case 'katana': return `katana -u https://${target} -depth 3 -jc`;
-    case 'ffuf': return `ffuf -u https://${target}/FUZZ -w /wordlists/common.txt -mc 200,301`;
-    case 'waybackurls': return `waybackurls ${target}`;
-    case 'gau': return `gau --subs ${target}`;
-    case 'whatweb': return `whatweb -a 3 https://${target}`;
-    case 'aws_enum': return `aws_enumeration ${target}`;
-    case 'azure_enum': return `azure_enumeration ${target}`;
-    case 'gcp_enum': return `gcp_enumeration ${target}`;
-    case 's3_scanner': return `s3_scanner ${target}`;
-    case 'cloud_discovery': return `cloud_asset_discovery ${target}`;
-    default: return `${toolId} ${target}`;
+  const schema = TOOL_PARAMETER_CATALOG[toolId];
+  if (!schema) return `${toolId} ${target}`;
+
+  if (schema.is_retired) {
+    return `[RETIRED] ${toolId} scanning retired to maintain pure reconnaissance`;
   }
+
+  if (toolId === 'nmap') {
+    const type = cfg.scan_type || cfg.scanType || '-sV';
+    const timing = cfg.timing || 'T4';
+    const ports = cfg.ports || '1-1000';
+    let flags = [];
+    if (cfg.service_version || cfg.sV) flags.push('-sV');
+    if (cfg.os_detection || cfg.os) flags.push('-O');
+    if (cfg.default_scripts || cfg.sC) flags.push('-sC');
+    if (cfg.traceroute) flags.push('--traceroute');
+    if (cfg.ping_scan) flags.push('-sn');
+    if (cfg.no_ping) flags.push('-Pn');
+    const flagStr = flags.length ? ' ' + flags.join(' ') : '';
+    return `nmap ${type} -${timing} -p ${ports}${flagStr} ${target}`;
+  }
+
+  if (toolId === 'subfinder') {
+    let parts = ['subfinder', '-d', target];
+    if (cfg.all_sources ?? cfg.allSources ?? true) parts.push('-all');
+    if (cfg.silent ?? true) parts.push('-silent');
+    if (cfg.recursive) parts.push('-recursive');
+    if (cfg.threads && cfg.threads !== 10) parts.push('-t', cfg.threads);
+    if (cfg.timeout && cfg.timeout !== 30) parts.push('-timeout', cfg.timeout);
+    return parts.join(' ');
+  }
+
+  if (toolId === 'dnsx') {
+    let parts = ['dnsx', '-d', target];
+    if (cfg.a ?? true) parts.push('-a');
+    if (cfg.resp ?? true) parts.push('-resp');
+    if (cfg.silent ?? true) parts.push('-silent');
+    if (cfg.cname) parts.push('-cname');
+    if (cfg.aaaa) parts.push('-aaaa');
+    if (cfg.threads && cfg.threads !== 100) parts.push('-t', cfg.threads);
+    return parts.join(' ');
+  }
+
+  if (toolId === 'httpx') {
+    let parts = ['httpx', '-u', target];
+    if (cfg.status_code ?? true) parts.push('-status-code');
+    if (cfg.tech_detect ?? true) parts.push('-tech-detect');
+    if (cfg.title ?? true) parts.push('-title');
+    if (cfg.silent ?? true) parts.push('-silent');
+    if (cfg.follow_redirects) parts.push('-follow-redirects');
+    if (cfg.threads && cfg.threads !== 50) parts.push('-threads', cfg.threads);
+    return parts.join(' ');
+  }
+
+  if (toolId === 'gobuster') {
+    let parts = ['gobuster', 'dir', '-u', `https://${target}`];
+    parts.push('-w', cfg.wordlist || '/wordlists/dir.txt');
+    if (cfg.threads && cfg.threads !== 10) parts.push('-t', cfg.threads);
+    if (cfg.status_codes) parts.push('-s', cfg.status_codes);
+    if (cfg.extensions) parts.push('-x', cfg.extensions);
+    if (cfg.expanded) parts.push('-e');
+    if (cfg.follow_redirect) parts.push('-r');
+    return parts.join(' ');
+  }
+
+  if (toolId === 'katana') {
+    let parts = ['katana', '-u', `https://${target}`];
+    if (cfg.depth && cfg.depth !== 3) parts.push('-depth', cfg.depth);
+    if (cfg.js_crawl ?? cfg.jc ?? true) parts.push('-jc');
+    if (cfg.silent ?? true) parts.push('-silent');
+    if (cfg.headless) parts.push('-headless');
+    if (cfg.concurrency && cfg.concurrency !== 10) parts.push('-c', cfg.concurrency);
+    return parts.join(' ');
+  }
+
+  if (toolId === 'ffuf') {
+    let parts = ['ffuf', '-u', `https://${target}/FUZZ`];
+    parts.push('-w', cfg.wordlist || '/wordlists/common.txt');
+    if (cfg.match_codes) parts.push('-mc', cfg.match_codes);
+    if (cfg.threads && cfg.threads !== 40) parts.push('-t', cfg.threads);
+    if (cfg.silent) parts.push('-s');
+    return parts.join(' ');
+  }
+
+  if (toolId === 'gau') {
+    let parts = ['gau'];
+    if (cfg.subs ?? true) parts.push('--subs');
+    if (cfg.verbose) parts.push('--verbose');
+    if (cfg.threads && cfg.threads !== 5) parts.push('--threads', cfg.threads);
+    parts.push(target);
+    return parts.join(' ');
+  }
+
+  return `${toolId} ${target}`;
+}
+
+function renderToolDrawer(toolId, isExpanded) {
+  const schema = TOOL_PARAMETER_CATALOG[toolId];
+  if (!schema) {
+    return `
+      <div id="expand-${toolId}" class="tool-expanded" style="display:${isExpanded ? 'block' : 'none'};">
+        <div class="sub-row">
+          <div class="form-group">
+            <label class="form-label">Execution Mode</label>
+            <select class="inp" onchange="updateGenericConfig('${toolId}')">
+              <option>Standard Mode</option>
+              <option>Aggressive</option>
+              <option>Stealth / Passive</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Concurrency / Threads</label>
+            <input class="inp" type="number" value="25" oninput="updateGenericConfig('${toolId}')"/>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-lbl">Output Verbosity / JSON</span>
+          <button class="toggle on" onclick="this.classList.toggle('on')" aria-label="Toggle Verbosity"></button>
+        </div>
+        <p class="expand-note">Configured for execution against current target scope.</p>
+      </div>
+    `;
+  }
+
+  if (schema.is_retired) {
+    return `
+      <div id="expand-${toolId}" class="tool-expanded" style="display:${isExpanded ? 'block' : 'none'};">
+        <div style="font-size:11px; color:var(--amber); background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:4px; padding:8px 12px; margin-bottom:6px;">
+          <div style="font-weight:600; margin-bottom:2px;">Tool Retired from Active Platform</div>
+          <div>Vulnerability and exploit scanning tools have been retired to maintain a pure reconnaissance boundary. Active parameters: 0.</div>
+        </div>
+        <p class="expand-note">Retired tool preservation: historical configuration retained in archive.</p>
+      </div>
+    `;
+  }
+
+  // Initialize tool state if needed
+  if (!state.toolState[toolId]) state.toolState[toolId] = {};
+  schema.parameters.forEach(p => {
+    if (state.toolState[toolId][p.id] === undefined && p.default !== null && p.default !== undefined) {
+      state.toolState[toolId][p.id] = p.default;
+    }
+  });
+
+  let html = `
+    <div id="expand-${toolId}" class="tool-expanded" style="display:${isExpanded ? 'block' : 'none'}; max-height: 420px; overflow-y: auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid var(--border);">
+        <span style="font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--cyan);">${escapeHtml(schema.tool_name)} Parameter Matrix (${schema.total_parameters} params · ${schema.boolean_count} booleans)</span>
+        <button class="icon-btn" style="font-size:10px; padding:2px 8px; border:1px solid var(--border);" onclick="event.stopPropagation(); resetToolParams('${toolId}')" title="Reset to defaults">Reset Defaults</button>
+      </div>
+  `;
+
+  // Group parameters
+  const groups = schema.groups && schema.groups.length ? schema.groups : ['General'];
+  groups.forEach(grp => {
+    const groupParams = schema.parameters.filter(p => p.group.toLowerCase() === grp.toLowerCase() || (grp === 'General' && !p.group));
+    if (!groupParams.length) return;
+
+    html += `<div style="font-size:10px; font-weight:700; color:var(--muted); margin:8px 0 4px 0; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px dashed var(--border); padding-bottom:2px;">${escapeHtml(grp)}</div>`;
+
+    const nonBooleans = groupParams.filter(p => p.control !== 'toggle' && p.type !== 'boolean');
+    const booleans = groupParams.filter(p => p.control === 'toggle' || p.type === 'boolean');
+
+    // Render non-booleans in pairs or singles
+    for (let i = 0; i < nonBooleans.length; i += 2) {
+      const p1 = nonBooleans[i];
+      const p2 = nonBooleans[i + 1];
+      html += `<div class="sub-row">`;
+      html += renderInputField(toolId, p1);
+      if (p2) {
+        html += renderInputField(toolId, p2);
+      } else {
+        html += `<div class="form-group"></div>`;
+      }
+      html += `</div>`;
+    }
+
+    // Render booleans: Every single boolean gets its own toggle!
+    booleans.forEach(p => {
+      const curVal = state.toolState[toolId][p.id] !== undefined ? !!state.toolState[toolId][p.id] : !!p.default;
+      const flagLbl = p.short_flag || p.long_flag || '';
+      html += `
+        <div class="toggle-row" style="margin-bottom:4px;">
+          <span class="toggle-lbl" title="${escapeHtml(p.description || '')}">${escapeHtml(p.name)} ${flagLbl ? `<code style="font-size:10px; color:var(--cyan);">${escapeHtml(flagLbl)}</code>` : ''}</span>
+          <button class="toggle ${curVal ? 'on' : ''}" onclick="event.stopPropagation(); toggleToolParam('${toolId}', '${p.id}', this)" aria-label="${escapeHtml(p.name)}"></button>
+        </div>
+      `;
+    });
+  });
+
+  html += `
+      <p class="expand-note">Universal Tool Parameter Registry · All settings validated & serialized live.</p>
+    </div>
+  `;
+  return html;
+}
+
+function renderInputField(toolId, p) {
+  const curVal = state.toolState[toolId][p.id] !== undefined ? state.toolState[toolId][p.id] : (p.default ?? '');
+  let inputHtml = '';
+
+  if (p.control === 'dropdown' && p.allowed_values && p.allowed_values.length) {
+    const opts = p.allowed_values.map(v => `<option value="${escapeHtml(String(v))}" ${String(curVal) === String(v) ? 'selected' : ''}>${escapeHtml(String(v))}</option>`).join('');
+    inputHtml = `<select class="inp" onchange="setToolParam('${toolId}', '${p.id}', this.value)">${opts}</select>`;
+  } else if (p.type === 'integer' || p.type === 'decimal' || p.control === 'number') {
+    const minAttr = p.min_value !== null ? `min="${p.min_value}"` : '';
+    const maxAttr = p.max_value !== null ? `max="${p.max_value}"` : '';
+    inputHtml = `<input class="inp" type="number" ${minAttr} ${maxAttr} value="${escapeHtml(String(curVal))}" oninput="setToolParam('${toolId}', '${p.id}', this.value ? Number(this.value) : null)" />`;
+  } else if (p.is_secret || p.control === 'masked_input') {
+    inputHtml = `<input class="inp" type="password" value="${escapeHtml(String(curVal))}" oninput="setToolParam('${toolId}', '${p.id}', this.value)" placeholder="Enter secret..." />`;
+  } else {
+    inputHtml = `<input class="inp" type="text" value="${escapeHtml(String(curVal))}" oninput="setToolParam('${toolId}', '${p.id}', this.value)" placeholder="${escapeHtml(p.description || '')}" />`;
+  }
+
+  const flagLbl = p.short_flag || p.long_flag || '';
+  return `
+    <div class="form-group" style="margin-bottom:4px;">
+      <label class="form-label" title="${escapeHtml(p.description || '')}">${escapeHtml(p.name)} ${flagLbl ? `<code style="font-size:9px; color:var(--cyan);">${escapeHtml(flagLbl)}</code>` : ''}</label>
+      ${inputHtml}
+    </div>
+  `;
+}
+
+function setToolParam(toolId, paramId, value) {
+  if (!state.toolState[toolId]) state.toolState[toolId] = {};
+  state.toolState[toolId][paramId] = value;
+  // Sync legacy keys for nmap
+  if (toolId === 'nmap') {
+    if (paramId === 'scan_type') state.toolState.nmap.scanType = value;
+    if (paramId === 'ports') state.toolState.nmap.ports = value;
+    if (paramId === 'timing') state.toolState.nmap.timing = value;
+  }
+  updateToolPreview(toolId);
+}
+
+function toggleToolParam(toolId, paramId, btn) {
+  btn.classList.toggle('on');
+  const isChecked = btn.classList.contains('on');
+  if (!state.toolState[toolId]) state.toolState[toolId] = {};
+  state.toolState[toolId][paramId] = isChecked;
+  // Sync legacy keys for nmap
+  if (toolId === 'nmap') {
+    if (paramId === 'service_version') state.toolState.nmap.sV = isChecked;
+    if (paramId === 'os_detection') state.toolState.nmap.os = isChecked;
+    if (paramId === 'default_scripts') state.toolState.nmap.sC = isChecked;
+  }
+  updateToolPreview(toolId);
+}
+
+function resetToolParams(toolId) {
+  const schema = TOOL_PARAMETER_CATALOG[toolId];
+  if (!schema) return;
+  state.toolState[toolId] = {};
+  schema.parameters.forEach(p => {
+    if (p.default !== null && p.default !== undefined) {
+      state.toolState[toolId][p.id] = p.default;
+    }
+  });
+  if (toolId === 'nmap') {
+    state.toolState.nmap.scanType = '-sV';
+    state.toolState.nmap.ports = '1-1000';
+    state.toolState.nmap.timing = 'T4';
+    state.toolState.nmap.sV = true;
+    state.toolState.nmap.os = false;
+    state.toolState.nmap.sC = false;
+  }
+  renderToolsForCategory(state.activeCategory);
+  updateToolPreview(toolId);
+  showToast(`Reset ${schema.tool_name} parameters to default`);
+}
+
+function updateToolPreview(toolId) {
+  const p = document.getElementById(`preview-${toolId}`);
+  if (p) p.textContent = getToolPreview(toolId);
 }
 
 function renderToolsForCategory(catKey) {
@@ -1487,111 +1793,11 @@ function renderToolsForCategory(catKey) {
       </div>
     `;
 
-    // Nmap custom drawer or generic drawer
-    if (tool.id === 'nmap') {
-      html += `
-        <div id="expand-nmap" class="tool-expanded" style="display:${isExpanded ? 'block' : 'none'};">
-          <div class="sub-row">
-            <div class="form-group">
-              <label class="form-label">Scan Type</label>
-              <select class="inp" id="nmapType" onchange="updateNmapConfig()">
-                <option value="-sV">-sV - Version Detec...</option>
-                <option value="-sS">-sS - SYN Scan</option>
-                <option value="-sT">-sT - TCP Connect</option>
-                <option value="-sU">-sU - UDP Scan</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Port Range</label>
-              <input class="inp" id="nmapPorts" type="text" value="${state.toolState.nmap.ports}" oninput="updateNmapConfig()"/>
-            </div>
-          </div>
-          <div class="sub-row">
-            <div class="form-group">
-              <label class="form-label">Timing</label>
-              <select class="inp" id="nmapTiming" onchange="updateNmapConfig()">
-                <option value="T4">T4 - Aggressive</option>
-                <option value="T1">T1 - Sneaky</option>
-                <option value="T2">T2 - Polite</option>
-                <option value="T3">T3 - Normal</option>
-                <option value="T5">T5 - Insane</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Output</label>
-              <select class="inp">
-                <option>Normal (stdout)</option>
-                <option>XML</option>
-                <option>Grepable</option>
-              </select>
-            </div>
-          </div>
-          <div class="toggle-row">
-            <span class="toggle-lbl">Service Version Detection (-sV)</span>
-            <button class="toggle ${state.toolState.nmap.sV ? 'on' : ''}" onclick="toggleNmapFlag('sV', this)" aria-label="Toggle Service Version"></button>
-          </div>
-          <div class="toggle-row">
-            <span class="toggle-lbl">OS Detection (-O)</span>
-            <button class="toggle ${state.toolState.nmap.os ? 'on' : ''}" onclick="toggleNmapFlag('os', this)" aria-label="Toggle OS Detection"></button>
-          </div>
-          <div class="toggle-row">
-            <span class="toggle-lbl">Script Scan (-sC)</span>
-            <button class="toggle ${state.toolState.nmap.sC ? 'on' : ''}" onclick="toggleNmapFlag('sC', this)" aria-label="Toggle Script Scan"></button>
-          </div>
-          <p class="expand-note">These options override general settings for this tool only.</p>
-        </div>
-      `;
-    } else {
-      // Generic options drawer for other tools
-      html += `
-        <div id="expand-${tool.id}" class="tool-expanded" style="display:${isExpanded ? 'block' : 'none'};">
-          <div class="sub-row">
-            <div class="form-group">
-              <label class="form-label">Execution Mode</label>
-              <select class="inp" onchange="updateGenericConfig('${tool.id}')">
-                <option>Standard Mode</option>
-                <option>Aggressive</option>
-                <option>Stealth / Passive</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Concurrency / Threads</label>
-              <input class="inp" type="number" value="25" oninput="updateGenericConfig('${tool.id}')"/>
-            </div>
-          </div>
-          <div class="toggle-row">
-            <span class="toggle-lbl">Output Verbosity / JSON</span>
-            <button class="toggle on" onclick="this.classList.toggle('on')" aria-label="Toggle Verbosity"></button>
-          </div>
-          <p class="expand-note">Configured for execution against current target scope.</p>
-        </div>
-      `;
-    }
+    // Universal parameter drawer for every tool
+    html += renderToolDrawer(tool.id, isExpanded);
   });
 
   container.innerHTML = html;
-}
-
-function updateNmapConfig() {
-  const type = document.getElementById('nmapType')?.value || '-sV';
-  const ports = document.getElementById('nmapPorts')?.value || '1-1000';
-  const timing = document.getElementById('nmapTiming')?.value || 'T4';
-  state.toolState.nmap.scanType = type;
-  state.toolState.nmap.ports = ports;
-  state.toolState.nmap.timing = timing;
-  const p = document.getElementById('preview-nmap');
-  if (p) p.textContent = getToolPreview('nmap');
-}
-
-function toggleNmapFlag(flag, btn) {
-  btn.classList.toggle('on');
-  state.toolState.nmap[flag] = btn.classList.contains('on');
-  updateNmapConfig();
-}
-
-function updateGenericConfig(id) {
-  const p = document.getElementById(`preview-${id}`);
-  if (p) p.textContent = getToolPreview(id);
 }
 
 function toggleToolExpand(id) {
@@ -1777,7 +1983,7 @@ function switchTab(el, id) {
 
 function switchRTab(name, el) {
   state.activeRightTab = name;
-  ['terminal','subdomains','fuzzing','findings','history','graph','tech','timeline','report'].forEach(v => {
+  ['terminal','subdomains','fuzzing','findings','history','graph','tech','email','timeline','report'].forEach(v => {
     const view = document.getElementById('view-'+v);
     if(view) {
       view.style.display = 'none';
@@ -1806,6 +2012,14 @@ function switchRTab(name, el) {
       view.style.display = 'flex';
       view.classList.add('visible');
       loadTechnologies();
+    } else if (name === 'email') {
+      view.style.display = 'flex';
+      view.classList.add('visible');
+      const domainInput = document.getElementById('emailDomainInput');
+      if (domainInput && !domainInput.value && state.activeTarget) {
+        domainInput.value = state.activeTarget.replace(/https?:\/\//,'').split('/')[0];
+        loadEmailSecurity();
+      }
     } else if (name === 'timeline') {
       view.style.display = 'flex';
       view.classList.add('visible');
@@ -1819,6 +2033,131 @@ function switchRTab(name, el) {
     }
   }
   if (el) el.classList.add('active');
+}
+
+let currentEmailReport = null;
+
+async function loadEmailSecurity() {
+  const domainInput = document.getElementById('emailDomainInput');
+  const domain = (domainInput && domainInput.value.trim()) || (state.activeTarget ? state.activeTarget.replace(/https?:\/\//,'').split('/')[0] : '');
+  if (!domain) {
+    showToast('Enter a target domain to inspect email security');
+    return;
+  }
+  if (domainInput) domainInput.value = domain;
+
+  const statusBadge = document.getElementById('emailStatusBadge');
+  if (statusBadge) statusBadge.textContent = 'STATUS: RESOLVING...';
+  try {
+    const res = await fetch(`/api/recon/email/${encodeURIComponent(domain)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    currentEmailReport = data;
+
+    const posture = data.posture_summary || {};
+    if (statusBadge) {
+      statusBadge.textContent = `STATUS: ${posture.overall_status || 'COMPLETE'}`;
+      statusBadge.style.color = posture.overall_status === 'COMPREHENSIVE' ? 'var(--green)' : 'var(--amber)';
+    }
+
+    const mxCount = (data.mx_records || []).length;
+    const emailCountEl = document.getElementById('emailCount');
+    if (emailCountEl) emailCountEl.textContent = mxCount;
+
+    // SPF
+    const spfBadge = document.getElementById('spfBadge');
+    const spfDetails = document.getElementById('spfDetails');
+    if (spfBadge && spfDetails) {
+      if (data.spf && data.spf.found && data.spf.data) {
+        spfBadge.textContent = data.spf.data.policy_strength || 'FOUND';
+        spfBadge.style.background = 'var(--green-bg)';
+        spfBadge.style.color = 'var(--green)';
+        spfDetails.innerHTML = `
+          <div><strong>Record:</strong> ${escapeHtml(data.spf.data.raw_record)}</div>
+          <div><strong>All Qualifier:</strong> ${escapeHtml(data.spf.data.all_qualifier || 'None')}</div>
+          <div><strong>DNS Lookups:</strong> ${data.spf.data.dns_lookup_count} ${data.spf.data.exceeds_rfc_limit ? '<span style="color:var(--red)">(EXCEEDS RFC 10 LIMIT)</span>' : '<span style="color:var(--green)">(RFC Compliant)</span>'}</div>
+          ${data.spf.data.includes && data.spf.data.includes.length ? `<div><strong>Includes:</strong> ${data.spf.data.includes.map(escapeHtml).join(', ')}</div>` : ''}
+        `;
+      } else {
+        spfBadge.textContent = 'MISSING';
+        spfBadge.style.background = 'var(--red-bg)';
+        spfBadge.style.color = 'var(--red)';
+        spfDetails.textContent = 'No SPF TXT record discovered on root domain.';
+      }
+    }
+
+    // DMARC
+    const dmarcBadge = document.getElementById('dmarcBadge');
+    const dmarcDetails = document.getElementById('dmarcDetails');
+    if (dmarcBadge && dmarcDetails) {
+      if (data.dmarc && data.dmarc.found && data.dmarc.data) {
+        dmarcBadge.textContent = data.dmarc.data.policy_strength || 'FOUND';
+        dmarcBadge.style.background = 'var(--green-bg)';
+        dmarcBadge.style.color = 'var(--green)';
+        dmarcDetails.innerHTML = `
+          <div><strong>Policy:</strong> p=${escapeHtml(data.dmarc.data.policy)} (sp=${escapeHtml(data.dmarc.data.subdomain_policy || 'same')})</div>
+          <div><strong>Enforcement Pct:</strong> ${data.dmarc.data.percentage}%</div>
+          ${data.dmarc.data.rua_reporting_uris && data.dmarc.data.rua_reporting_uris.length ? `<div><strong>Reports (rua):</strong> ${data.dmarc.data.rua_reporting_uris.map(escapeHtml).join(', ')}</div>` : ''}
+        `;
+      } else {
+        dmarcBadge.textContent = 'MISSING';
+        dmarcBadge.style.background = 'var(--red-bg)';
+        dmarcBadge.style.color = 'var(--red)';
+        dmarcDetails.textContent = 'No DMARC record found at _dmarc.' + escapeHtml(domain);
+      }
+    }
+
+    // DKIM
+    const dkimBadge = document.getElementById('dkimBadge');
+    const dkimDetails = document.getElementById('dkimDetails');
+    const dkimFound = (data.dkim && data.dkim.found_records) || [];
+    if (dkimBadge && dkimDetails) {
+      dkimBadge.textContent = `${dkimFound.length} FOUND`;
+      if (dkimFound.length > 0) {
+        dkimBadge.style.background = 'var(--green-bg)';
+        dkimBadge.style.color = 'var(--green)';
+        dkimDetails.innerHTML = dkimFound.map(d => `
+          <div>• <strong>${escapeHtml(d.selector)}:</strong> ${escapeHtml(d.key_type)} key (${d.key_bits_approx || 'Unknown'} bits)</div>
+        `).join('');
+      } else {
+        dkimBadge.style.background = 'var(--bg4)';
+        dkimBadge.style.color = 'var(--muted)';
+        dkimDetails.textContent = `Probed ${data.dkim ? data.dkim.selectors_tested : 0} common selectors. No public keys found.`;
+      }
+    }
+
+    // MX Table
+    const mxBody = document.getElementById('mxTableBody');
+    if (mxBody) {
+      if (data.mx_records && data.mx_records.length) {
+        mxBody.innerHTML = data.mx_records.map(m => `
+          <tr>
+            <td style="color:var(--yellow);font-weight:600;">${m.preference}</td>
+            <td style="color:var(--text);">${escapeHtml(m.exchange)}</td>
+          </tr>
+        `).join('');
+      } else {
+        mxBody.innerHTML = '<tr><td colspan="2" style="text-align:center;color:var(--faint);padding:14px;">No MX records resolved</td></tr>';
+      }
+    }
+
+    showToast(`Email posture resolved for ${domain}`);
+  } catch (err) {
+    if (statusBadge) statusBadge.textContent = 'STATUS: ERROR';
+    showToast(`Failed loading email security: ${err.message}`);
+  }
+}
+
+function exportEmailJSON() {
+  if (!currentEmailReport) {
+    showToast('No email intelligence report loaded to export');
+    return;
+  }
+  const blob = new Blob([JSON.stringify(currentEmailReport, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `reconx-email-intel-${currentEmailReport.domain || 'report'}.json`;
+  a.click();
 }
 
 /* ═══════════ LOG RENDERING & EXECUTION ═══════════ */
@@ -2367,9 +2706,15 @@ async function loadBackendData() {
             if (t.adapter_registered) {
               badge.textContent = t.installed ? 'active' : 'missing';
               badge.className = t.installed ? 'badge b-active' : 'badge b-error';
+              if (t.installed) {
+                badge.title = `Version: ${t.version || 'detected'} | Health: ${t.health_status || 'healthy'} | Readiness: ${t.execution_readiness || 'ready'}`;
+              } else {
+                badge.title = `Missing binary: ${t.id} executable not found on host`;
+              }
             } else {
               badge.textContent = 'preview';
               badge.className = 'badge b-preview';
+              badge.title = `Roadmap preview tool`;
             }
           }
         });

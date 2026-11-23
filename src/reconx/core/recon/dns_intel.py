@@ -310,3 +310,43 @@ class DNSIntelligenceEngine:
                 "error": str(e),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
+
+    @classmethod
+    def generate_subdomain_permutations(
+        cls,
+        domain: str,
+        known_subdomains: list[str] | None = None,
+        custom_words: list[str] | None = None,
+        limit: int = 200,
+    ) -> list[str]:
+        """Generate targeted subdomain permutations and alterations (e.g. dev-, -staging, -api)."""
+        clean_domain = domain.strip().lower().rstrip(".")
+        base_words = custom_words or [
+            "dev", "devel", "stage", "staging", "prod", "production", "test", "testing",
+            "qa", "uat", "api", "internal", "corp", "admin", "portal", "vpn", "mail",
+            "app", "gateway", "auth", "login", "sso", "demo", "beta", "v1", "v2",
+        ]
+        separators = ["-", ""]
+        candidates: set[str] = set()
+
+        # 1. Base domain prefix mutations: dev.example.com, api.example.com
+        for w in base_words:
+            candidates.add(f"{w}.{clean_domain}")
+
+        # 2. Known subdomains prefix / suffix mutations
+        if known_subdomains:
+            for sub in known_subdomains:
+                sub_clean = sub.strip().lower().rstrip(".")
+                if sub_clean.endswith(f".{clean_domain}"):
+                    sub_prefix = sub_clean[: -len(f".{clean_domain}")]
+                    for w in base_words:
+                        for sep in separators:
+                            candidates.add(f"{w}{sep}{sub_prefix}.{clean_domain}")
+                            candidates.add(f"{sub_prefix}{sep}{w}.{clean_domain}")
+
+        # 3. Numeric permutations: api1, api2, dev01
+        for prefix in ["api", "dev", "app", "node", "server", "web"]:
+            for num in ["1", "2", "01", "02"]:
+                candidates.add(f"{prefix}{num}.{clean_domain}")
+
+        return sorted(list(candidates))[:limit]

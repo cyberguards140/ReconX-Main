@@ -155,3 +155,45 @@ class AttackSurfaceCandidate(BaseModel):
     severity: Mapped[str] = mapped_column(String(32), nullable=False, default="INFO", server_default="INFO")
     confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0.5, server_default="0.5")
     correlation_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}", server_default="{}")
+
+
+class UnifiedObservationRecord(BaseModel):
+    """Authoritative time-aware, source-aware fact observed about an asset."""
+    __tablename__ = "unified_observations"
+
+    project_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    asset_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    canonical_id: Mapped[str] = mapped_column(String(512), nullable=False, index=True)
+    observation_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    observed_value: Mapped[str] = mapped_column(String(2048), nullable=False)
+    attributes_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}", server_default="{}")
+    source_tool_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    source_tool_version: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    source_adapter_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    execution_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    confidence: Mapped[str] = mapped_column(String(32), default="CONFIRMED", server_default="CONFIRMED", index=True)
+    confidence_score: Mapped[float] = mapped_column(Float, default=1.0, server_default="1.0")
+    evidence_ref: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    first_observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    last_observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    metadata_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
+
+
+class UnifiedProvenanceRecord(BaseModel):
+    """Complete, immutable lineage and provenance specification for an intelligence record."""
+    __tablename__ = "unified_provenances"
+
+    project_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    observation_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    asset_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    source_tool: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    source_tool_version: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    adapter_version: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    execution_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    collection_method: Mapped[str] = mapped_column(String(64), default="DIRECT_ADAPTER_EXECUTION", server_default="DIRECT_ADAPTER_EXECUTION")
+    target_scope: Mapped[str] = mapped_column(String(255), default="IN_SCOPE", server_default="IN_SCOPE")
+    parameter_fingerprint: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    raw_evidence_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    raw_evidence_sha256: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
+

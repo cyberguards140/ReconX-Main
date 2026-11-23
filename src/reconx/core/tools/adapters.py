@@ -12,8 +12,8 @@ from typing import Any
 import dns.resolver
 
 from reconx.core.jobs.process_manager import ProcessResult
+from reconx.core.execution.adapter import BaseUniversalAdapter
 from reconx.core.tools.base import BaseToolAdapter, ToolMetadata
-from reconx.core.tools.nuclei_templates import nuclei_template_manager
 from reconx.core.tools.wordlist_manager import wordlist_manager
 
 logger = logging.getLogger("reconx.core.tools.adapters")
@@ -56,7 +56,7 @@ def _clean_host(target: str) -> str:
 # ==============================================================================
 # 1. SUBFINDER ADAPTER
 # ==============================================================================
-class SubfinderAdapter(BaseToolAdapter):
+class SubfinderAdapter(BaseUniversalAdapter):
     def __init__(self):
         super().__init__(
             ToolMetadata(
@@ -77,10 +77,18 @@ class SubfinderAdapter(BaseToolAdapter):
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}
         clean_target = _clean_host(target)
-        cmd = ["subfinder", "-d", clean_target, "-silent"]
-        if options.get("all", True):
-            cmd.append("-all")
-        return cmd
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            built = parameter_registry.build_arguments(
+                "subfinder", options, clean_target, executable_binary=self.metadata.binary or "subfinder"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy command construction: {e}")
+            cmd = ["subfinder", "-d", clean_target, "-silent"]
+            if options.get("all", True):
+                cmd.append("-all")
+            return cmd
 
     async def run(
         self,
@@ -190,7 +198,7 @@ class SubfinderAdapter(BaseToolAdapter):
 # ==============================================================================
 # 2. DNSX ADAPTER
 # ==============================================================================
-class DnsxAdapter(BaseToolAdapter):
+class DnsxAdapter(BaseUniversalAdapter):
     def __init__(self):
         super().__init__(
             ToolMetadata(
@@ -207,8 +215,17 @@ class DnsxAdapter(BaseToolAdapter):
         )
 
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
+        options = options or {}
         clean_target = _clean_host(target)
-        return ["dnsx", "-d", clean_target, "-a", "-cname", "-resp", "-silent"]
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            built = parameter_registry.build_arguments(
+                "dnsx", options, clean_target, executable_binary=self.metadata.binary or "dnsx"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy dnsx command construction: {e}")
+            return ["dnsx", "-d", clean_target, "-a", "-cname", "-resp", "-silent"]
 
     async def run(
         self,
@@ -290,7 +307,7 @@ class DnsxAdapter(BaseToolAdapter):
 _HTTPX_CHECK_CACHE: dict[tuple[str, float], bool] = {}
 
 
-class HttpxAdapter(BaseToolAdapter):
+class HttpxAdapter(BaseUniversalAdapter):
     def __init__(self):
         super().__init__(
             ToolMetadata(
@@ -343,19 +360,28 @@ class HttpxAdapter(BaseToolAdapter):
             return False, None, None
 
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
+        options = options or {}
         target = _validate_target(target)
-        return [
-            "httpx",
-            "-u",
-            target,
-            "-status-code",
-            "-title",
-            "-tech-detect",
-            "-web-server",
-            "-json",
-            "-silent",
-            "-follow-redirects",
-        ]
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            built = parameter_registry.build_arguments(
+                "httpx", options, target, executable_binary=self.metadata.binary or "httpx"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy httpx command construction: {e}")
+            return [
+                "httpx",
+                "-u",
+                target,
+                "-status-code",
+                "-title",
+                "-tech-detect",
+                "-web-server",
+                "-json",
+                "-silent",
+                "-follow-redirects",
+            ]
 
     async def fallback_execution(
         self,
@@ -499,7 +525,7 @@ class HttpxAdapter(BaseToolAdapter):
 # ==============================================================================
 # 4. NMAP ADAPTER
 # ==============================================================================
-class NmapAdapter(BaseToolAdapter):
+class NmapAdapter(BaseUniversalAdapter):
     def __init__(self):
         super().__init__(
             ToolMetadata(
@@ -518,16 +544,24 @@ class NmapAdapter(BaseToolAdapter):
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}
         clean_target = _clean_host(target)
-        top_ports = str(options.get("top_ports", 100))
-        return [
-            "nmap",
-            "-sV",
-            "-Pn",
-            "-T4",
-            "--top-ports",
-            top_ports,
-            clean_target,
-        ]
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            built = parameter_registry.build_arguments(
+                "nmap", options, clean_target, executable_binary=self.metadata.binary or "nmap"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy nmap command construction: {e}")
+            top_ports = str(options.get("top_ports", 100))
+            return [
+                "nmap",
+                "-sV",
+                "-Pn",
+                "-T4",
+                "--top-ports",
+                top_ports,
+                clean_target,
+            ]
 
     def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
         assets = []
@@ -588,7 +622,7 @@ def _resolve_gobuster_wordlist(configured: str | None) -> str:
 # ==============================================================================
 # 5. GOBUSTER ADAPTER
 # ==============================================================================
-class GobusterAdapter(BaseToolAdapter):
+class GobusterAdapter(BaseUniversalAdapter):
     def __init__(self):
         super().__init__(
             ToolMetadata(
@@ -609,16 +643,25 @@ class GobusterAdapter(BaseToolAdapter):
         target = _validate_target(target)
         url = target if target.startswith("http") else f"https://{target}"
         wordlist, _meta = wordlist_manager.resolve_wordlist(options.get("wordlist"))
-        return [
-            "gobuster",
-            "dir",
-            "-u",
-            url,
-            "-w",
-            wordlist,
-            "-q",
-            "--no-error",
-        ]
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            merged = {**options, "wordlist": wordlist}
+            built = parameter_registry.build_arguments(
+                "gobuster", merged, url, executable_binary=self.metadata.binary or "gobuster"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy gobuster command construction: {e}")
+            return [
+                "gobuster",
+                "dir",
+                "-u",
+                url,
+                "-w",
+                wordlist,
+                "-q",
+                "--no-error",
+            ]
 
     async def run(
         self,
@@ -722,7 +765,7 @@ PROHIBITED_VULN_TERMS = {
 ALLOWED_RECON_TAGS = {"tech", "technology", "exposure", "ssl", "dns", "favicon", "version"}
 
 
-class NucleiAdapter(BaseToolAdapter):
+class NucleiAdapter(BaseUniversalAdapter):
     """Retired tool adapter.
 
     Nuclei has been retired from active execution in ReconX v3.0 to enforce a strictly
@@ -761,7 +804,7 @@ class NucleiAdapter(BaseToolAdapter):
 # ==============================================================================
 # 7. KATANA ADAPTER
 # ==============================================================================
-class KatanaAdapter(BaseToolAdapter):
+class KatanaAdapter(BaseUniversalAdapter):
     def __init__(self):
         super().__init__(
             ToolMetadata(
@@ -781,9 +824,16 @@ class KatanaAdapter(BaseToolAdapter):
         options = options or {}
         target = _validate_target(target)
         url = target if target.startswith("http") else f"https://{target}"
-        depth = str(options.get("depth", 2))
-        cmd = ["katana", "-u", url, "-silent", "-depth", depth, "-field-scope", "fqdn"]
-        return cmd
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            built = parameter_registry.build_arguments(
+                "katana", options, url, executable_binary=self.metadata.binary or "katana"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy katana command construction: {e}")
+            depth = str(options.get("depth", 2))
+            return ["katana", "-u", url, "-silent", "-depth", depth, "-field-scope", "fqdn"]
 
     def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
         assets = []
@@ -813,3 +863,186 @@ class KatanaAdapter(BaseToolAdapter):
                     }
                 )
         return assets
+
+
+# ==============================================================================
+# 8. FFUF ADAPTER
+# ==============================================================================
+class FfufAdapter(BaseUniversalAdapter):
+    """Universal adapter for FFUF Web Fuzzer."""
+
+    def __init__(self):
+        super().__init__(
+            ToolMetadata(
+                id="ffuf",
+                name="FFUF Web Fuzzer",
+                category="content_discovery",
+                description="Fast web fuzzer written in Go by joohoi",
+                binary="ffuf",
+                install_command="sudo apt-get install ffuf or go install github.com/ffuf/ffuf/v2@latest",
+                documentation_url="https://github.com/ffuf/ffuf",
+                risk_level="safe",
+                default_timeout=240,
+            )
+        )
+
+    def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
+        options = options or {}
+        target = _validate_target(target)
+        url = target if target.startswith("http") else f"https://{target}"
+        if "FUZZ" not in url:
+            url = f"{url.rstrip('/')}/FUZZ"
+        wordlist, _meta = wordlist_manager.resolve_wordlist(options.get("wordlist"))
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            merged = {**options, "wordlist": wordlist}
+            built = parameter_registry.build_arguments(
+                "ffuf", merged, url, executable_binary=self.metadata.binary or "ffuf"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy ffuf command construction: {e}")
+            return ["ffuf", "-u", url, "-w", wordlist, "-s", "-json"]
+
+    def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
+        assets, _ = self.normalize(raw_output, target)
+        return assets
+
+
+
+# ==============================================================================
+# 9. GAU ADAPTER
+# ==============================================================================
+class GauAdapter(BaseUniversalAdapter):
+    """Universal adapter for GetAllUrls (gau)."""
+
+    def __init__(self):
+        super().__init__(
+            ToolMetadata(
+                id="gau",
+                name="GetAllUrls (gau)",
+                category="passive_recon",
+                description="Fetch known URLs from AlienVault, Wayback Machine, and Common Crawl by Corben Leo",
+                binary="gau",
+                install_command="go install github.com/lc/gau/v2/cmd/gau@latest",
+                documentation_url="https://github.com/lc/gau",
+                risk_level="safe",
+                default_timeout=180,
+            )
+        )
+
+    def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
+        options = options or {}
+        clean_target = _clean_host(target)
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            built = parameter_registry.build_arguments(
+                "gau", options, clean_target, executable_binary=self.metadata.binary or "gau"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy gau command construction: {e}")
+            cmd = ["gau", clean_target]
+            if options.get("subs", True):
+                cmd.append("--subs")
+            return cmd
+
+    def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
+        assets, _ = self.normalize(raw_output, target)
+        return assets
+
+
+# ==============================================================================
+# 10. NAABU ADAPTER
+# ==============================================================================
+class NaabuAdapter(BaseUniversalAdapter):
+    """Universal adapter for ProjectDiscovery Naabu port scanner."""
+
+    def __init__(self):
+        super().__init__(
+            ToolMetadata(
+                id="naabu",
+                name="Naabu",
+                category="portscan",
+                description="Fast and simple port scanner written in Go by ProjectDiscovery",
+                binary="naabu",
+                install_command="go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest",
+                documentation_url="https://github.com/projectdiscovery/naabu",
+                risk_level="medium",
+                default_timeout=240,
+            )
+        )
+
+    def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
+        options = options or {}
+        clean_target = _clean_host(target)
+        try:
+            from reconx.core.parameters.registry import parameter_registry
+            built = parameter_registry.build_arguments(
+                "naabu", options, clean_target, executable_binary=self.metadata.binary or "naabu"
+            )
+            return built.command_args
+        except Exception as e:
+            logger.debug(f"Falling back to legacy naabu command construction: {e}")
+            cmd = ["naabu", "-host", clean_target, "-json", "-silent"]
+            if "ports" in options:
+                cmd.extend(["-p", str(options["ports"])])
+            elif "top_ports" in options:
+                cmd.extend(["-tp", str(options["top_ports"])])
+            return cmd
+
+    def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
+        assets = []
+        clean_target = _clean_host(target)
+        for line in raw_output.splitlines():
+            line_str = line.strip()
+            if not line_str:
+                continue
+            try:
+                data = json.loads(line_str)
+                port = data.get("port")
+                if port:
+                    assets.append(
+                        {
+                            "value": f"{clean_target}:{port}/tcp",
+                            "asset_type": "port",
+                            "source": "naabu",
+                        }
+                    )
+            except Exception:
+                if ":" in line_str:
+                    parts = line_str.split(":")
+                    if parts[-1].isdigit():
+                        assets.append(
+                            {
+                                "value": f"{parts[0]}:{parts[-1]}/tcp",
+                                "asset_type": "port",
+                                "source": "naabu",
+                            }
+                        )
+        return assets
+
+    def normalize_findings(self, raw_output: str, target: str) -> list[dict[str, Any]]:
+        findings = []
+        clean_target = _clean_host(target)
+        for line in raw_output.splitlines():
+            line_str = line.strip()
+            if not line_str:
+                continue
+            try:
+                data = json.loads(line_str)
+                port = data.get("port")
+                if port:
+                    findings.append(
+                        {
+                            "title": f"Open Port {port}/tcp",
+                            "description": f"Port {port}/tcp is open on {clean_target} (discovered by Naabu).",
+                            "severity": "info",
+                            "evidence": line_str,
+                        }
+                    )
+            except Exception:
+                pass
+        return findings
+
+

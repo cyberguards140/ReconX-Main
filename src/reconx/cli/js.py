@@ -1,8 +1,15 @@
-"""ReconX CLI — JavaScript Intelligence Commands."""
+"""ReconX CLI — JavaScript Intelligence & Client-Side Application Mapping Commands.
+
+Provides comprehensive CLI controls for client-side JavaScript inventory,
+static AST/regex endpoint extraction, client-side SPA route mapping,
+frontend framework fingerprinting, source map auditing, worker tracking,
+and historical comparison.
+"""
 
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import Optional
 
 import typer
@@ -10,171 +17,405 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from reconx.core.recon.crawler_discovery import CrawlerDiscoveryEngine
-from reconx.core.recon.js_intel import JavaScriptIntelligenceEngine
+from reconx.core.crawler.models import CrawlConfig
+from reconx.core.crawler.normalizer import UrlNormalizer
+from reconx.core.crawler.scope import ScopeValidator
+from reconx.core.js.models import (
+    JsCrawlConfig,
+    ScriptType,
+)
+from reconx.core.js.parser import StaticJavaScriptParser
+from reconx.core.js.service import js_intelligence_service
 
-app = typer.Typer(help="JavaScript Bundle Analysis and Static Intelligence")
+app = typer.Typer(help="JavaScript Intelligence, Dynamic Resource Discovery & Client Mapping")
 console = Console()
 
 
-@app.command("inventory")
-def script_inventory(
-    target: str = typer.Argument(..., help="Target URL to extract and inspect script files from"),
-    timeout: float = typer.Option(5.0, "--timeout", "-t", help="Timeout in seconds"),
-):
-    """Harvest and inventory JavaScript bundles from a target web application."""
-    crawler = CrawlerDiscoveryEngine(timeout=timeout, max_pages=5, max_depth=1)
-    console.print(f"[bold cyan]Harvesting script references from {target}...[/bold cyan]")
-    crawl_res = asyncio.run(crawler.crawl(target))
+@app.command("profiles")
+def list_profiles():
+    """List available JavaScript analysis configuration profiles."""
+    profiles = js_intelligence_service.get_profiles()
+    table = Table(title="JavaScript Analysis Profiles (Stage 26)", border_style="cyan")
+    table.add_column("Profile Key", style="bold cyan")
+    table.add_column("Name", style="white")
+    table.add_column("Max Scripts", style="green")
+    table.add_column("Routes", style="yellow")
+    table.add_column("Workers", style="magenta")
+    table.add_column("Description", style="dim")
 
-    scripts = crawl_res.get("scripts", [])
-    if not scripts:
-        console.print("[yellow]No JavaScript script references discovered on target.[/yellow]")
-        return
-
-    engine = JavaScriptIntelligenceEngine(timeout=timeout)
-    analyses = asyncio.run(engine.analyze_script_batch(scripts, concurrency=4))
-
-    table = Table(title=f"JavaScript Bundle Inventory ({len(analyses)})", border_style="cyan")
-    table.add_column("Filename / URL", style="bold cyan")
-    table.add_column("Size (bytes)", style="white")
-    table.add_column("Source Map", style="bold yellow")
-    table.add_column("Detected Libraries", style="bold green")
-    table.add_column("Extracted Endpoints", style="magenta")
-
-    for a in analyses:
-        smap = "[green]YES[/green]" if a.get("has_source_map") else "[dim]NO[/dim]"
-        libs = ", ".join(a.get("detected_libraries", [])) or "[dim]None[/dim]"
-        eps = str(len(a.get("extracted_endpoints", [])))
+    for key, p in profiles.items():
         table.add_row(
-            a.get("script_url", ""),
-            str(a.get("size_bytes", 0)),
-            smap,
-            libs,
-            eps,
+            key,
+            p.get("name", key),
+            str(p.get("max_scripts", 30)),
+            "✓" if p.get("extract_routes") else "-",
+            "✓" if p.get("discover_workers") else "-",
+            p.get("description", "")[:50],
         )
 
     console.print(table)
 
 
 @app.command("analyze")
-def analyze_script(
-    script_url: str = typer.Argument(..., help="Direct URL of the JavaScript file to analyze"),
-    timeout: float = typer.Option(5.0, "--timeout", "-t", help="Timeout in seconds"),
-    format: str = typer.Option("table", "--format", "-f", help="Output format: table or json"),
+def analyze_target(
+    target: str = typer.Argument(..., help="Target URL or JavaScript file URL to analyze"),
+    profile: Optional[str] = typer.Option(None, "--profile", "-P", help="Predefined JS analysis profile name"),
+    max_scripts: int = typer.Option(30, "--max-scripts", "-m", help="Maximum scripts to analyze"),
+    timeout: float = typer.Option(10.0, "--timeout", "-t", help="Timeout per script fetch in seconds"),
+    extract_routes: bool = typer.Option(True, "--routes/--no-routes", help="Extract client-side SPA routes"),
+    detect_frameworks: bool = typer.Option(True, "--frameworks/--no-frameworks", help="Detect frontend frameworks"),
+    extract_source_maps: bool = typer.Option(True, "--sourcemaps/--no-sourcemaps", help="Extract source map references"),
+    collect_source_maps: bool = typer.Option(False, "--collect-maps", help="Fetch and parse source map file trees"),
+    discover_workers: bool = typer.Option(True, "--workers/--no-workers", help="Discover worker registrations"),
+    parse_inline: bool = typer.Option(True, "--inline/--no-inline", help="Parse inline <script> blocks"),
+    allow_private: bool = typer.Option(False, "--allow-private", help="Allow probing private RFC 1918 addresses"),
+    format: str = typer.Option("table", "--format", "-f", help="Output format: table, json, jsonl, csv, markdown, html"),
 ):
-    """Deeply inspect a JavaScript bundle for endpoints, SPA routes, source maps, and libraries."""
-    engine = JavaScriptIntelligenceEngine(timeout=timeout)
-    res = asyncio.run(engine.analyze_script_url(script_url))
+    """Execute client-side application analysis on target website or script bundle."""
+    if profile and profile in js_intelligence_service.get_profiles():
+        config = js_intelligence_service.create_config_from_profile(
+            target=target,
+            profile_name=profile,
+            allow_private=allow_private,
+            timeout=timeout,
+        )
+    else:
+        config = JsCrawlConfig(
+            target=target,
+            max_scripts=max_scripts,
+            timeout=timeout,
+            extract_routes=extract_routes,
+            detect_frameworks=detect_frameworks,
+            extract_source_maps=extract_source_maps,
+            collect_source_maps=collect_source_maps,
+            discover_workers=discover_workers,
+            parse_inline_scripts=parse_inline,
+            allow_private=allow_private,
+        )
 
-    if format == "json":
-        import json
-        console.print(json.dumps(res, indent=2))
+    console.print(f"[bold cyan]Initiating JavaScript intelligence sweep for {target}...[/bold cyan]")
+    session = asyncio.run(js_intelligence_service.analyze_target(config))
+
+    if format != "table":
+        exported = js_intelligence_service.export_session(session.session_id, export_format=format)
+        console.print(exported)
         return
 
+    # Table Summary Display
+    arch_str = session.architecture.architecture_type.value if session.architecture else "UNKNOWN"
+    fws_str = ", ".join(session.frameworks_identified) or "None detected"
+
     console.print(Panel(
-        f"[bold white]File:[/bold white] {res.get('filename')}\n"
-        f"[bold white]URL:[/bold white] {res.get('script_url')}\n"
-        f"[bold white]Size:[/bold white] {res.get('size_bytes')} bytes | "
-        f"[bold white]SHA-256:[/bold white] {res.get('sha256')}\n"
-        f"[bold white]Source Map Available:[/bold white] {res.get('has_source_map')} "
-        f"({res.get('source_map_url') or 'None'})\n"
-        f"[bold white]Detected Libraries:[/bold white] {', '.join(res.get('detected_libraries', [])) or 'None'}\n"
-        f"[bold yellow]Classification:[/bold yellow] [dim]{res.get('classification')}[/dim]",
-        title="[bold cyan]JavaScript Bundle Analysis[/bold cyan]",
+        f"[bold white]Session ID:[/bold white] {session.session_id}\n"
+        f"[bold white]Target:[/bold white] {session.target}\n"
+        f"[bold white]Architecture:[/bold white] [bold yellow]{arch_str}[/bold yellow]\n"
+        f"[bold white]Frameworks:[/bold white] [bold green]{fws_str}[/bold green]\n"
+        f"[bold white]Scripts Analyzed:[/bold white] {session.scripts_analyzed}\n"
+        f"[bold white]Endpoints Discovered:[/bold white] {session.endpoints_discovered}\n"
+        f"[bold white]Routes Discovered:[/bold white] {session.routes_discovered}\n"
+        f"[bold white]Workers Discovered:[/bold white] {session.workers_discovered}\n"
+        f"[bold white]Source Maps:[/bold white] {session.sourcemaps_discovered}\n"
+        f"[bold white]Execution Duration:[/bold white] {session.duration_seconds:.2f}s",
+        title="[bold cyan]Client-Side Application Intelligence Summary[/bold cyan]",
         border_style="cyan",
     ))
 
-    if res.get("extracted_endpoints"):
-        t_ep = Table(title="Extracted API Endpoints", border_style="blue")
-        t_ep.add_column("Endpoint", style="bold cyan")
-        for ep in res["extracted_endpoints"][:25]:
-            t_ep.add_row(ep)
+    endpoints = js_intelligence_service.get_endpoints(session.session_id)
+    if endpoints:
+        t_ep = Table(title=f"Discovered Endpoints ({len(endpoints)}) — Sample", border_style="blue")
+        t_ep.add_column("Category", style="cyan")
+        t_ep.add_column("Normalized URL / Path", style="bold white")
+        t_ep.add_column("Confidence", style="green")
+        t_ep.add_column("Source", style="dim")
+        for ep in endpoints[:20]:
+            t_ep.add_row(ep.category.value, ep.normalized_url, ep.confidence.value, ep.source_script_url[:35])
         console.print(t_ep)
 
-    if res.get("extracted_routes"):
-        t_rt = Table(title="Client-Side SPA Routes (Unverified Observations)", border_style="yellow")
-        t_rt.add_column("Route Pattern", style="bold yellow")
-        t_rt.add_column("Verification Required", style="dim")
-        for r in res["extracted_routes"][:20]:
-            t_rt.add_row(r.get("route", ""), str(r.get("requires_active_verification", True)))
+    routes = js_intelligence_service.get_routes(session.session_id)
+    if routes:
+        t_rt = Table(title=f"Client-Side SPA Routes ({len(routes)}) — Sample", border_style="yellow")
+        t_rt.add_column("Path Pattern", style="bold yellow")
+        t_rt.add_column("Framework", style="cyan")
+        t_rt.add_column("Dynamic Segments", style="magenta")
+        for rt in routes[:15]:
+            dyn = ", ".join(rt.dynamic_segments) or "None"
+            t_rt.add_row(rt.path_pattern, rt.framework.value, dyn)
         console.print(t_rt)
 
-    if res.get("config_keys"):
-        t_cfg = Table(title="Configuration Keys (Redacted)", border_style="red")
-        t_cfg.add_column("Key Name", style="bold red")
-        t_cfg.add_column("Redacted Preview", style="dim white")
-        for c in res["config_keys"][:10]:
-            t_cfg.add_row(c.get("key", ""), c.get("value_preview", ""))
-        console.print(t_cfg)
+
+@app.command("inventory")
+def script_inventory(
+    target: str = typer.Argument(..., help="Target URL to inspect script inventory from"),
+    profile: Optional[str] = typer.Option("static_js_discovery", "--profile", "-P", help="Analysis profile"),
+    timeout: float = typer.Option(10.0, "--timeout", "-t", help="Timeout in seconds"),
+    allow_private: bool = typer.Option(False, "--allow-private", help="Allow private addresses"),
+    format: str = typer.Option("table", "--format", "-f", help="Output format: table, json"),
+):
+    """Harvest and inventory JavaScript bundles from a target web application."""
+    config = js_intelligence_service.create_config_from_profile(
+        target=target,
+        profile_name=profile or "static_js_discovery",
+        allow_private=allow_private,
+        timeout=timeout,
+    )
+    console.print(f"[bold cyan]Harvesting script references from {target}...[/bold cyan]")
+    session = asyncio.run(js_intelligence_service.analyze_target(config))
+    assets = js_intelligence_service.get_assets(session.session_id)
+
+    if not assets:
+        console.print("[yellow]No JavaScript assets discovered on target.[/yellow]")
+        return
+
+    if format == "json":
+        console.print(json.dumps([a.model_dump(mode="json") for a in assets], indent=2))
+        return
+
+    table = Table(title=f"Discovered JavaScript Assets ({len(assets)})", border_style="cyan")
+    table.add_column("Asset ID", style="dim")
+    table.add_column("URL / Resource", style="bold cyan")
+    table.add_column("Type", style="yellow")
+    table.add_column("Size", style="white")
+    table.add_column("Source Map", style="bold green")
+
+    for a in assets:
+        smap = "[green]YES[/green]" if a.has_source_map else "[dim]NO[/dim]"
+        table.add_row(
+            a.asset_id,
+            a.normalized_url[:60],
+            a.script_type.value,
+            f"{a.size_bytes}B" if a.size_bytes else "unknown",
+            smap,
+        )
+
+    console.print(table)
 
 
 @app.command("endpoints")
 def extract_endpoints(
-    script_url: str = typer.Argument(..., help="Direct URL of the JavaScript file"),
-    timeout: float = typer.Option(5.0, "--timeout", "-t", help="Timeout in seconds"),
+    target: str = typer.Argument(..., help="Target URL or JavaScript file URL"),
+    timeout: float = typer.Option(10.0, "--timeout", "-t", help="Timeout in seconds"),
+    allow_private: bool = typer.Option(False, "--allow-private", help="Allow private addresses"),
+    format: str = typer.Option("table", "--format", "-f", help="Output format: table, json"),
 ):
-    """Extract API endpoints referenced in a JavaScript file."""
-    engine = JavaScriptIntelligenceEngine(timeout=timeout)
-    res = asyncio.run(engine.analyze_script_url(script_url))
-    endpoints = res.get("extracted_endpoints", [])
+    """Extract API endpoints referenced in target or JavaScript file."""
+    config = js_intelligence_service.create_config_from_profile(
+        target=target,
+        profile_name="url_reference_extraction",
+        allow_private=allow_private,
+        timeout=timeout,
+    )
+    session = asyncio.run(js_intelligence_service.analyze_target(config))
+    endpoints = js_intelligence_service.get_endpoints(session.session_id)
+
+    if format == "json":
+        console.print(json.dumps([e.model_dump(mode="json") for e in endpoints], indent=2))
+        return
 
     table = Table(title=f"Extracted Endpoints ({len(endpoints)})", border_style="cyan")
+    table.add_column("Category", style="yellow")
+    table.add_column("Method", style="bold green")
     table.add_column("Endpoint", style="bold cyan")
+    table.add_column("Confidence", style="magenta")
+
     for ep in endpoints:
-        table.add_row(ep)
+        table.add_row(ep.category.value, ep.http_method or "ANY", ep.normalized_url, ep.confidence.value)
     console.print(table)
 
 
 @app.command("routes")
 def extract_routes(
-    script_url: str = typer.Argument(..., help="Direct URL of the JavaScript file"),
-    timeout: float = typer.Option(5.0, "--timeout", "-t", help="Timeout in seconds"),
+    target: str = typer.Argument(..., help="Target URL or JavaScript file URL"),
+    timeout: float = typer.Option(10.0, "--timeout", "-t", help="Timeout in seconds"),
+    allow_private: bool = typer.Option(False, "--allow-private", help="Allow private addresses"),
+    format: str = typer.Option("table", "--format", "-f", help="Output format: table, json"),
 ):
     """Extract client-side route patterns from single-page application bundles."""
-    engine = JavaScriptIntelligenceEngine(timeout=timeout)
-    res = asyncio.run(engine.analyze_script_url(script_url))
-    routes = res.get("extracted_routes", [])
+    config = js_intelligence_service.create_config_from_profile(
+        target=target,
+        profile_name="frontend_route_discovery",
+        allow_private=allow_private,
+        timeout=timeout,
+    )
+    session = asyncio.run(js_intelligence_service.analyze_target(config))
+    routes = js_intelligence_service.get_routes(session.session_id)
+
+    if format == "json":
+        console.print(json.dumps([r.model_dump(mode="json") for r in routes], indent=2))
+        return
 
     table = Table(title=f"Extracted Client Routes ({len(routes)})", border_style="yellow")
-    table.add_column("Route", style="bold yellow")
-    table.add_column("Status", style="dim")
+    table.add_column("Route Pattern", style="bold yellow")
+    table.add_column("Framework", style="cyan")
+    table.add_column("Dynamic Segments", style="magenta")
     for r in routes:
-        table.add_row(r.get("route", ""), r.get("status", "UNVERIFIED"))
+        dyn = ", ".join(r.dynamic_segments) or "None"
+        table.add_row(r.path_pattern, r.framework.value, dyn)
+    console.print(table)
+
+
+@app.command("frameworks")
+def detect_frameworks(
+    target: str = typer.Argument(..., help="Target URL or JavaScript file URL"),
+    timeout: float = typer.Option(10.0, "--timeout", "-t", help="Timeout in seconds"),
+    allow_private: bool = typer.Option(False, "--allow-private", help="Allow private addresses"),
+    format: str = typer.Option("table", "--format", "-f", help="Output format: table, json"),
+):
+    """Identify frontend framework, bundler, and library signatures."""
+    config = js_intelligence_service.create_config_from_profile(
+        target=target,
+        profile_name="framework_fingerprinting",
+        allow_private=allow_private,
+        timeout=timeout,
+    )
+    session = asyncio.run(js_intelligence_service.analyze_target(config))
+    frameworks = js_intelligence_service.get_frameworks(session.session_id)
+
+    if format == "json":
+        console.print(json.dumps([f.model_dump(mode="json") for f in frameworks], indent=2))
+        return
+
+    if frameworks:
+        table = Table(title=f"Detected Frameworks & Tools ({len(frameworks)})", border_style="green")
+        table.add_column("Framework", style="bold green")
+        table.add_column("Confidence", style="yellow")
+        table.add_column("Version", style="white")
+        table.add_column("Detection Signal", style="dim")
+        for f in frameworks:
+            table.add_row(f.framework.value, f.confidence.value, f.detected_version or "unknown", f.detection_signal)
+        console.print(table)
+    else:
+        console.print("[dim]No recognizable framework signatures detected.[/dim]")
+
+
+@app.command("technologies")
+def detect_tech_alias(
+    target: str = typer.Argument(..., help="Target URL or JavaScript file URL"),
+    timeout: float = typer.Option(10.0, "--timeout", "-t", help="Timeout in seconds"),
+):
+    """Alias for 'frameworks' command (backwards compatibility)."""
+    detect_frameworks(target=target, timeout=timeout)
+
+
+@app.command("workers")
+def discover_workers(
+    target: str = typer.Argument(..., help="Target URL to inspect for worker registrations"),
+    timeout: float = typer.Option(10.0, "--timeout", "-t", help="Timeout in seconds"),
+    allow_private: bool = typer.Option(False, "--allow-private", help="Allow private addresses"),
+    format: str = typer.Option("table", "--format", "-f", help="Output format: table, json"),
+):
+    """Discover Web Worker and Service Worker background registrations."""
+    config = js_intelligence_service.create_config_from_profile(
+        target=target,
+        profile_name="worker_discovery",
+        allow_private=allow_private,
+        timeout=timeout,
+    )
+    session = asyncio.run(js_intelligence_service.analyze_target(config))
+    workers = js_intelligence_service.get_workers(session.session_id)
+
+    if format == "json":
+        console.print(json.dumps([w.model_dump(mode="json") for w in workers], indent=2))
+        return
+
+    table = Table(title=f"Discovered Worker Registrations ({len(workers)})", border_style="magenta")
+    table.add_column("Worker Type", style="bold magenta")
+    table.add_column("Worker Script", style="bold white")
+    table.add_column("Scope / Options", style="cyan")
+    table.add_column("Declared In", style="dim")
+
+    for w in workers:
+        table.add_row(w.worker_type, w.script_url, w.scope_path or "default", w.source_script_url[:35])
     console.print(table)
 
 
 @app.command("sourcemaps")
 def check_sourcemaps(
-    script_url: str = typer.Argument(..., help="Direct URL of the JavaScript file"),
-    timeout: float = typer.Option(5.0, "--timeout", "-t", help="Timeout in seconds"),
+    target: str = typer.Argument(..., help="Target URL or JavaScript file URL"),
+    collect_tree: bool = typer.Option(False, "--collect-tree", "-c", help="Safely fetch source map and extract original file tree"),
+    timeout: float = typer.Option(10.0, "--timeout", "-t", help="Timeout in seconds"),
+    allow_private: bool = typer.Option(False, "--allow-private", help="Allow private addresses"),
+    format: str = typer.Option("table", "--format", "-f", help="Output format: table, json"),
 ):
-    """Check for source map annotations and URLs."""
-    engine = JavaScriptIntelligenceEngine(timeout=timeout)
-    res = asyncio.run(engine.analyze_script_url(script_url))
+    """Check for source map annotations and audit source tree layout."""
+    profile_name = "controlled_sourcemap_collection" if collect_tree else "sourcemap_reference_discovery"
+    config = js_intelligence_service.create_config_from_profile(
+        target=target,
+        profile_name=profile_name,
+        allow_private=allow_private,
+        timeout=timeout,
+    )
+    session = asyncio.run(js_intelligence_service.analyze_target(config))
+    maps = js_intelligence_service.get_sourcemaps(session.session_id)
 
-    if res.get("has_source_map"):
-        console.print(f"[bold green]Source map detected![/bold green]")
-        console.print(f"URL: [cyan]{res.get('source_map_url')}[/cyan]")
-    else:
-        console.print("[yellow]No source map reference found in bundle.[/yellow]")
+    if format == "json":
+        console.print(json.dumps([m.model_dump(mode="json") for m in maps], indent=2))
+        return
 
+    if maps:
+        table = Table(title=f"Source Map Observations ({len(maps)})", border_style="green")
+        table.add_column("Script URL", style="cyan")
+        table.add_column("Map URL", style="bold yellow")
+        table.add_column("Sources Discovered", style="white")
+        table.add_column("Project Source Tree", style="dim")
 
-@app.command("technologies")
-def detect_tech(
-    script_url: str = typer.Argument(..., help="Direct URL of the JavaScript file"),
-    timeout: float = typer.Option(5.0, "--timeout", "-t", help="Timeout in seconds"),
-):
-    """Identify frontend framework and library signatures in bundle."""
-    engine = JavaScriptIntelligenceEngine(timeout=timeout)
-    res = asyncio.run(engine.analyze_script_url(script_url))
-    libs = res.get("detected_libraries", [])
-
-    if libs:
-        table = Table(title="Detected Libraries", border_style="green")
-        table.add_column("Library / Framework", style="bold green")
-        for lib in libs:
-            table.add_row(lib)
+        for m in maps:
+            tree_sample = ", ".join(m.original_sources[:3]) if m.original_sources else "Not collected"
+            table.add_row(
+                m.script_url[:40],
+                m.map_url[:40],
+                str(len(m.original_sources)),
+                tree_sample[:40],
+            )
         console.print(table)
     else:
-        console.print("[dim]No recognizable library signatures detected.[/dim]")
+        console.print("[yellow]No source map references found.[/yellow]")
+
+
+@app.command("compare")
+def compare_sessions(
+    session_a: str = typer.Argument(..., help="Baseline session ID"),
+    session_b: str = typer.Argument(..., help="Target session ID"),
+    format: str = typer.Option("table", "--format", "-f", help="Output format: table, json"),
+):
+    """Compare two historical JavaScript analysis sessions to observe deltas."""
+    diff = js_intelligence_service.compare_sessions(session_a, session_b)
+    if not diff:
+        console.print("[red]Could not compare sessions. Ensure both session IDs exist.[/red]")
+        return
+
+    if format == "json":
+        console.print(json.dumps(diff.model_dump(mode="json"), indent=2))
+        return
+
+    console.print(Panel(
+        f"[bold white]Baseline Session:[/bold white] {diff.baseline_session_id}\n"
+        f"[bold white]Current Session:[/bold white] {diff.current_session_id}\n"
+        f"[bold white]New Endpoints:[/bold white] [bold green]+{len(diff.new_endpoints)}[/bold green]\n"
+        f"[bold white]Removed Endpoints:[/bold white] [bold red]-{len(diff.removed_endpoints)}[/bold red]\n"
+        f"[bold white]New Routes:[/bold white] [bold green]+{len(diff.new_routes)}[/bold green]\n"
+        f"[bold white]Removed Routes:[/bold white] [bold red]-{len(diff.removed_routes)}[/bold red]\n"
+        f"[bold white]New Scripts:[/bold white] [bold green]+{len(diff.new_scripts)}[/bold green]\n"
+        f"[bold white]Modified Frameworks:[/bold white] {diff.framework_changes}",
+        title="[bold cyan]Longitudinal JavaScript Intelligence Delta[/bold cyan]",
+        border_style="cyan",
+    ))
+
+
+@app.command("export")
+def export_session(
+    session_id: str = typer.Argument(..., help="Session ID to export"),
+    format: str = typer.Option("json", "--format", "-f", help="Format: json, jsonl, csv, markdown, html"),
+    output_file: Optional[str] = typer.Option(None, "--output", "-o", help="Optional output file path"),
+):
+    """Export analysis session findings to structured file or stdout."""
+    res = js_intelligence_service.export_session(session_id, export_format=format)
+    if not res:
+        console.print(f"[red]Failed to export session {session_id}. Session not found.[/red]")
+        return
+
+    if output_file:
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write(res)
+        console.print(f"[bold green]Export successfully written to {output_file}[/bold green]")
+    else:
+        console.print(res)

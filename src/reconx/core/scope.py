@@ -197,9 +197,24 @@ def normalize_target(
             raise TargetValidationError("Wildcards are permitted only in scope rules")
         raw = raw[2:]
 
+    # Check for unconditionally restricted targets (loopback, metadata, localhost, unspecified)
+    if is_restricted_target_address(raw, authorized_lab_cidrs=[]):
+        cleaned_check = raw.strip().lower().strip("[]")
+        # Standard private lab IPs are allowed if allow_internal=True or if standard RFC1918 (for scope definition)
+        # But loopback, metadata, 0.0.0.0, and localhost are unconditionally restricted
+        if (
+            cleaned_check in {"localhost", "0.0.0.0", "127.0.0.1", "169.254.169.254", "::1", "::"}
+            or cleaned_check.startswith("127.")
+            or cleaned_check.startswith("169.254.")
+            or cleaned_check.endswith(".localhost")
+        ):
+            raise TargetValidationError(f"Target '{value}' is restricted (loopback/internal/metadata)")
+
     try:
         network = ipaddress.ip_network(raw, strict=False)
         actual_type = "ip" if network.prefixlen == network.max_prefixlen else "cidr"
+        if network.is_loopback or network.is_link_local or network.is_unspecified:
+            raise TargetValidationError(f"Target '{value}' is restricted (loopback/internal/metadata)")
         normalized = str(network.network_address) if actual_type == "ip" else str(network)
     except ValueError:
         parsed = urlsplit(raw)
@@ -209,8 +224,17 @@ def normalize_target(
             host = parsed.hostname
             if not host:
                 raise TargetValidationError("URL has no host")
+            cleaned_host = host.strip().lower().strip("[]")
+            if (
+                cleaned_host in {"localhost", "0.0.0.0", "127.0.0.1", "169.254.169.254", "::1", "::"}
+                or cleaned_host.startswith("127.")
+                or cleaned_host.startswith("169.254.")
+                or cleaned_host.endswith(".localhost")
+            ):
+                raise TargetValidationError(f"Target URL host '{host}' is restricted (loopback/internal/metadata)")
             port = parsed.port
-            netloc = f"{host}:{port}" if port and port not in (80, 443) else host
+            host_str = f"[{host}]" if ":" in host and not host.startswith("[") else host
+            netloc = f"{host_str}:{port}" if port and port not in (80, 443) else host_str
             normalized = urlunsplit((parsed.scheme.lower(), netloc, parsed.path or "/", parsed.query, ""))
             actual_type = "url"
         else:

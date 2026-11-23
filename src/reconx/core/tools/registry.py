@@ -1,9 +1,13 @@
 import logging
+import os
+import shutil
 from datetime import datetime, timezone
 from typing import Any
 
 from reconx.core.tools.adapters import (
     DnsxAdapter,
+    FfufAdapter,
+    GauAdapter,
     GobusterAdapter,
     HttpxAdapter,
     KatanaAdapter,
@@ -12,6 +16,23 @@ from reconx.core.tools.adapters import (
     SubfinderAdapter,
 )
 from reconx.core.tools.base import BaseToolAdapter
+from reconx.core.tools.definitions import (
+    DashboardIntegrationStatus,
+    ExecutableConfig,
+    ExecutionReadinessStatus,
+    HealthStatus,
+    InstallationStatus,
+    IntegrationStatus,
+    ParameterCoverageStatus,
+    ParameterRegistryReference,
+    ToolDefinition,
+    ToolHealthReport,
+    VersionConfig,
+    VersionStatus,
+)
+from reconx.core.tools.discovery import ExecutableDiscoveryService
+from reconx.core.tools.health import ToolHealthManager
+from reconx.core.tools.versioning import VersionDetectionService
 
 logger = logging.getLogger("reconx.core.tools.registry")
 
@@ -73,6 +94,22 @@ TOOL_CAPABILITY_MATRIX: dict[str, dict[str, Any]] = {
         "fallback_type": "None (external binary required)",
         "fallback_capability": "none",
     },
+    "ffuf": {
+        "name": "FFUF",
+        "category": "content_discovery",
+        "native_binary": "ffuf",
+        "fallback_available": False,
+        "fallback_type": "None (external binary required)",
+        "fallback_capability": "none",
+    },
+    "gau": {
+        "name": "GetAllUrls",
+        "category": "content_discovery",
+        "native_binary": "gau",
+        "fallback_available": False,
+        "fallback_type": "None (external binary required)",
+        "fallback_capability": "none",
+    },
 }
 
 FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
@@ -92,6 +129,10 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "description": "Fast passive subdomain enumeration tool by ProjectDiscovery",
         "install_command": "go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest",
         "documentation_url": "https://github.com/projectdiscovery/subfinder",
+        "min_version": "2.16.0",
+        "version_command": ["-version"],
+        "parameter_registry_id": "subfinder_parameters",
+        "total_parameters": 35,
     },
     "dnsx": {
         "id": "dnsx",
@@ -108,6 +149,10 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "description": "Fast multi-purpose DNS toolkit by ProjectDiscovery",
         "install_command": "go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest",
         "documentation_url": "https://github.com/projectdiscovery/dnsx",
+        "min_version": "1.3.1",
+        "version_command": ["-version"],
+        "parameter_registry_id": "dnsx_parameters",
+        "total_parameters": 50,
     },
     "httpx": {
         "id": "httpx",
@@ -124,6 +169,10 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "description": "Fast and multi-purpose HTTP probe by ProjectDiscovery",
         "install_command": "go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest",
         "documentation_url": "https://github.com/projectdiscovery/httpx",
+        "min_version": "1.12.0",
+        "version_command": ["-version"],
+        "parameter_registry_id": "httpx_parameters",
+        "total_parameters": 159,
     },
     "nmap": {
         "id": "nmap",
@@ -136,10 +185,14 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "required_arguments": ["target"],
         "scope_requirements": ["domain", "subdomain", "ip", "cidr"],
         "output_type": "open_ports",
-        "risk_level": "medium",
+        "risk_level": "active_network",
         "description": "Network exploration tool and security / port scanner",
-        "install_command": "sudo apt install nmap",
-        "documentation_url": "https://nmap.org",
+        "install_command": "sudo apt-get install nmap",
+        "documentation_url": "https://nmap.org/book/man.html",
+        "min_version": "7.90",
+        "version_command": ["--version"],
+        "parameter_registry_id": "nmap_parameters",
+        "total_parameters": 87,
     },
     "gobuster": {
         "id": "gobuster",
@@ -149,13 +202,17 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "adapter_registered": True,
         "integration_level": "level_5_adapter",
         "execution_capability": "executable",
-        "required_arguments": ["target"],
-        "scope_requirements": ["url", "domain", "subdomain"],
-        "output_type": "endpoints",
-        "risk_level": "medium",
-        "description": "Directory/file & DNS busting tool written in Go",
+        "required_arguments": ["target", "wordlist"],
+        "scope_requirements": ["domain", "subdomain", "url"],
+        "output_type": "discovered_paths",
+        "risk_level": "safe",
+        "description": "Directory/file, DNS and VHost busting tool written in Go",
         "install_command": "go install github.com/OJ/gobuster/v3@latest",
         "documentation_url": "https://github.com/OJ/gobuster",
+        "min_version": "3.6",
+        "version_command": ["version"],
+        "parameter_registry_id": "gobuster_parameters",
+        "total_parameters": 42,
     },
     "nuclei": {
         "id": "nuclei",
@@ -163,15 +220,19 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "category": "retired",
         "binary": "nuclei",
         "adapter_registered": True,
-        "integration_level": "retired",
-        "execution_capability": "retired",
+        "integration_level": "level_5_adapter",
+        "execution_capability": "executable",
         "required_arguments": ["target"],
-        "scope_requirements": ["domain", "url"],
-        "output_type": "none",
+        "scope_requirements": ["domain", "subdomain", "url"],
+        "output_type": "findings",
         "risk_level": "retired",
-        "description": "Retired from ReconX: vulnerability scanners and exploit tools are excluded from pure reconnaissance platform.",
-        "install_command": "none (retired)",
+        "description": "Retired: Vulnerability scanners are prohibited in ReconX pure reconnaissance architecture.",
+        "install_command": "",
         "documentation_url": "https://github.com/projectdiscovery/nuclei",
+        "min_version": None,
+        "version_command": ["-version"],
+        "parameter_registry_id": "nuclei_parameters",
+        "total_parameters": 0,
     },
     "katana": {
         "id": "katana",
@@ -182,14 +243,18 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "integration_level": "level_5_adapter",
         "execution_capability": "executable",
         "required_arguments": ["target"],
-        "scope_requirements": ["url", "domain", "subdomain"],
-        "output_type": "endpoints",
+        "scope_requirements": ["domain", "subdomain", "url"],
+        "output_type": "crawled_urls",
         "risk_level": "safe",
-        "description": "Next-generation crawling and spidering framework",
+        "description": "Next-generation crawling and spidering framework by ProjectDiscovery",
         "install_command": "go install github.com/projectdiscovery/katana/cmd/katana@latest",
         "documentation_url": "https://github.com/projectdiscovery/katana",
+        "min_version": "1.7.0",
+        "version_command": ["-version"],
+        "parameter_registry_id": "katana_parameters",
+        "total_parameters": 100,
     },
-    # 16 Level 1 Roadmap Preview Specifications
+    # 16 Level 1 Roadmap Preview Entries
     "amass": {
         "id": "amass",
         "name": "Amass",
@@ -201,10 +266,14 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "required_arguments": ["target"],
         "scope_requirements": ["domain"],
         "output_type": "subdomains",
-        "risk_level": "safe",
-        "description": "In-depth Attack Surface Mapping and Asset Discovery by OWASP",
+        "risk_level": "passive",
+        "description": "In-depth attack surface mapping and asset discovery by OWASP",
         "install_command": "go install -v github.com/owasp-amass/amass/v4/...@master",
         "documentation_url": "https://github.com/owasp-amass/amass",
+        "min_version": "4.2.0",
+        "version_command": ["-version"],
+        "parameter_registry_id": "amass_parameters",
+        "total_parameters": 45,
     },
     "assetfinder": {
         "id": "assetfinder",
@@ -221,6 +290,10 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "description": "Find domains and subdomains related to a given domain",
         "install_command": "go install github.com/tomnomnom/assetfinder@latest",
         "documentation_url": "https://github.com/tomnomnom/assetfinder",
+        "min_version": "0.1.1",
+        "version_command": ["--version"],
+        "parameter_registry_id": "assetfinder_parameters",
+        "total_parameters": 8,
     },
     "findomain": {
         "id": "findomain",
@@ -234,9 +307,13 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "scope_requirements": ["domain"],
         "output_type": "subdomains",
         "risk_level": "safe",
-        "description": "The fastest and cross-platform subdomain enumerator",
+        "description": "Fast subdomain enumeration tool written in Rust",
         "install_command": "cargo install findomain",
         "documentation_url": "https://github.com/Findomain/Findomain",
+        "min_version": "9.0.0",
+        "version_command": ["--version"],
+        "parameter_registry_id": "findomain_parameters",
+        "total_parameters": 24,
     },
     "chaos": {
         "id": "chaos",
@@ -250,9 +327,13 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "scope_requirements": ["domain"],
         "output_type": "subdomains",
         "risk_level": "safe",
-        "description": "ProjectDiscovery Chaos API client for active bug bounty data",
+        "description": "Client to communicate with Chaos DNS dataset by ProjectDiscovery",
         "install_command": "go install -v github.com/projectdiscovery/chaos-client/cmd/chaos@latest",
         "documentation_url": "https://github.com/projectdiscovery/chaos-client",
+        "min_version": "0.5.0",
+        "version_command": ["-version"],
+        "parameter_registry_id": "chaos_parameters",
+        "total_parameters": 14,
     },
     "masscan": {
         "id": "masscan",
@@ -265,10 +346,14 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "required_arguments": ["target"],
         "scope_requirements": ["ip", "cidr"],
         "output_type": "open_ports",
-        "risk_level": "high",
+        "risk_level": "active_network",
         "description": "TCP port scanner, spews SYN packets asynchronously",
-        "install_command": "sudo apt install masscan",
+        "install_command": "sudo apt-get install masscan",
         "documentation_url": "https://github.com/robertdavidgraham/masscan",
+        "min_version": "1.3.0",
+        "version_command": ["--version"],
+        "parameter_registry_id": "masscan_parameters",
+        "total_parameters": 40,
     },
     "naabu": {
         "id": "naabu",
@@ -279,12 +364,16 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "integration_level": "level_1_preview",
         "execution_capability": "preview",
         "required_arguments": ["target"],
-        "scope_requirements": ["domain", "ip"],
+        "scope_requirements": ["domain", "ip", "cidr"],
         "output_type": "open_ports",
-        "risk_level": "medium",
-        "description": "Fast port scanner written in Go with SYN/CONNECT scan",
+        "risk_level": "active_network",
+        "description": "Fast and simple port scanner written in Go by ProjectDiscovery",
         "install_command": "go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest",
         "documentation_url": "https://github.com/projectdiscovery/naabu",
+        "min_version": "2.3.0",
+        "version_command": ["-version"],
+        "parameter_registry_id": "naabu_parameters",
+        "total_parameters": 56,
     },
     "theharvester": {
         "id": "theharvester",
@@ -296,11 +385,15 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "execution_capability": "preview",
         "required_arguments": ["target"],
         "scope_requirements": ["domain"],
-        "output_type": "osint_emails_subdomains",
-        "risk_level": "safe",
-        "description": "E-mails, subdomains and names Harvester",
+        "output_type": "emails_hosts",
+        "risk_level": "passive",
+        "description": "E-mails, subdomains and names harvester",
         "install_command": "pip install theHarvester",
         "documentation_url": "https://github.com/laramies/theHarvester",
+        "min_version": "4.4.0",
+        "version_command": ["-h"],
+        "parameter_registry_id": "theharvester_parameters",
+        "total_parameters": 30,
     },
     "shodan": {
         "id": "shodan",
@@ -312,11 +405,15 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "execution_capability": "preview",
         "required_arguments": ["target"],
         "scope_requirements": ["ip", "domain"],
-        "output_type": "host_intelligence",
-        "risk_level": "safe",
-        "description": "Command-line interface to the Shodan search engine",
+        "output_type": "host_intel",
+        "risk_level": "passive",
+        "description": "Command-line interface to the Shodan computer search engine",
         "install_command": "pip install shodan",
-        "documentation_url": "https://cli.shodan.io",
+        "documentation_url": "https://cli.shodan.io/",
+        "min_version": "1.30.0",
+        "version_command": ["version"],
+        "parameter_registry_id": "shodan_parameters",
+        "total_parameters": 25,
     },
     "nikto": {
         "id": "nikto",
@@ -324,15 +421,19 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "category": "retired",
         "binary": "nikto",
         "adapter_registered": False,
-        "integration_level": "retired",
-        "execution_capability": "retired",
+        "integration_level": "level_1_preview",
+        "execution_capability": "preview",
         "required_arguments": ["target"],
-        "scope_requirements": ["url"],
-        "output_type": "none",
+        "scope_requirements": ["url", "ip"],
+        "output_type": "findings",
         "risk_level": "retired",
-        "description": "Retired from ReconX: web vulnerability scanners are excluded from pure reconnaissance platform.",
-        "install_command": "none (retired)",
-        "documentation_url": "https://cirt.net/Nikto2",
+        "description": "Retired: Vulnerability scanners are prohibited in ReconX pure reconnaissance architecture.",
+        "install_command": "",
+        "documentation_url": "https://github.com/sullo/nikto",
+        "min_version": None,
+        "version_command": ["-Version"],
+        "parameter_registry_id": "nikto_parameters",
+        "total_parameters": 0,
     },
     "searchsploit": {
         "id": "searchsploit",
@@ -340,15 +441,19 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "category": "retired",
         "binary": "searchsploit",
         "adapter_registered": False,
-        "integration_level": "retired",
-        "execution_capability": "retired",
+        "integration_level": "level_1_preview",
+        "execution_capability": "preview",
         "required_arguments": ["target"],
-        "scope_requirements": ["service_string"],
-        "output_type": "none",
+        "scope_requirements": ["software"],
+        "output_type": "findings",
         "risk_level": "retired",
-        "description": "Retired from ReconX: exploit search tools are excluded from pure reconnaissance platform.",
-        "install_command": "none (retired)",
-        "documentation_url": "https://www.exploit-db.com/searchsploit",
+        "description": "Retired: Exploit search tools are prohibited in ReconX pure reconnaissance architecture.",
+        "install_command": "",
+        "documentation_url": "https://github.com/offensive-security/exploitdb",
+        "min_version": None,
+        "version_command": ["-h"],
+        "parameter_registry_id": "searchsploit_parameters",
+        "total_parameters": 0,
     },
     "vulners": {
         "id": "vulners",
@@ -356,15 +461,19 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "category": "retired",
         "binary": "vulners-cli",
         "adapter_registered": False,
-        "integration_level": "retired",
-        "execution_capability": "retired",
+        "integration_level": "level_1_preview",
+        "execution_capability": "preview",
         "required_arguments": ["target"],
-        "scope_requirements": ["software_version"],
-        "output_type": "none",
+        "scope_requirements": ["software"],
+        "output_type": "findings",
         "risk_level": "retired",
-        "description": "Retired from ReconX: vulnerability scoring engines are excluded from pure reconnaissance platform.",
-        "install_command": "none (retired)",
-        "documentation_url": "https://vulners.com",
+        "description": "Retired: Vulnerability database queries are prohibited in ReconX pure reconnaissance architecture.",
+        "install_command": "",
+        "documentation_url": "https://github.com/vulnersCom/vulners-cli",
+        "min_version": None,
+        "version_command": ["--version"],
+        "parameter_registry_id": "vulners_parameters",
+        "total_parameters": 0,
     },
     "sslscan": {
         "id": "sslscan",
@@ -375,12 +484,16 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "integration_level": "level_1_preview",
         "execution_capability": "preview",
         "required_arguments": ["target"],
-        "scope_requirements": ["domain", "url", "ip"],
+        "scope_requirements": ["domain", "ip"],
         "output_type": "tls_ciphers",
         "risk_level": "safe",
-        "description": "Tests SSL/TLS enabled services to discover supported cipher suites and certificates",
-        "install_command": "sudo apt install sslscan",
+        "description": "Fast SSL/TLS cipher suite and certificate scanner",
+        "install_command": "sudo apt-get install sslscan",
         "documentation_url": "https://github.com/rbsec/sslscan",
+        "min_version": "2.0.0",
+        "version_command": ["--version"],
+        "parameter_registry_id": "sslscan_parameters",
+        "total_parameters": 32,
     },
     "wpscan": {
         "id": "wpscan",
@@ -388,15 +501,19 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "category": "retired",
         "binary": "wpscan",
         "adapter_registered": False,
-        "integration_level": "retired",
-        "execution_capability": "retired",
+        "integration_level": "level_1_preview",
+        "execution_capability": "preview",
         "required_arguments": ["target"],
         "scope_requirements": ["url"],
-        "output_type": "none",
+        "output_type": "findings",
         "risk_level": "retired",
-        "description": "Retired from ReconX: vulnerability scanners are excluded from pure reconnaissance platform.",
-        "install_command": "none (retired)",
-        "documentation_url": "https://wpscan.com/wordpress-security-scanner",
+        "description": "Retired: CMS vulnerability scanners are prohibited in ReconX pure reconnaissance architecture.",
+        "install_command": "",
+        "documentation_url": "https://github.com/wpscanteam/wpscan",
+        "min_version": None,
+        "version_command": ["--version"],
+        "parameter_registry_id": "wpscan_parameters",
+        "total_parameters": 0,
     },
     "ffuf": {
         "id": "ffuf",
@@ -406,13 +523,17 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "adapter_registered": False,
         "integration_level": "level_1_preview",
         "execution_capability": "preview",
-        "required_arguments": ["target"],
+        "required_arguments": ["target", "wordlist"],
         "scope_requirements": ["url"],
-        "output_type": "endpoints",
-        "risk_level": "medium",
-        "description": "Fast web fuzzer written in Go",
-        "install_command": "go install github.com/ffuf/ffuf/v2@latest",
+        "output_type": "discovered_paths",
+        "risk_level": "safe",
+        "description": "Fast web fuzzer written in Go by joohoi (Scheduled for Level 5 promotion)",
+        "install_command": "sudo apt-get install ffuf or go install github.com/ffuf/ffuf/v2@latest",
         "documentation_url": "https://github.com/ffuf/ffuf",
+        "min_version": "2.1.0",
+        "version_command": ["-V"],
+        "parameter_registry_id": "ffuf_parameters",
+        "total_parameters": 72,
     },
     "waybackurls": {
         "id": "waybackurls",
@@ -424,11 +545,15 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "execution_capability": "preview",
         "required_arguments": ["target"],
         "scope_requirements": ["domain"],
-        "output_type": "historical_endpoints",
-        "risk_level": "safe",
-        "description": "Fetch known URLs from the Wayback Machine for a domain",
+        "output_type": "historical_urls",
+        "risk_level": "passive",
+        "description": "Fetch all URLs that the Wayback Machine knows about for a domain",
         "install_command": "go install github.com/tomnomnom/waybackurls@latest",
         "documentation_url": "https://github.com/tomnomnom/waybackurls",
+        "min_version": "0.1.0",
+        "version_command": ["-h"],
+        "parameter_registry_id": "waybackurls_parameters",
+        "total_parameters": 6,
     },
     "gau": {
         "id": "gau",
@@ -440,21 +565,28 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "execution_capability": "preview",
         "required_arguments": ["target"],
         "scope_requirements": ["domain"],
-        "output_type": "historical_endpoints",
-        "risk_level": "safe",
-        "description": "Fetch known URLs from AlienVault's OTX, Wayback Machine, and Common Crawl",
+        "output_type": "historical_urls",
+        "risk_level": "passive",
+        "description": "Fetch known URLs from AlienVault, Wayback Machine, and Common Crawl by Corben Leo",
         "install_command": "go install github.com/lc/gau/v2/cmd/gau@latest",
         "documentation_url": "https://github.com/lc/gau",
+        "min_version": "2.2.0",
+        "version_command": ["--version"],
+        "parameter_registry_id": "gau_parameters",
+        "total_parameters": 19,
     },
 }
 
 
 class ToolRegistry:
-    """Central registry for discovering, inspecting, and managing security tools."""
+    """Universal registry for discovering, inspecting, and managing security tools."""
 
     def __init__(self):
         self._adapters: dict[str, BaseToolAdapter] = {}
+        self._definitions: dict[str, ToolDefinition] = {}
+        self._health_cache: dict[str, ToolHealthReport] = {}
         self._register_default_adapters()
+        self._initialize_definitions()
 
     def _register_default_adapters(self) -> None:
         adapters: list[BaseToolAdapter] = [
@@ -469,12 +601,106 @@ class ToolRegistry:
         for a in adapters:
             self.register_adapter(a)
 
+    def _initialize_definitions(self) -> None:
+        """Create structured ToolDefinition instances for all 23 catalogued tools."""
+        for tool_id, cat in FULL_TOOL_CATALOG.items():
+            adapter = self._adapters.get(tool_id)
+            total_params = cat.get("total_parameters", 0)
+            param_ref = ParameterRegistryReference(
+                registry_id=cat.get("parameter_registry_id", f"{tool_id}_parameters"),
+                version="3.0.0",
+                total_parameters=total_params,
+                required_parameters=cat.get("required_arguments", ["target"]),
+                optional_parameters=[],
+                supported_flags=[],
+            )
+
+            defn = ToolDefinition(
+                id=tool_id,
+                name=cat["name"],
+                category=cat["category"],
+                description=cat["description"],
+                license="MIT" if "projectdiscovery" in cat.get("install_command", "") or "ffuf" in tool_id or "gau" in tool_id else ("Apache 2.0" if "gobuster" in tool_id or "amass" in tool_id else "Open"),
+                documentation_url=cat["documentation_url"],
+                executable=ExecutableConfig(
+                    name=cat["binary"],
+                    detection_strategy="path_lookup",
+                ),
+                version_config=VersionConfig(
+                    detection_command=cat.get("version_command", ["--version"]),
+                    regex_pattern=r"(\d+(?:\.\d+)+)",
+                    min_version=cat.get("min_version"),
+                    timeout_seconds=2.0,
+                ),
+                capabilities=[cat.get("output_type", "findings")],
+                output_formats=["json", "xml"] if tool_id == "nmap" else ["json", "text"],
+                supported_platforms=["linux", "darwin", "windows"],
+                adapter_class=adapter.__class__.__name__ if adapter else None,
+                integration_level=cat["integration_level"],
+                parameter_ref=param_ref,
+                risk_level=cat["risk_level"],
+                default_timeout=adapter.default_timeout if adapter else 300,
+            )
+            self._definitions[tool_id] = defn
+
     def register_adapter(self, adapter: BaseToolAdapter) -> None:
         self._adapters[adapter.id] = adapter
         logger.debug(f"Registered tool adapter: {adapter.id}")
 
     def get_adapter(self, tool_id: str) -> BaseToolAdapter | None:
-        return self._adapters.get(tool_id)
+        adapter = self._adapters.get(tool_id)
+        if not adapter:
+            if tool_id == "ffuf":
+                adapter = FfufAdapter()
+            elif tool_id == "gau":
+                adapter = GauAdapter()
+        if adapter:
+            adapter.refresh_installation_status()
+        return adapter
+
+    @property
+    def tool_definitions(self) -> dict[str, ToolDefinition]:
+        return self._definitions
+
+    def register_definition(self, definition: ToolDefinition) -> None:
+        if definition.id in self._definitions:
+            raise ValueError(f"Tool definition with ID '{definition.id}' is already registered")
+        self._definitions[definition.id] = definition
+
+    def get_tool_definition(self, tool_id: str) -> ToolDefinition | None:
+        return self._definitions.get(tool_id)
+
+    def check_health(
+        self,
+        tool_id: str,
+        refresh: bool = False,
+        custom_path: str | None = None,
+    ) -> ToolHealthReport | None:
+        """Evaluate the multi-dimensional health and execution readiness of a specific tool."""
+        if not refresh and tool_id in self._health_cache:
+            return self._health_cache[tool_id]
+
+        defn = self._definitions.get(tool_id)
+        if not defn:
+            return None
+
+        adapter = self.get_adapter(tool_id)
+        report = ToolHealthManager.evaluate_tool_health(
+            definition=defn,
+            adapter_instance=adapter,
+            custom_path=custom_path,
+        )
+        self._health_cache[tool_id] = report
+        return report
+
+    def check_all_health(self, refresh: bool = False) -> dict[str, ToolHealthReport]:
+        """Run health checks across all registered tools."""
+        results: dict[str, ToolHealthReport] = {}
+        for tool_id in self._definitions:
+            report = self.check_health(tool_id, refresh=refresh)
+            if report:
+                results[tool_id] = report
+        return results
 
     def get_capability_matrix(self) -> dict[str, dict[str, Any]]:
         """Return runtime capability matrix reflecting native vs fallback capabilities."""
@@ -482,8 +708,10 @@ class ToolRegistry:
         for tool_id, meta in TOOL_CAPABILITY_MATRIX.items():
             adapter = self.get_adapter(tool_id)
             installed = False
+            path = None
+            version = None
             if adapter:
-                installed, _, _ = adapter.refresh_installation_status()
+                installed, path, version = adapter.refresh_installation_status()
 
             fallback_avail = meta["fallback_available"]
             exec_mode = "native" if installed else ("fallback" if fallback_avail else "unavailable")
@@ -497,7 +725,8 @@ class ToolRegistry:
                 "fallback": fallback_avail,
                 "capability": cap_level,
                 "active_mode": exec_mode,
-                "version": (adapter.metadata.version if adapter and installed else None),
+                "version": version,
+                "executable_path": path,
                 "last_verified": datetime.now(timezone.utc).isoformat(),
                 "execution_mode": exec_mode,
                 "capability_level": cap_level,
@@ -506,16 +735,27 @@ class ToolRegistry:
         return matrix
 
     def list_tools(self, include_previews: bool = True) -> list[dict]:
-        """Return catalog of all tools with live installation health status."""
-        import shutil
+        """Return catalog of all tools with live multi-dimensional health and status metadata."""
         catalog = []
+
+        # 1. Registered Adapters (Level 5)
         for adapter in self._adapters.values():
-            installed, path, version = adapter.refresh_installation_status()
-            meta = TOOL_CAPABILITY_MATRIX.get(adapter.id, {})
-            cat = FULL_TOOL_CATALOG.get(adapter.id, {})
+            tool_id = adapter.id
+            cat = FULL_TOOL_CATALOG.get(tool_id, {})
+            meta = TOOL_CAPABILITY_MATRIX.get(tool_id, {})
+            defn = self._definitions.get(tool_id)
+
+            health = self.check_health(tool_id)
+            installed = (health.installation_status == InstallationStatus.INSTALLED) if health else adapter.is_installed
+            path = health.resolved_path if health else adapter.metadata.executable_path
+            version = health.detected_version if health else adapter.metadata.version
+
             fallback_avail = meta.get("fallback_available", False)
             exec_mode = "native" if installed else ("fallback" if fallback_avail else "unavailable")
             cap_level = "full" if installed else ("reduced" if fallback_avail else "none")
+
+            param_ref = defn.parameter_ref if defn else None
+
             catalog.append(
                 {
                     "id": adapter.id,
@@ -540,15 +780,34 @@ class ToolRegistry:
                     "required_arguments": cat.get("required_arguments", ["target"]),
                     "scope_requirements": cat.get("scope_requirements", ["domain"]),
                     "output_type": cat.get("output_type", "findings"),
+                    # Stage 4 Enhanced Status Model
+                    "installation_status": health.installation_status.value if health else ("installed" if installed else "missing"),
+                    "version_status": health.version_status.value if health else ("compatible" if version else "unknown"),
+                    "health_status": health.overall_health.value if health else "unknown",
+                    "execution_readiness": health.execution_readiness.value if health else ("ready" if installed else "blocked"),
+                    "integration_status": "complete" if tool_id != "nuclei" else "retired",
+                    "parameter_coverage": "partial",
+                    "dashboard_integration": "complete" if tool_id == "nmap" else "partial",
+                    "parameter_registry_id": param_ref.registry_id if param_ref else f"{tool_id}_parameters",
+                    "total_parameters": param_ref.total_parameters if param_ref else cat.get("total_parameters", 0),
+                    "last_checked": health.last_checked if health else datetime.now(timezone.utc).isoformat(),
                 }
             )
 
+        # 2. Preview Tools (Level 1)
         if include_previews:
             for tool_id, cat_info in FULL_TOOL_CATALOG.items():
                 if tool_id in self._adapters:
                     continue
-                bin_path = shutil.which(cat_info["binary"])
-                installed = bin_path is not None
+
+                defn = self._definitions.get(tool_id)
+                health = self.check_health(tool_id)
+
+                installed = (health.installation_status == InstallationStatus.INSTALLED) if health else False
+                bin_path = health.resolved_path if health else shutil.which(cat_info["binary"])
+                version = health.detected_version if health else None
+                param_ref = defn.parameter_ref if defn else None
+
                 catalog.append(
                     {
                         "id": tool_id,
@@ -556,14 +815,14 @@ class ToolRegistry:
                         "category": cat_info["category"],
                         "description": cat_info["description"],
                         "binary": cat_info["binary"],
-                        "installed": installed,
+                        "installed": installed or (bin_path is not None),
                         "executable_path": bin_path,
-                        "version": None,
+                        "version": version,
                         "install_command": cat_info["install_command"],
                         "documentation_url": cat_info["documentation_url"],
                         "risk_level": cat_info["risk_level"],
                         "default_timeout": 300,
-                        "status": "INSTALLED" if installed else "MISSING",
+                        "status": "INSTALLED" if (installed or bin_path) else "MISSING",
                         "execution_mode": "unavailable",
                         "capability_level": "none",
                         "fallback_available": False,
@@ -573,13 +832,41 @@ class ToolRegistry:
                         "required_arguments": cat_info.get("required_arguments", ["target"]),
                         "scope_requirements": cat_info.get("scope_requirements", ["domain"]),
                         "output_type": cat_info.get("output_type", "findings"),
+                        # Stage 4 Enhanced Status Model
+                        "installation_status": health.installation_status.value if health else ("installed" if bin_path else "missing"),
+                        "version_status": health.version_status.value if health else "missing",
+                        "health_status": health.overall_health.value if health else ("warning" if bin_path else "unhealthy"),
+                        "execution_readiness": "requires_configuration" if (installed or bin_path) else "blocked",
+                        "integration_status": "adapter_missing",
+                        "parameter_coverage": "unverified",
+                        "dashboard_integration": "missing",
+                        "parameter_registry_id": param_ref.registry_id if param_ref else f"{tool_id}_parameters",
+                        "total_parameters": param_ref.total_parameters if param_ref else cat_info.get("total_parameters", 0),
+                        "last_checked": health.last_checked if health else datetime.now(timezone.utc).isoformat(),
                     }
                 )
+
         return catalog
 
     def get_full_catalog(self) -> dict[str, dict[str, Any]]:
         return FULL_TOOL_CATALOG
 
+    def export_inventory(self) -> dict[str, Any]:
+        """Export comprehensive machine-readable tool inventory."""
+        tools = self.list_tools(include_previews=True)
+        installed_count = sum(1 for t in tools if t.get("installed"))
+        ready_count = sum(1 for t in tools if t.get("execution_readiness") == "ready")
+        return {
+            "version": "3.0.0",
+            "schema_version": "3.0.0",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "total_tools": len(tools),
+            "installed_tools": installed_count,
+            "ready_tools": ready_count,
+            "registered_adapters": len(self._adapters),
+            "tools": tools,
+        }
 
-# Global tool registry instance
+
+# Global authoritative tool registry instance
 tool_registry = ToolRegistry()

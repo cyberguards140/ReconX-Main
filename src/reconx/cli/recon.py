@@ -11,6 +11,7 @@ from rich.console import Console
 from rich.table import Table
 
 from reconx.core.recon.dns_intel import DNSIntelligenceEngine
+from reconx.core.recon.email_intel import EmailIntelligenceEngine
 from reconx.core.tools.registry import tool_registry
 
 app = typer.Typer(help="Domain, DNS, WHOIS, ASN and infrastructure intelligence")
@@ -247,3 +248,80 @@ def recon_infrastructure(
         console.print(f"[bold]TLS SANs:[/bold] {', '.join(tls_res.get('subjectAltName', []))[:120]}...")
 
     asyncio.run(_run())
+
+
+@app.command("email")
+def recon_email(
+    domain: str = typer.Argument(..., help="Domain to inspect email security posture for"),
+    as_json: bool = typer.Option(False, "--json", "-j", help="Output as JSON"),
+):
+    """Inspect email security posture: MX routing, SPF, DMARC, and DKIM controls."""
+
+    async def _run():
+        engine = EmailIntelligenceEngine()
+        report = await engine.analyze_domain(domain)
+        if as_json:
+            console.print(json.dumps(report, indent=2))
+            return
+
+        console.print(f"[bold cyan]Email Security Intelligence for {domain}:[/bold cyan]")
+        posture = report.get("posture_summary", {})
+        console.print(f"[bold]Overall Status:[/bold] [yellow]{posture.get('overall_status')}[/yellow]")
+
+        table = Table(title="Email Controls")
+        table.add_column("Control", style="cyan")
+        table.add_column("Configured", style="bold")
+        table.add_column("Details", style="green")
+
+        spf = report.get("spf", {})
+        spf_data = spf.get("data") or {}
+        table.add_row(
+            "SPF",
+            "[green]YES[/green]" if spf.get("found") else "[red]NO[/red]",
+            f"{spf_data.get('policy_strength', 'None')} ({spf_data.get('all_qualifier', '')})",
+        )
+
+        dmarc = report.get("dmarc", {})
+        dmarc_data = dmarc.get("data") or {}
+        table.add_row(
+            "DMARC",
+            "[green]YES[/green]" if dmarc.get("found") else "[red]NO[/red]",
+            f"Policy: {dmarc_data.get('policy', 'None')} ({dmarc_data.get('policy_strength', '')})",
+        )
+
+        dkim = report.get("dkim", {})
+        found_dkim = dkim.get("found_records", [])
+        table.add_row(
+            "DKIM",
+            f"[green]YES ({len(found_dkim)})[/green]" if found_dkim else "[dim]NO[/dim]",
+            f"Selectors found: {', '.join(r.get('selector') for r in found_dkim) or 'None'}",
+        )
+
+        console.print(table)
+
+        mx = report.get("mx_records", [])
+        if mx:
+            mx_strs = [f"{m.get('exchange')} ({m.get('preference')})" for m in mx]
+            console.print(f"[bold]MX Exchangers:[/bold] {', '.join(mx_strs)}")
+
+    asyncio.run(_run())
+
+
+@app.command("permutations")
+def recon_permutations(
+    domain: str = typer.Argument(..., help="Domain to generate subdomain permutations for"),
+    subdomains: list[str] = typer.Option(None, "--sub", "-s", help="Known subdomains to mutate"),
+    limit: int = typer.Option(50, "--limit", "-l", help="Maximum permutations to output"),
+    as_json: bool = typer.Option(False, "--json", "-j", help="Output as JSON"),
+):
+    """Generate targeted subdomain alterations and permutations (dev-, -staging, -api)."""
+    results = DNSIntelligenceEngine.generate_subdomain_permutations(
+        domain, known_subdomains=subdomains, limit=limit
+    )
+    if as_json:
+        console.print(json.dumps(results, indent=2))
+        return
+
+    console.print(f"[bold cyan]Subdomain Permutations for {domain} ({len(results)} generated):[/bold cyan]")
+    for item in results:
+        console.print(f"  • {item}")

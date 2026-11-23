@@ -23,6 +23,7 @@ from reconx.core.intelligence.graph import AttackSurfaceGraph
 from reconx.core.recon import (
     CrawlerDiscoveryEngine,
     DNSIntelligenceEngine,
+    EmailIntelligenceEngine,
     FuzzingEngine,
     JavaScriptIntelligenceEngine,
     NetworkEnumerationEngine,
@@ -85,6 +86,12 @@ class ReportExportRequest(BaseModel):
     project_id: str | None = None
     target: str = Field(..., min_length=1, max_length=512)
     format: str = Field(default="markdown", pattern="^(markdown|json|csv)$")
+
+
+class EmailSecurityRequest(BaseModel):
+    target: str = Field(..., min_length=1, max_length=512)
+    project_id: str | None = None
+    selectors: list[str] | None = None
 
 
 async def _enforce_scope_boundary(db: AsyncSession, target: str, proj: Project) -> None:
@@ -209,6 +216,29 @@ async def get_tls_info(
 ):
     """Retrieve TLS certificate SANs, issuer, validity, and cipher details."""
     return await DNSIntelligenceEngine.fetch_tls_cert_details(host, port=port)
+
+
+@router.post("/email/inspect")
+async def inspect_email_security(
+    payload: EmailSecurityRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_operator),
+):
+    """Inspect email routing topology and DNS controls: MX, SPF, DMARC, and DKIM."""
+    proj = await _resolve_project(db, user, payload.project_id)
+    await _enforce_scope_boundary(db, payload.target, proj)
+    engine = EmailIntelligenceEngine()
+    return await engine.analyze_domain(payload.target, selectors=payload.selectors)
+
+
+@router.get("/email/{domain}")
+async def get_email_security(
+    domain: str,
+    user: User = Depends(get_current_user),
+):
+    """Query email security controls (MX, SPF, DMARC, DKIM) for a domain."""
+    engine = EmailIntelligenceEngine()
+    return await engine.analyze_domain(domain)
 
 
 # =============================================================================

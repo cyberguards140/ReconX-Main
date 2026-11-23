@@ -17,9 +17,35 @@ from reconx.core.utils.http import HttpClient as SafeHttpClient
 
 logger = logging.getLogger("reconx.core.recon.crawler_discovery")
 
+STATIC_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp", ".bmp",
+    ".css", ".scss", ".less",
+    ".woff", ".woff2", ".ttf", ".eot", ".otf",
+    ".mp4", ".mp3", ".webm", ".avi",
+    ".pdf", ".zip", ".tar", ".gz",
+}
+
+PARAMETER_CLASSIFICATIONS = {
+    "search_query": {"q", "s", "search", "query", "keyword", "keywords", "term", "terms"},
+    "identifier": {"id", "user_id", "uid", "account", "order_id", "item_id", "pid", "uuid", "key"},
+    "navigation_redirect": {"next", "return", "redirect", "url", "dest", "destination", "callback", "continue", "to", "out", "view", "ref"},
+    "pagination": {"page", "limit", "offset", "size", "p", "per_page", "start"},
+    "file_path": {"file", "path", "doc", "folder", "template", "include", "cat", "dir"},
+    "authentication": {"token", "auth", "api_key", "apikey", "secret", "sig", "signature", "session", "pass", "code"},
+}
+
 
 class CrawlerDiscoveryEngine:
     """Provides structured HTML crawling and deep attack surface endpoint harvesting."""
+
+    @classmethod
+    def classify_parameter(cls, param_name: str) -> str:
+        """Categorize parameter name into reconnaissance classification."""
+        name_clean = param_name.strip().lower()
+        for category, terms in PARAMETER_CLASSIFICATIONS.items():
+            if name_clean in terms or any(t in name_clean for t in terms if len(t) > 3):
+                return category
+        return "general_parameter"
 
     def __init__(self, timeout: float = 4.0, max_pages: int = 50, max_depth: int = 2):
         self.timeout = timeout
@@ -99,6 +125,10 @@ class CrawlerDiscoveryEngine:
                 if depth < self.max_depth:
                     for lk in links:
                         split_lk = urlsplit(lk)
+                        path_lower = split_lk.path.lower()
+                        if any(path_lower.endswith(ext) for ext in STATIC_EXTENSIONS):
+                            static_assets.add(lk)
+                            continue
                         if split_lk.netloc.lower() == target_netloc:
                             can_lk = self._canonical_url(lk)
                             if can_lk not in visited:
@@ -114,6 +144,9 @@ class CrawlerDiscoveryEngine:
         for ep_key, data in discovered_endpoints.items():
             params = sorted(list(discovered_parameters.get(ep_key, set())))
             data["parameters"] = params
+            data["parameter_details"] = [
+                {"name": p, "category": self.classify_parameter(p)} for p in params
+            ]
             formatted_endpoints.append(data)
 
         return {
@@ -125,6 +158,8 @@ class CrawlerDiscoveryEngine:
             "forms": discovered_forms,
             "javascript_files": sorted(list(discovered_scripts)),
             "api_routes": sorted(list(discovered_api_routes)),
+            "static_assets_count": len(static_assets),
+            "static_assets": sorted(list(static_assets))[:100],
             "external_links_count": len(external_links),
             "external_links": sorted(list(external_links))[:100],
             "completed_at": datetime.now(timezone.utc).isoformat(),
