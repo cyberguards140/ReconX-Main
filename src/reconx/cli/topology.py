@@ -282,3 +282,27 @@ def export_cmd(
         console.print(f"[bold green]Successfully exported topology to:[/bold green] {output}")
     else:
         print(json_str)
+
+
+@app.command("explorer-bridge")
+def explorer_bridge_cmd(
+    target: str = typer.Argument(..., help="Target scope for unified Stage 46 projection"),
+    projection: str = typer.Option("domain_infrastructure", "--projection", "-p"),
+    workspace: str = typer.Option("default", "--workspace", "-w"),
+    json_out: bool = typer.Option(False, "--json", help="Emit JSON output"),
+):
+    """Project Stage 22 + Stage 44/43/7 topology through Stage 46's Graph Explorer engine."""
+    from reconx.core.graph_explorer import graph_explorer_service
+
+    res = graph_explorer_service.query_graph(
+        workspace_id=workspace,
+        explicit_overrides={"target_scope": target, "projection": projection},
+        actor="cli-topology-bridge",
+    )
+    if json_out:
+        print(json.dumps(res, indent=2, default=str))
+        return
+    console.print(
+        f"[cyan]Stage 22->46 Explorer Projection ({res['projection']})[/cyan] target={target} "
+        f"nodes={res['nodes_count']} edges={res['edges_count']} truncated={res['truncated']}"
+    )

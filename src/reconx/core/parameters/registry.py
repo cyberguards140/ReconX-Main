@@ -32,6 +32,7 @@ class UniversalParameterRegistry:
 
     def __init__(self):
         self._schemas: dict[str, ToolParameterSchema] = {}
+        self._subsystem_schemas: dict[str, ToolParameterSchema] = {}
         self.persistence = ParameterPersistenceManager()
         self._initialize_catalogues()
 
@@ -56,9 +57,129 @@ class UniversalParameterRegistry:
 
         logger.info(f"Initialized Universal Parameter Registry with {len(self._schemas)} tool schemas.")
 
+    def _ensure_subsystem_schemas(self) -> None:
+        """Lazily load subsystem schemas without causing import cycles during parameters init."""
+        if "api_schema" not in self._subsystem_schemas:
+            try:
+                from reconx.core.api_schema.catalogue import get_stage35_parameter_schema
+
+                self._subsystem_schemas["api_schema"] = get_stage35_parameter_schema()
+            except Exception:
+                pass
+        if "api_parameters" not in self._subsystem_schemas:
+            try:
+                from reconx.core.api_parameters.catalogue import get_stage36_parameter_schema
+
+                self._subsystem_schemas["api_parameters"] = get_stage36_parameter_schema()
+            except Exception:
+                pass
+        if "app_communication" not in self._subsystem_schemas:
+            try:
+                from reconx.core.app_communication.catalogue import get_stage37_parameter_schema
+
+                self._subsystem_schemas["app_communication"] = get_stage37_parameter_schema()
+            except Exception:
+                pass
+        if "tech_intel" not in self._subsystem_schemas:
+            try:
+                from reconx.core.tech_intel.catalogue import get_stage38_parameter_schema
+
+                self._subsystem_schemas["tech_intel"] = get_stage38_parameter_schema()
+            except Exception:
+                pass
+        if "infra_intel" not in self._subsystem_schemas:
+            try:
+                from reconx.core.infra_intel.catalogue import get_stage39_parameter_schema
+
+                self._subsystem_schemas["infra_intel"] = get_stage39_parameter_schema()
+            except Exception:
+                pass
+        if "external_intel" not in self._subsystem_schemas:
+            try:
+                from reconx.core.external_intel.catalogue import get_stage40_parameter_schema
+
+                self._subsystem_schemas["external_intel"] = get_stage40_parameter_schema()
+            except Exception:
+                pass
+        if "tech_lifecycle" not in self._subsystem_schemas:
+            try:
+                from reconx.core.tech_lifecycle.catalogue import get_stage41_parameter_schema
+
+                self._subsystem_schemas["tech_lifecycle"] = get_stage41_parameter_schema()
+            except Exception:
+                pass
+        if "tool_health" not in self._subsystem_schemas:
+            try:
+                from reconx.core.tool_health.catalogue import get_stage42_parameter_schema
+
+                self._subsystem_schemas["tool_health"] = get_stage42_parameter_schema()
+            except Exception:
+                pass
+        if "deduplication" not in self._subsystem_schemas:
+            try:
+                from reconx.core.deduplication.catalogue import get_stage43_parameter_schema
+
+                self._subsystem_schemas["deduplication"] = get_stage43_parameter_schema()
+            except Exception:
+                pass
+        if "correlation" not in self._subsystem_schemas:
+            try:
+                from reconx.core.correlation.catalogue import get_stage44_parameter_schema
+
+                self._subsystem_schemas["correlation"] = get_stage44_parameter_schema()
+            except Exception:
+                pass
+        if "evolution" not in self._subsystem_schemas:
+            try:
+                from reconx.core.evolution.catalogue import get_stage45_parameter_schema
+
+                self._subsystem_schemas["evolution"] = get_stage45_parameter_schema()
+            except Exception:
+                pass
+        if "graph_explorer" not in self._subsystem_schemas:
+            try:
+                from reconx.core.graph_explorer.catalogue import get_stage46_parameter_schema
+
+                self._subsystem_schemas["graph_explorer"] = get_stage46_parameter_schema()
+            except Exception:
+                pass
+        if "repo_intel" not in self._subsystem_schemas:
+            try:
+                from reconx.core.repo_intel.catalogue import get_stage47_parameter_schema
+
+                self._subsystem_schemas["repo_intel"] = get_stage47_parameter_schema()
+            except Exception:
+                pass
+        if "visual_intel" not in self._subsystem_schemas:
+            try:
+                from reconx.core.visual_intel.catalogue import get_stage48_parameter_schema
+
+                self._subsystem_schemas["visual_intel"] = get_stage48_parameter_schema()
+            except Exception:
+                pass
+        if "unified_workflow" not in self._subsystem_schemas:
+            try:
+                from reconx.core.unified_workflow.catalogue import get_stage49_parameter_schema
+
+                self._subsystem_schemas["unified_workflow"] = get_stage49_parameter_schema()
+            except Exception:
+                pass
+
+    def register_subsystem_schema(self, schema: ToolParameterSchema) -> None:
+        """Register or update a non-binary reconnaissance subsystem parameter schema."""
+        self._subsystem_schemas[schema.tool_id] = schema
+
+    def list_subsystem_schemas(self) -> dict[str, ToolParameterSchema]:
+        """Return registered reconnaissance subsystem parameter schemas."""
+        self._ensure_subsystem_schemas()
+        return dict(self._subsystem_schemas)
+
     def get_schema(self, tool_id: str) -> ToolParameterSchema | None:
-        """Retrieve authoritative parameter schema for a tool."""
-        return self._schemas.get(tool_id)
+        """Retrieve authoritative parameter schema for a tool or subsystem."""
+        if tool_id in self._schemas:
+            return self._schemas[tool_id]
+        self._ensure_subsystem_schemas()
+        return self._subsystem_schemas.get(tool_id)
 
     def list_schemas(self) -> dict[str, ToolParameterSchema]:
         """Return all registered tool parameter schemas."""
@@ -175,15 +296,37 @@ class UniversalParameterRegistry:
                 "coverage_percentage": round((supported_count / discovered_count * 100), 1) if discovered_count > 0 else 100.0,
             }
 
+        subs = self.list_subsystem_schemas()
+        sub_audits: dict[str, Any] = {}
+        sub_total_params = 0
+        sub_total_bools = 0
+        for sid, sschema in subs.items():
+            sub_total_params += sschema.total_parameters
+            sub_total_bools += sschema.boolean_count
+            sub_audits[sid] = {
+                "tool_name": sschema.tool_name,
+                "version": sschema.version,
+                "discovered_arguments": sschema.total_parameters,
+                "reconx_supported": sschema.supported_count,
+                "boolean_controls_count": sschema.boolean_count,
+                "non_boolean_controls_count": sschema.non_boolean_count,
+                "unsupported_arguments_count": sschema.unsupported_count,
+            }
+
         return {
             "schema_version": "3.0.0",
             "total_registered_tools": len(self._schemas),
+            "total_subsystem_engines": len(subs),
+            "total_all_registered_schemas": len(self._schemas) + len(subs),
             "total_catalogued_parameters": total_params,
             "total_boolean_switches": total_booleans,
             "total_supported_parameters": total_supported,
             "total_unsupported_parameters": total_unsupported,
+            "total_all_parameters": total_params + sub_total_params,
+            "total_all_boolean_switches": total_booleans + sub_total_bools,
             "overall_supported_percentage": round((total_supported / total_params * 100), 1) if total_params > 0 else 100.0,
             "tools": tool_audits,
+            "subsystems": sub_audits,
         }
 
 

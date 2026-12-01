@@ -374,3 +374,82 @@ class IntelligenceQueryService:
             "expected_sha256": p.raw_evidence_sha256,
             "computed_sha256": current_sha,
         }
+
+    # =========================================================================
+    # 5. STAGE 43 CANONICAL IDENTITY & ORIGINAL OBSERVATION SEARCH BRIDGE
+    # =========================================================================
+    async def search_unified_with_stage43(
+        self,
+        project_id: str,
+        *,
+        query: str | None = None,
+        entity_type: str | None = None,
+        source_tool: str | None = None,
+        limit: int = 50,
+        dedup_service_override: Any = None,
+    ) -> dict[str, Any]:
+        """Search Stage 7 assets and Stage 43 canonical/original/normalized/alias records together."""
+        from reconx.core.deduplication.service import dedup_service as _default_svc
+
+        svc = dedup_service_override or _default_svc
+        stage7_res = await self.query_assets(
+            project_id=project_id,
+            asset_type=entity_type,
+            source=source_tool,
+            search=query,
+            limit=limit,
+        )
+        dedup_res = svc.search(
+            workspace_id=project_id,
+            query=query,
+            entity_type=entity_type,
+            source_tool=source_tool,
+            limit=limit,
+        )
+        return {
+            "project_id": project_id,
+            "query": query,
+            "stage7_assets": stage7_res,
+            "stage43_canonical": dedup_res,
+        }
+
+    # =========================================================================
+    # 6. STAGE 44 CROSS-SOURCE RELATIONSHIP & GRAPH SEARCH BRIDGE
+    # =========================================================================
+    async def search_unified_with_stage44(
+        self,
+        project_id: str,
+        *,
+        query: str | None = None,
+        relationship_type: str | None = None,
+        epistemic_class: str | None = None,
+        min_confidence: float | None = None,
+        min_independent_sources: int | None = None,
+        has_conflicts: bool | None = None,
+        limit: int = 50,
+        correlation_service_override: Any = None,
+    ) -> dict[str, Any]:
+        """Search Stage 7 assets alongside Stage 44 evidence-backed relationships."""
+        from reconx.core.correlation.service import correlation_service as _default_corr
+
+        svc = correlation_service_override or _default_corr
+        stage7_res = await self.query_assets(project_id=project_id, search=query, limit=limit)
+        corr_res = svc.search(
+            workspace_id=project_id,
+            query=query,
+            relationship_type=relationship_type,
+            epistemic_class=epistemic_class,
+            min_confidence=min_confidence,
+            min_independent_sources=min_independent_sources,
+            has_conflicts=has_conflicts,
+            limit=limit,
+        )
+        return {
+            "project_id": project_id,
+            "query": query,
+            "stage7_assets": stage7_res,
+            "stage44_relationships": {
+                "total": corr_res["total"],
+                "items": [r.model_dump(mode="json") for r in corr_res["items"]],
+            },
+        }

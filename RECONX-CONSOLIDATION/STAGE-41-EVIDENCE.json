@@ -1,0 +1,153 @@
+{
+  "stage": 41,
+  "title": "Technology Lifecycle, Version Intelligence & Software Support Status",
+  "generated_at": "2026-11-29T03:29:22.026722+00:00",
+  "alembic_head": "p400_32",
+  "stage41_dedicated_tests": {
+    "command": "PYTHONPATH=src /data/home/.venv/bin/pytest tests/unit/test_stage41_tech_lifecycle.py tests/unit/test_stage41_security_and_scale.py -v -s",
+    "collected": 14,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds": 6.89
+  },
+  "cross_stage_and_migrations": {
+    "passed": 166,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds": 62.84
+  },
+  "reconx_doctor": {
+    "passed": 28,
+    "failed": 0,
+    "warnings": 18,
+    "total": 46
+  },
+  "full_regression_suite": {
+    "tests": 1079,
+    "failures": 8,
+    "errors": 0,
+    "skipped": 0,
+    "time_seconds": 640.975,
+    "excluded": [
+      "tests/unit/test_stage8_workflows.py"
+    ],
+    "passed": 1071,
+    "pre_existing_or_host_failures": [
+      {
+        "classname": "tests.unit.test_cli_comprehensive",
+        "name": "test_cli_crawl_commands",
+        "message": "assert 2 == 0\n +  where 2 = <Result SystemExit(2)>.exit_code"
+      },
+      {
+        "classname": "tests.unit.test_cli_comprehensive",
+        "name": "test_cli_js_commands",
+        "message": "assert 1 == 0\n +  where 1 = <Result AttributeError(\"'JsAnalysisSession' object has no attribute 'sourcemaps_discovered'\")>.exit_code"
+      },
+      {
+        "classname": "tests.unit.test_db_hardening",
+        "name": "test_stepwise_migration_downgrade_and_reupgrade",
+        "message": "AssertionError: assert 'unified_observations' not in ['ai_audit_events', 'ai_models', 'ai_providers', 'ai_requests', 'ai_usage', 'alembic_version', ...]"
+      },
+      {
+        "classname": "tests.unit.test_reconx_cli_comprehensive",
+        "name": "test_cli_crawl_commands",
+        "message": "assert 2 == 0\n +  where 2 = <Result SystemExit(2)>.exit_code"
+      },
+      {
+        "classname": "tests.unit.test_reconx_cli_comprehensive",
+        "name": "test_cli_js_commands",
+        "message": "assert 1 == 0\n +  where 1 = <Result AttributeError(\"'JsAnalysisSession' object has no attribute 'sourcemaps_discovered'\")>.exit_code"
+      },
+      {
+        "classname": "tests.unit.test_stage23_parameters.TestNetworkToolInventory",
+        "name": "test_active_tools_detected_on_host",
+        "message": "AssertionError: assert False is True\n +  where False = NetworkToolInventoryItem(tool_id='nmap', name='Nmap Network Mapper', category=<NetworkToolCategory.PORT_DISCOVERY: 'PO...', 'grepable'], compatibility_notes='Host OS nmap package with S"
+      },
+      {
+        "classname": "tests.unit.test_tool_registry",
+        "name": "test_tool_registry_installed_status",
+        "message": "AssertionError: assert False is True\n +  where False = ToolMetadata(id='nmap', name='Nmap', category='portscan', description='Network exploration tool and security / port sc...risk_level='medium', default_timeout=300, supports_streaming=Tru"
+      },
+      {
+        "classname": "tests.database.test_database_hardening",
+        "name": "test_stepwise_migration_downgrade_and_reupgrade",
+        "message": "AssertionError: assert 'scan_configuration_snapshots' not in ['ai_audit_events', 'ai_models', 'ai_providers', 'ai_requests', 'ai_usage', 'alembic_version', ...]"
+      }
+    ]
+  },
+  "benchmarks_measured": {
+    "normalize_1000_versions": {
+      "elapsed_ms": 81.7,
+      "peak_kb": 1304.3
+    },
+    "evaluate_250_tech_inventory": {
+      "elapsed_ms": 418.41,
+      "peak_kb": 2981.6
+    },
+    "external_refresh_partial_fault": {
+      "elapsed_ms": 58.71,
+      "peak_kb": 218.9
+    },
+    "cancel_session_roundtrip": {
+      "elapsed_ms": 45.38,
+      "peak_kb": 607.4
+    }
+  },
+  "parameter_coverage": {
+    "tool_id": "tech_lifecycle",
+    "total_parameters": 52,
+    "registry_total_parameters": 52,
+    "boolean_parameters": 38,
+    "non_boolean_parameters": 14,
+    "parameter_groups": {
+      "advanced": 11,
+      "discovery": 5,
+      "filter": 8,
+      "general": 4,
+      "output": 7,
+      "probe": 9,
+      "timing": 8
+    },
+    "mandatory_guards": [
+      "never_fabricate_version_parts",
+      "never_infer_eol_from_missing_releases",
+      "never_infer_vulnerability_from_lifecycle",
+      "redact_credentials_and_secrets",
+      "validate_source_urls_ssrf"
+    ],
+    "profiles": [
+      "passive_local_only",
+      "local_plus_endoflife_optin",
+      "strict_confirmed_versions_only",
+      "full_ecosystem_refresh_optin",
+      "dry_run_plan_only"
+    ],
+    "dashboard_catalog_parity": true
+  },
+  "taxonomy_and_catalogue": {
+    "taxonomy_count": 18,
+    "lifecycle_status_count": 12,
+    "catalogue_products_count": 37,
+    "catalogue_policies_count": 31,
+    "catalogue_releases_count": 31,
+    "catalogue_aliases_count": 27,
+    "external_provider_ids": [
+      "endoflife_date",
+      "github_releases",
+      "nodejs_dist",
+      "npm_registry",
+      "php_releases",
+      "pypi_json",
+      "python_devguide"
+    ]
+  },
+  "interfaces": {
+    "cli_subcommands_count": 18,
+    "openapi_tech_lifecycle_paths_count": 40,
+    "v1_routes_count": 20,
+    "legacy_alias_routes_count": 20,
+    "dashboard_v2_section_id": "stage41LifecycleSection",
+    "dashboard_v2_node_check_exit_code": 0
+  }
+}

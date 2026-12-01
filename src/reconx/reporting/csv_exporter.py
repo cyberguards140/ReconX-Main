@@ -1,6 +1,8 @@
 import csv
 from typing import Any
 
+from reconx.core.unified_workflow.security import sanitize_csv_cell
+
 
 class CSVExporter:
     @staticmethod
@@ -12,5 +14,10 @@ class CSVExporter:
             writer = csv.writer(f)
             writer.writerow(["ID", "Type", "Value", "Source"])
             for a in assets:
-                writer.writerow([a.get("id"), a.get("type"), a.get("value"), a.get("source")])
+                writer.writerow([
+                    sanitize_csv_cell(a.get("id")),
+                    sanitize_csv_cell(a.get("type")),
+                    sanitize_csv_cell(a.get("value")),
+                    sanitize_csv_cell(a.get("source")),
+                ])
         return output_path

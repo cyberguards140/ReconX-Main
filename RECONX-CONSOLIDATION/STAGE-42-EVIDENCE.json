@@ -1,0 +1,597 @@
+{
+  "stage": "Stage 42 \u2014 External Tool Health, Compatibility, Version & Update Intelligence",
+  "repository": "/data/home/Downloads/ReconX",
+  "python_executable": "/data/home/.venv/bin/python",
+  "alembic_revision": "p400_33",
+  "down_revision": "p400_32",
+  "alembic_tables_count": 15,
+  "alembic_tables": [
+    "th_sessions",
+    "th_tool_records",
+    "th_executable_candidates",
+    "th_version_observations",
+    "th_health_dimensions",
+    "th_health_checks",
+    "th_compatibility_policies",
+    "th_adapter_compat_records",
+    "th_capability_states",
+    "th_dependency_records",
+    "th_update_advisories",
+    "th_provider_health",
+    "th_health_changes",
+    "th_diagnostic_evidence",
+    "th_config_settings"
+  ],
+  "invariants": {
+    "stage4_tool_registry_list_count": 23,
+    "stage5_parameter_registry_binary_schemas": 23,
+    "stage42_tool_health_schema": {
+      "tool_id": "tool_health",
+      "version": "4.2.0",
+      "total_parameters": 52,
+      "boolean_count": 38,
+      "non_boolean_count": 14,
+      "supported_count": 52,
+      "groups": [
+        "advanced",
+        "discovery",
+        "filter",
+        "general",
+        "output",
+        "probe",
+        "timing"
+      ]
+    },
+    "mandatory_locked_guards": [
+      "forbid_arbitrary_command_exec",
+      "forbid_auto_update_or_install",
+      "redact_credentials_and_env",
+      "validate_executable_paths",
+      "validate_provider_urls_ssrf"
+    ],
+    "profiles": [
+      "quick_local_health",
+      "deep_diagnostic_audit",
+      "provider_and_update_optin",
+      "compatibility_gate_strict",
+      "dry_run_plan_only"
+    ],
+    "auto_update_prohibited": true,
+    "target_vuln_assessed": false
+  },
+  "interfaces": {
+    "cli_group": "tool-health",
+    "cli_aliases": [
+      "tools-health",
+      "health-intel"
+    ],
+    "cli_subcommands_count": 19,
+    "cli_subcommands": [
+      "cancel",
+      "capabilities",
+      "check",
+      "check-all",
+      "check-params",
+      "compatibility",
+      "configure",
+      "dependencies",
+      "discover",
+      "export",
+      "history",
+      "inspect",
+      "inventory",
+      "profiles",
+      "providers",
+      "releases",
+      "unsupported",
+      "updates",
+      "versions"
+    ],
+    "api_prefix_mounts": [
+      "/api/v1/tool-health",
+      "/api/tool-health"
+    ],
+    "api_routes_count": 46,
+    "api_routes": [
+      {
+        "path": "/api/tool-health/auto-update",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/tool-health/capabilities",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/check",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/tool-health/compatibility",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/dependencies",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/diff",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/tool-health/dry-run",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/tool-health/inventory",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/overview",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/profiles",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/providers",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/releases/{tool_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/sessions",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/sessions/{session_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/sessions/{session_id}/cancel",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/tool-health/sessions/{session_id}/export",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/tools/{tool_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/tools/{tool_id}/check-parameters",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/tool-health/tools/{tool_id}/configure",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/tool-health/tools/{tool_id}/discover",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/unsupported",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/updates",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/tool-health/versions",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/auto-update",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/tool-health/capabilities",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/check",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/tool-health/compatibility",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/dependencies",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/diff",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/tool-health/dry-run",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/tool-health/inventory",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/overview",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/profiles",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/providers",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/releases/{tool_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/sessions",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/sessions/{session_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/sessions/{session_id}/cancel",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/tool-health/sessions/{session_id}/export",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/tools/{tool_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/tools/{tool_id}/check-parameters",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/tool-health/tools/{tool_id}/configure",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/tool-health/tools/{tool_id}/discover",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/unsupported",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/updates",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/tool-health/versions",
+        "methods": "GET"
+      }
+    ],
+    "dashboard_v2": {
+      "has_tab_toolhealth": true,
+      "has_view_toolhealth": true,
+      "has_stage42_section": true,
+      "has_catalog_entry": true,
+      "has_mandatory_locks_js": true,
+      "no_auto_update_notice": true
+    }
+  },
+  "live_host_observation": {
+    "metrics": {
+      "total_tools": 72,
+      "installed_tools": 11,
+      "healthy_tools": 28,
+      "missing_tools": 21,
+      "incompatible_tools": 1,
+      "outdated_tools": 0,
+      "unsupported_tools": 6,
+      "failed_check_tools": 0,
+      "missing_dependencies": 0,
+      "providers_auth_required": 15,
+      "providers_unavailable": 0,
+      "updates_available": 0,
+      "total_candidates": 14,
+      "total_checks": 184
+    },
+    "health_state_breakdown": {
+      "auth_required": 11,
+      "healthy": 28,
+      "missing": 21,
+      "disabled_by_user": 5,
+      "incompatible_version": 1,
+      "disabled_by_policy": 5,
+      "unsupported_version": 1
+    },
+    "compatibility_breakdown": {
+      "fully_compatible_tested": 39,
+      "compatibility_unknown": 21,
+      "partially_compatible": 5,
+      "incompatible": 1,
+      "deprecated_adapter": 5,
+      "compatible_untested_recent": 1
+    },
+    "category_breakdown": {
+      "external_provider": 37,
+      "reporting_evidence": 1,
+      "domain_discovery": 5,
+      "supporting_utility": 6,
+      "dns_intelligence": 1,
+      "content_discovery": 4,
+      "repository_metadata": 1,
+      "http_web": 1,
+      "crawling_url": 1,
+      "port_scanning": 7,
+      "tls_certificate": 5,
+      "js_frontend": 1,
+      "tech_fingerprinting": 1,
+      "service_identification": 1
+    },
+    "tool_type_breakdown": {
+      "external_provider": 35,
+      "python_cli": 1,
+      "external_binary": 23,
+      "supporting_utility": 4,
+      "native_builtin": 4,
+      "retired_tool": 5
+    },
+    "provider_auth_breakdown": {
+      "not_required": 20,
+      "auth_required": 15
+    },
+    "dependency_state_breakdown": {
+      "compatible": 14
+    },
+    "installed_host_tools": [
+      {
+        "tool_id": "alembic",
+        "display_name": "Alembic Schema Migrator",
+        "category": "reporting_evidence",
+        "tool_type": "python_cli",
+        "overall_health": "healthy",
+        "compatibility": "fully_compatible_tested",
+        "version": "1.20.1",
+        "path": "/data/home/.venv/bin/alembic",
+        "candidates": 1
+      },
+      {
+        "tool_id": "curl",
+        "display_name": "cURL Transfer Utility",
+        "category": "supporting_utility",
+        "tool_type": "supporting_utility",
+        "overall_health": "healthy",
+        "compatibility": "fully_compatible_tested",
+        "version": "8.14.1",
+        "path": "/usr/bin/curl",
+        "candidates": 2
+      },
+      {
+        "tool_id": "git",
+        "display_name": "Git VCS",
+        "category": "repository_metadata",
+        "tool_type": "supporting_utility",
+        "overall_health": "healthy",
+        "compatibility": "fully_compatible_tested",
+        "version": "2.47.3",
+        "path": "/usr/bin/git",
+        "candidates": 2
+      },
+      {
+        "tool_id": "httpx",
+        "display_name": "HTTPX",
+        "category": "http_web",
+        "tool_type": "external_binary",
+        "overall_health": "incompatible_version",
+        "compatibility": "incompatible",
+        "version": null,
+        "path": "/data/home/.venv/bin/httpx",
+        "candidates": 1
+      },
+      {
+        "tool_id": "native_banner",
+        "display_name": "ReconX Banner & Version Intelligence",
+        "category": "port_scanning",
+        "tool_type": "native_builtin",
+        "overall_health": "healthy",
+        "compatibility": "fully_compatible_tested",
+        "version": "3.0.0",
+        "path": "python:internal",
+        "candidates": 0
+      },
+      {
+        "tool_id": "native_service",
+        "display_name": "ReconX Native Service Recognizer",
+        "category": "port_scanning",
+        "tool_type": "native_builtin",
+        "overall_health": "healthy",
+        "compatibility": "fully_compatible_tested",
+        "version": "3.0.0",
+        "path": "python:internal",
+        "candidates": 0
+      },
+      {
+        "tool_id": "native_socket",
+        "display_name": "ReconX Native Socket Prober",
+        "category": "port_scanning",
+        "tool_type": "native_builtin",
+        "overall_health": "healthy",
+        "compatibility": "fully_compatible_tested",
+        "version": "3.0.0",
+        "path": "python:internal",
+        "candidates": 0
+      },
+      {
+        "tool_id": "native_tls",
+        "display_name": "ReconX Native TLS Collector",
+        "category": "tls_certificate",
+        "tool_type": "native_builtin",
+        "overall_health": "healthy",
+        "compatibility": "fully_compatible_tested",
+        "version": "3.0.0",
+        "path": "python:internal",
+        "candidates": 0
+      },
+      {
+        "tool_id": "node",
+        "display_name": "Node.js Runtime (UI/JS Linting)",
+        "category": "js_frontend",
+        "tool_type": "supporting_utility",
+        "overall_health": "unsupported_version",
+        "compatibility": "fully_compatible_tested",
+        "version": "20.19.2",
+        "path": "/usr/bin/node",
+        "candidates": 3
+      },
+      {
+        "tool_id": "openssl",
+        "display_name": "OpenSSL Cryptographic CLI",
+        "category": "tls_certificate",
+        "tool_type": "external_binary",
+        "overall_health": "healthy",
+        "compatibility": "compatible_untested_recent",
+        "version": "3.5.7",
+        "path": "/usr/bin/openssl",
+        "candidates": 2
+      },
+      {
+        "tool_id": "python3",
+        "display_name": "Python 3 Runtime",
+        "category": "supporting_utility",
+        "tool_type": "supporting_utility",
+        "overall_health": "healthy",
+        "compatibility": "fully_compatible_tested",
+        "version": "3.13.5",
+        "path": "/usr/bin/python3.13",
+        "candidates": 3
+      }
+    ],
+    "non_healthy_binaries": [
+      {
+        "tool_id": "httpx",
+        "overall_health": "incompatible_version",
+        "compatibility": "incompatible",
+        "path": "/data/home/.venv/bin/httpx",
+        "explanation": "Executable at '/data/home/.venv/bin/httpx' failed identity check (matches foreign CLI signature)."
+      },
+      {
+        "tool_id": "nikto",
+        "overall_health": "disabled_by_policy",
+        "compatibility": "deprecated_adapter",
+        "path": null,
+        "explanation": "Retired under ReconX non-vulnerability pure-recon policy."
+      },
+      {
+        "tool_id": "node",
+        "overall_health": "unsupported_version",
+        "compatibility": "fully_compatible_tested",
+        "path": "/usr/bin/node",
+        "explanation": "Tool/runtime version 20.19.2 is lifecycle 'end_of_life'."
+      },
+      {
+        "tool_id": "nuclei",
+        "overall_health": "disabled_by_policy",
+        "compatibility": "deprecated_adapter",
+        "path": null,
+        "explanation": "Retired under ReconX non-vulnerability pure-recon policy."
+      },
+      {
+        "tool_id": "searchsploit",
+        "overall_health": "disabled_by_policy",
+        "compatibility": "deprecated_adapter",
+        "path": null,
+        "explanation": "Retired under ReconX non-vulnerability pure-recon policy."
+      },
+      {
+        "tool_id": "vulners",
+        "overall_health": "disabled_by_policy",
+        "compatibility": "deprecated_adapter",
+        "path": null,
+        "explanation": "Retired under ReconX non-vulnerability pure-recon policy."
+      },
+      {
+        "tool_id": "wpscan",
+        "overall_health": "disabled_by_policy",
+        "compatibility": "deprecated_adapter",
+        "path": null,
+        "explanation": "Retired under ReconX non-vulnerability pure-recon policy."
+      }
+    ]
+  },
+  "measured_benchmarks": {
+    "full_ecosystem_audit_72_tools": {
+      "elapsed_ms": 882.25,
+      "peak_kb": 3569.6
+    },
+    "multi_path_discover_100x": {
+      "elapsed_ms": 1552.38,
+      "peak_kb": 650.6
+    },
+    "cancel_session_roundtrip": {
+      "elapsed_ms": 67.89,
+      "peak_kb": 645.9
+    },
+    "diff_sessions": {
+      "elapsed_ms": 0.18,
+      "peak_kb": 3.0
+    }
+  },
+  "verification_runs": {
+    "stage42_suite_task_4482": {
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 10.6
+    },
+    "cross_stage_suite_task_4488": {
+      "passed": 184,
+      "failed": 1,
+      "skipped": 0,
+      "duration_s": 53.25,
+      "failed_details": [
+        "tests/unit/test_stage23_parameters.py::TestNetworkToolInventory::test_active_tools_detected_on_host (nmap absent on host)"
+      ]
+    },
+    "reconx_doctor_task_4493": {
+      "passed": 28,
+      "failed": 0,
+      "warnings": 18,
+      "total": 46,
+      "alembic_current": "p400_33 (head)"
+    },
+    "full_regression_suite_task_4494": {
+      "scope": "tests/unit + tests/database (--ignore=tests/unit/test_stage8_workflows.py)",
+      "total": 1091,
+      "passed": 1082,
+      "failed": 9,
+      "errors": 0,
+      "skipped": 0,
+      "duration_s": 734.44,
+      "stage42_failures": 0,
+      "failed_cases": [
+        "tests/unit/test_adversarial_process.py::test_sigterm_ignoring_process_killed_via_sigkill",
+        "tests/unit/test_cli_comprehensive.py::test_cli_crawl_commands",
+        "tests/unit/test_cli_comprehensive.py::test_cli_js_commands",
+        "tests/unit/test_db_hardening.py::test_stepwise_migration_downgrade_and_reupgrade",
+        "tests/unit/test_reconx_cli_comprehensive.py::test_cli_crawl_commands",
+        "tests/unit/test_reconx_cli_comprehensive.py::test_cli_js_commands",
+        "tests/unit/test_stage23_parameters.py::TestNetworkToolInventory::test_active_tools_detected_on_host",
+        "tests/unit/test_tool_registry.py::test_tool_registry_installed_status",
+        "tests/database/test_database_hardening.py::test_stepwise_migration_downgrade_and_reupgrade"
+      ]
+    }
+  },
+  "certification_status": {
+    "overall": "PASS (Local/Core/Migration/Security/Parity) / PARTIAL (Live External Release Polling & Browser Click-Through Tested via Mock/Static Checks)",
+    "stage43_started": false
+  }
+}

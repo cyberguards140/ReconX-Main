@@ -160,3 +160,54 @@ def list_formats():
     table.add_row("html", ".html", "Self-contained interactive HTML reconnaissance report")
 
     console.print(table)
+
+
+# --- Stage 49 Unified Reporting Subcommands ---
+
+@app.command("unified-generate")
+def unified_generate(
+    target: str = typer.Option("*", "--target"),
+    workspace: str = typer.Option("default", "--workspace"),
+    report_type: str = typer.Option("executive_intelligence", "--type"),
+    fmt: str = typer.Option("json", "--format"),
+    exclude: Optional[str] = typer.Option(None, "--exclude-sections"),
+    json_out: bool = typer.Option(False, "--json-out"),
+):
+    """Generate and persist a unified Stage 49 redacted report (types A–I, json/markdown/html/csv/burp_xml)."""
+    from reconx.core.unified_workflow import (
+        ReportCustomizationContract,
+        ReportFormat,
+        ReportType,
+        UnifiedWorkflowOrchestrator,
+    )
+
+    excl = [s.strip() for s in (exclude or "").split(",") if s.strip()]
+    spec = ReportCustomizationContract(
+        workspace_id=workspace,
+        target_scope=target,
+        report_type=ReportType(report_type),
+        output_format=ReportFormat(fmt),
+        exclude_sections=excl,
+    )
+    rec, rendered = UnifiedWorkflowOrchestrator().reporting.generate_and_persist(spec)
+    if json_out:
+        print(json.dumps({"report": rec.model_dump(mode="json"), "preview": rendered[:1000]}, indent=2, default=str))
+        return
+    console.print(f"Generated report {rec.report_id} ({rec.output_format.value}) sha256={rec.content_sha256[:16]}...")
+
+
+@app.command("unified-verify")
+def unified_report_verify(
+    report_id: str = typer.Argument(..., help="Report ID to verify SHA-256"),
+    workspace: str = typer.Option("default", "--workspace"),
+    json_out: bool = typer.Option(False, "--json-out"),
+):
+    """Verify SHA-256 integrity of a stored Stage 49 report."""
+    from reconx.core.unified_workflow import UnifiedWorkflowOrchestrator
+
+    res = UnifiedWorkflowOrchestrator().reporting.verify_report_integrity(report_id, workspace_id=workspace)
+    if json_out:
+        print(json.dumps(res, indent=2))
+        return
+    console.print(res)
+

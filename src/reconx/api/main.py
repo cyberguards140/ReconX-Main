@@ -9,6 +9,9 @@ from fastapi.staticfiles import StaticFiles
 from reconx.api.routes import (
     admin,
     api_intel,
+    api_parameters,
+    api_schema,
+    app_communication,
     app_structure,
     archive,
     assets,
@@ -16,12 +19,18 @@ from reconx.api.routes import (
     certificates,
     cloud,
     content,
+    correlation,
     crawl,
+    dedup,
     dns,
     domains,
     email,
+    evolution,
     executions,
+    external_intel,
+    graph_explorer,
     http_intel,
+    infra_intel,
     intelligence,
     js,
     js_discovery,
@@ -33,15 +42,21 @@ from reconx.api.routes import (
     plugins,
     ports,
     recon,
+    repo_intel,
     reports,
     services,
     subdomains,
+    tech_intel,
+    tech_lifecycle,
     tls,
     topology,
     tools,
+    tool_health,
+    unified_workflow,
     users,
     versions,
     vhost,
+    visual_intel,
     web_assets,
     workflows,
     workspace,
@@ -171,6 +186,38 @@ app.include_router(api_intel.router, prefix="/api/v1/api-intel", tags=["api-inte
 app.include_router(api_intel.router, prefix="/api/api-intel", tags=["api-intelligence"])
 app.include_router(api_intel.router, prefix="/api/v1/api-endpoints", tags=["api-intelligence"])
 app.include_router(api_intel.router, prefix="/api/api-endpoints", tags=["api-intelligence"])
+app.include_router(api_schema.router, prefix="/api/v1/api-schema", tags=["api-schema"])
+app.include_router(api_schema.router, prefix="/api/api-schema", tags=["api-schema"])
+app.include_router(api_parameters.router, prefix="/api/v1/api-parameters", tags=["api-parameters"])
+app.include_router(api_parameters.router, prefix="/api/api-parameters", tags=["api-parameters"])
+app.include_router(app_communication.router, prefix="/api/v1/app-communication", tags=["app-communication"])
+app.include_router(app_communication.router, prefix="/api/app-communication", tags=["app-communication"])
+app.include_router(tech_intel.router, prefix="/api/v1/tech-intel", tags=["tech-intel"])
+app.include_router(tech_intel.router, prefix="/api/tech-intel", tags=["tech-intel"])
+app.include_router(infra_intel.router, prefix="/api/v1/infra-intel", tags=["infra-intel"])
+app.include_router(infra_intel.router, prefix="/api/infra-intel", tags=["infra-intel"])
+app.include_router(external_intel.router, prefix="/api/v1/external-intel", tags=["external-intel"])
+app.include_router(external_intel.router, prefix="/api/external-intel", tags=["external-intel"])
+app.include_router(tech_lifecycle.router, prefix="/api/v1/tech-lifecycle", tags=["tech-lifecycle"])
+app.include_router(tech_lifecycle.router, prefix="/api/tech-lifecycle", tags=["tech-lifecycle"])
+app.include_router(tool_health.router, prefix="/api/v1/tool-health", tags=["tool-health"])
+app.include_router(tool_health.router, prefix="/api/tool-health", tags=["tool-health"])
+app.include_router(dedup.router, prefix="/api/v1/dedup", tags=["deduplication"])
+app.include_router(dedup.router, prefix="/api/dedup", tags=["deduplication"])
+app.include_router(correlation.router, prefix="/api/v1/correlation", tags=["correlation"])
+app.include_router(correlation.router, prefix="/api/correlation", tags=["correlation"])
+app.include_router(evolution.router, prefix="/api/v1/evolution", tags=["evolution"])
+app.include_router(evolution.router, prefix="/api/evolution", tags=["evolution"])
+app.include_router(graph_explorer.router, prefix="/api/v1/graph-explorer", tags=["graph-explorer"])
+app.include_router(graph_explorer.router, prefix="/api/graph-explorer", tags=["graph-explorer"])
+app.include_router(repo_intel.router, prefix="/api/v1/repo-intel", tags=["repo-intel"])
+app.include_router(repo_intel.router, prefix="/api/repo-intel", tags=["repo-intel"])
+app.include_router(visual_intel.router, prefix="/api/v1/visual-intel", tags=["visual-intel"])
+app.include_router(visual_intel.router, prefix="/api/visual-intel", tags=["visual-intel"])
+app.include_router(unified_workflow.router, prefix="/api/v1/stage49", tags=["stage49-unified-workflow"])
+app.include_router(unified_workflow.router, prefix="/api/stage49", tags=["stage49-unified-workflow"])
+app.include_router(unified_workflow.router, prefix="/api/v1/unified-workflow", tags=["stage49-unified-workflow"])
+app.include_router(unified_workflow.router, prefix="/api/unified-workflow", tags=["stage49-unified-workflow"])
 app.include_router(recon.router, prefix="/api/v1", tags=["reconnaissance"])
 app.include_router(recon.router, prefix="/api", tags=["reconnaissance"])
 

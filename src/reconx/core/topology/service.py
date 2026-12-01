@@ -254,6 +254,65 @@ class TopologyIntelligenceService:
         }
         return data
 
+    def reconcile_canonical_topology(
+        self,
+        target: str,
+        *,
+        workspace_id: str = "default",
+        dedup_service_override: Any = None,
+    ) -> Dict[str, Any]:
+        """Stage 43 bridge: reconcile stored topology edges cleanly while preserving distinct relationship_types."""
+        from reconx.core.deduplication.graph_bridge import DedupGraphBridge
+        from reconx.core.deduplication.service import dedup_service as _default_svc
+
+        svc = dedup_service_override or _default_svc
+        nodes, edges = self.get_raw_elements(target)
+        aliases = svc.repository.list_aliases_map(workspace_id)
+        refs = DedupGraphBridge.reconcile_edges(
+            workspace_id=workspace_id,
+            raw_edges=[
+                {
+                    "source_canonical_id": e.source_id,
+                    "target_canonical_id": e.target_id,
+                    "relationship_type": e.relationship_type.value,
+                    "direction": e.directionality.value,
+                    "evidence_ref": e.source_tool,
+                }
+                for e in edges
+            ],
+            alias_to_survivor=aliases,
+        )
+        return {
+            "target": target,
+            "workspace_id": workspace_id,
+            "input_nodes": len(nodes),
+            "input_edges": len(edges),
+            "reconciled_references": len(refs),
+            "references": [r.model_dump(mode="json") for r in refs],
+        }
+
+    def correlate_stage22_topology(
+        self,
+        target: str,
+        *,
+        workspace_id: str = "default",
+        correlation_service_override: Any = None,
+    ) -> Dict[str, Any]:
+        """Stage 44 bridge: project Stage 44 evidence-backed relationships into Stage 22 topology."""
+        from reconx.core.correlation.graph_bridge import CorrelationGraphEngine
+        from reconx.core.correlation.service import correlation_service as _default_corr
+
+        svc = correlation_service_override or _default_corr
+        rels = list(svc.repository.list_relationships_map(workspace_id).values())
+        projected = CorrelationGraphEngine.project_to_stage22_topology(target, rels)
+        self.store_topology(target, projected["nodes"], projected["edges"])
+        return {
+            "target": target,
+            "workspace_id": workspace_id,
+            "projected_nodes": len(projected["nodes"]),
+            "projected_edges": len(projected["edges"]),
+        }
+
 
 # Global singleton instance
 topology_service = TopologyIntelligenceService()

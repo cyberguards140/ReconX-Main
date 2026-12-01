@@ -382,6 +382,7 @@ class JavaScriptIntelligenceService:
             endpoints_discovered=len(endpoints_list),
             routes_discovered=len(routes_list),
             workers_discovered=len(workers_list),
+            sourcemaps_discovered=len(sourcemaps_list),
             frameworks_identified=fw_names,
             architecture=spa_arch,
         )

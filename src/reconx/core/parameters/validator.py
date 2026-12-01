@@ -39,6 +39,7 @@ class ParameterValidator:
         options: dict[str, Any],
         target: str | None = None,
         strict: bool = False,
+        installed_tool_version: str | None = None,
     ) -> ValidationResult:
         errors: list[str] = []
         warnings: list[str] = []
@@ -75,6 +76,31 @@ class ParameterValidator:
                 reason = param_def.unsupported_reason or "Parameter is unsupported in ReconX"
                 errors.append(f"Parameter '{param_id}' is unsupported: {reason}")
                 continue
+
+            # 3b. Stage 42 Version-Specific Parameter Bounds (when installed_tool_version supplied)
+            if installed_tool_version and cls._is_active(val, param_def) and (
+                param_def.min_tool_version or param_def.max_tool_version
+            ):
+                from reconx.core.tool_health.compatibility import _ver_tuple
+
+                inst_t = _ver_tuple(installed_tool_version)
+                if inst_t:
+                    if param_def.min_tool_version:
+                        min_t = _ver_tuple(param_def.min_tool_version)
+                        if min_t and inst_t[: len(min_t)] < min_t:
+                            errors.append(
+                                f"Parameter '{param_id}' requires version >= {param_def.min_tool_version} "
+                                f"(installed: {installed_tool_version})"
+                            )
+                            continue
+                    if param_def.max_tool_version:
+                        max_t = _ver_tuple(param_def.max_tool_version)
+                        if max_t and inst_t[: len(max_t)] > max_t:
+                            errors.append(
+                                f"Parameter '{param_id}' unsupported above version {param_def.max_tool_version} "
+                                f"(installed: {installed_tool_version})"
+                            )
+                            continue
 
             # 4. Type Validation and Sanitization
             clean_val, err = cls._validate_type(val, param_def)

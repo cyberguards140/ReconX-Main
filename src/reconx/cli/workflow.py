@@ -365,3 +365,101 @@ def delete_schedule(schedule_id: str = typer.Argument(..., help="Schedule ID to 
             console.print(f"[red]Schedule '{schedule_id}' not found.[/red]")
 
     asyncio.run(_delete())
+
+
+# --- Stage 49 Unified Workflow Orchestration Subcommands ---
+
+@app.command("unified-templates")
+def unified_templates(json_out: bool = typer.Option(False, "--json-out")):
+    """List Stage 49 versioned unified workflow templates (A–H) and profiles."""
+    import json as _json
+    from reconx.core.unified_workflow import UNIFIED_WORKFLOW_PROFILES, UnifiedWorkflowOrchestrator
+
+    orch = UnifiedWorkflowOrchestrator()
+    tmpls = [t.model_dump(mode="json") for t in orch.templates.list_templates()]
+    payload = {"templates": tmpls, "profiles": {k: v["description"] for k, v in UNIFIED_WORKFLOW_PROFILES.items()}}
+    if json_out:
+        print(_json.dumps(payload, indent=2, default=str))
+        return
+    t = Table(title="Stage 49 Unified Workflow Templates (A–H)", border_style="cyan")
+    t.add_column("Template ID", style="bold cyan")
+    t.add_column("Category", style="green")
+    t.add_column("Steps", style="yellow")
+    t.add_column("Description")
+    for item in tmpls:
+        t.add_row(item["template_id"], item["category"], str(len(item["steps"])), item["description"])
+    console.print(t)
+
+
+@app.command("unified-plan")
+def unified_plan(
+    target: str = typer.Argument(..., help="Authorized target domain/URL/IP"),
+    template: str = typer.Option("comprehensive_intelligence_workflow", "--template"),
+    workspace: str = typer.Option("default", "--workspace"),
+    profile: Optional[str] = typer.Option(None, "--profile"),
+    json_out: bool = typer.Option(False, "--json-out"),
+):
+    """Preview Stage 49 dependency DAG plan, parallel waves & evidence reuse (dry-run)."""
+    import json as _json
+    from reconx.core.unified_workflow import UnifiedWorkflowOrchestrator
+
+    orch = UnifiedWorkflowOrchestrator()
+    wf, plan, _, warnings = orch.build_workflow_from_template(
+        template_id=template,
+        target_scope=target,
+        workspace_id=workspace,
+        profile=profile,
+        config_overrides={"dry_run": True},
+    )
+    payload = {"workflow_id": wf.workflow_id, "plan": plan.model_dump(mode="json"), "warnings": warnings}
+    if json_out:
+        print(_json.dumps(payload, indent=2, default=str))
+        return
+    console.print(f"Plan valid={plan.valid} waves={len(plan.waves)} warnings={len(warnings)}")
+
+
+@app.command("unified-run")
+def unified_run(
+    target: str = typer.Argument(..., help="Authorized target domain/URL/IP"),
+    template: str = typer.Option("comprehensive_intelligence_workflow", "--template"),
+    workspace: str = typer.Option("default", "--workspace"),
+    profile: Optional[str] = typer.Option(None, "--profile"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    json_out: bool = typer.Option(False, "--json-out"),
+):
+    """Execute a Stage 49 unified reconnaissance workflow with evidence indexing, synthesis & reporting."""
+    import json as _json
+    from reconx.core.unified_workflow import UnifiedWorkflowOrchestrator
+
+    orch = UnifiedWorkflowOrchestrator()
+    run = orch.execute_workflow(
+        template_id=template,
+        target_scope=target,
+        workspace_id=workspace,
+        profile=profile,
+        config_overrides={"dry_run": dry_run},
+        actor="cli",
+    )
+    payload = run.model_dump(mode="json")
+    if json_out:
+        print(_json.dumps(payload, indent=2, default=str))
+        return
+    console.print(f"Execution {run.execution_id} finished status={run.status.value} progress={run.progress_pct}%")
+
+
+@app.command("unified-resume")
+def unified_resume(
+    execution_id: str = typer.Argument(..., help="Execution ID to resume from SQLite checkpoint"),
+    workspace: str = typer.Option("default", "--workspace"),
+    json_out: bool = typer.Option(False, "--json-out"),
+):
+    """Resume an interrupted Stage 49 workflow from its persisted checkpoint."""
+    import json as _json
+    from reconx.core.unified_workflow import UnifiedWorkflowOrchestrator
+
+    res = UnifiedWorkflowOrchestrator().resume_execution(execution_id, workspace_id=workspace, actor="cli")
+    if json_out:
+        print(_json.dumps(res.model_dump(mode="json"), indent=2, default=str))
+        return
+    console.print(f"Resumed {res.execution_id}: status={res.status.value} progress={res.progress_pct}%")
+

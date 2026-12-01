@@ -39,28 +39,28 @@ async def test_50_concurrent_requests_dns_pin_isolation():
             pinned_ip = resolve_and_check_ssrf(f"http://{host}/index.html")
             assert pinned_ip == ip
 
-            # Interleaved sleep to provoke race conditions with other tasks
-            await asyncio.sleep(0.01 * (task_id % 5 + 1))
+        # Interleaved sleep to provoke race conditions with other tasks (outside monkeypatch)
+        await asyncio.sleep(0.01 * (task_id % 5 + 1))
 
-            # Verify pin dictionary in this context
-            current_pins = get_dns_pins()
-            assert host in current_pins, f"Task {task_id} lost its pin for {host}"
-            assert current_pins[host] == ip, f"Task {task_id} pin corrupted: {current_pins[host]}"
+        # Verify pin dictionary in this context
+        current_pins = get_dns_pins()
+        assert host in current_pins, f"Task {task_id} lost its pin for {host}"
+        assert current_pins[host] == ip, f"Task {task_id} pin corrupted: {current_pins[host]}"
 
-            # Verify other tasks' pins are NOT in this task's context
-            for other_id in range(50):
-                if other_id != task_id:
-                    other_host = f"task-{other_id}.example.org"
-                    assert other_host not in current_pins, (
-                        f"Task {task_id} leaked pin from task {other_id}!"
-                    )
+        # Verify other tasks' pins are NOT in this task's context
+        for other_id in range(50):
+            if other_id != task_id:
+                other_host = f"task-{other_id}.example.org"
+                assert other_host not in current_pins, (
+                    f"Task {task_id} leaked pin from task {other_id}!"
+                )
 
-            # Some tasks clear pins; verify it only clears for this context
-            if task_id % 2 == 0:
-                clear_dns_pins()
-                assert len(get_dns_pins()) == 0
+        # Some tasks clear pins; verify it only clears for this context
+        if task_id % 2 == 0:
+            clear_dns_pins()
+            assert len(get_dns_pins()) == 0
 
-            task_results[task_id] = "OK"
+        task_results[task_id] = "OK"
 
     # Run 50 concurrent tasks
     tasks = [asyncio.create_task(worker_task(i)) for i in range(50)]

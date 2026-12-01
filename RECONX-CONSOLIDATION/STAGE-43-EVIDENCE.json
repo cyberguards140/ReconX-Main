@@ -1,0 +1,420 @@
+{
+  "stage": "Stage 43 \u2014 Universal Deduplication Engine & Intelligence Record Identity Management",
+  "repository": "/data/home/Downloads/ReconX",
+  "python_executable": "/data/home/.venv/bin/python",
+  "alembic_revision": "p400_34",
+  "down_revision": "p400_33",
+  "alembic_tables_count": 15,
+  "alembic_tables": [
+    "dedup_normalization_rules",
+    "dedup_canonical_entities",
+    "dedup_raw_observations",
+    "dedup_normalized_identities",
+    "dedup_identity_aliases",
+    "dedup_entity_associations",
+    "dedup_association_history",
+    "dedup_duplicate_candidates",
+    "dedup_match_evaluations",
+    "dedup_decisions",
+    "dedup_identity_conflicts",
+    "dedup_reconciliation_jobs",
+    "dedup_reconciliation_checkpoints",
+    "dedup_reconciliation_errors",
+    "dedup_graph_references"
+  ],
+  "taxonomy": {
+    "entity_types_count": 71,
+    "entity_types": [
+      "root_domain",
+      "subdomain",
+      "hostname",
+      "fqdn",
+      "dns_record",
+      "nameserver",
+      "mx_record",
+      "txt_record",
+      "caa_record",
+      "cert_domain_ref",
+      "dns_observation",
+      "ipv4",
+      "ipv6",
+      "cidr",
+      "asn",
+      "as_org",
+      "port",
+      "network_service",
+      "service_banner",
+      "protocol",
+      "network_observation",
+      "url",
+      "web_origin",
+      "web_host",
+      "web_port",
+      "web_path",
+      "query_param",
+      "http_resource",
+      "web_page",
+      "redirect_observation",
+      "static_asset",
+      "historical_url",
+      "vhost",
+      "js_asset",
+      "source_map",
+      "script_bundle",
+      "frontend_app",
+      "app_page",
+      "api_endpoint",
+      "api_group",
+      "api_schema",
+      "api_operation",
+      "parameter_def",
+      "graphql_ref",
+      "websocket_endpoint",
+      "eventsource_ref",
+      "frontend_call_site",
+      "technology",
+      "product",
+      "vendor",
+      "software_version",
+      "lifecycle_record",
+      "waf_product",
+      "cdn_provider",
+      "hosting_provider",
+      "reverse_proxy",
+      "infra_observation",
+      "provider_identity",
+      "provider_observation",
+      "external_source_record",
+      "tool_identity",
+      "executable_identity",
+      "tool_version",
+      "adapter_identity",
+      "health_check_record",
+      "dependency_identity",
+      "evidence_artifact",
+      "source_reference",
+      "scan_observation",
+      "historical_record",
+      "relationship_record"
+    ],
+    "default_rules_count": 10,
+    "normalizer_version": "43.1.0"
+  },
+  "invariants": {
+    "stage5_parameter_registry_binary_schemas": 23,
+    "stage43_deduplication_schema": {
+      "tool_id": "deduplication",
+      "version": "43.1.0",
+      "total_parameters": 52,
+      "boolean_count": 38,
+      "non_boolean_count": 14,
+      "supported_count": 52,
+      "groups": [
+        "advanced",
+        "discovery",
+        "filter",
+        "general",
+        "output",
+        "probe",
+        "timing"
+      ]
+    },
+    "mandatory_locked_guards": [
+      "enforce_workspace_isolation",
+      "forbid_destructive_obs_deletion",
+      "preserve_source_provenance",
+      "redact_secrets_in_keys",
+      "require_manual_merge_confirmation"
+    ],
+    "profiles": [
+      "incremental_strict",
+      "full_ecosystem_reconcile",
+      "dry_run_preview",
+      "candidate_review_strict",
+      "high_throughput_batch"
+    ],
+    "auto_merge_similarity_default": false,
+    "forbid_destructive_obs_deletion": true
+  },
+  "interfaces": {
+    "cli_group": "dedup",
+    "cli_aliases": [
+      "deduplication",
+      "identity"
+    ],
+    "cli_subcommands_count": 18,
+    "cli_subcommands": [
+      "cancel",
+      "candidates",
+      "conflicts",
+      "entities",
+      "export",
+      "ingest",
+      "inspect",
+      "jobs",
+      "merge",
+      "normalize",
+      "observations",
+      "overview",
+      "preview-merge",
+      "profiles",
+      "reconcile",
+      "rollback",
+      "search",
+      "unresolved"
+    ],
+    "api_prefix_mounts": [
+      "/api/v1/dedup",
+      "/api/dedup"
+    ],
+    "api_routes_count": 42,
+    "api_routes": [
+      {
+        "path": "/api/dedup/candidates",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/candidates/{candidate_id}/reject",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/conflicts",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/decisions/{decision_id}/rollback",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/entities",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/entities/{canonical_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/entities/{canonical_id}/aliases",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/entities/{canonical_id}/observations",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/export",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/ingest",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/jobs",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/jobs/{job_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/jobs/{job_id}/cancel",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/merge/confirm",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/merge/preview",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/normalize",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/overview",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/profiles",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/dedup/reconcile",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/reconcile/preview",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/dedup/unresolved",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/candidates",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/candidates/{candidate_id}/reject",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/conflicts",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/decisions/{decision_id}/rollback",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/entities",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/entities/{canonical_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/entities/{canonical_id}/aliases",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/entities/{canonical_id}/observations",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/export",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/ingest",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/jobs",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/jobs/{job_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/jobs/{job_id}/cancel",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/merge/confirm",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/merge/preview",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/normalize",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/overview",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/profiles",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/dedup/reconcile",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/reconcile/preview",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/dedup/unresolved",
+        "methods": "GET"
+      }
+    ],
+    "dashboard_v2": {
+      "has_tab_dedup": true,
+      "has_view_dedup": true,
+      "has_stage43_section": true,
+      "has_catalog_entry": true,
+      "has_mandatory_locks_js": true
+    }
+  },
+  "live_copy_reconciliation_task_4815": {
+    "scanned": 665,
+    "exact_merged": 39,
+    "structured_merged": 87,
+    "candidates": 516,
+    "conflicts": 0,
+    "failed_norm": 2,
+    "errors": 0,
+    "canonical_entities_after": 537,
+    "raw_observations_preserved": 665,
+    "duplicate_observations_associated": 126
+  },
+  "measured_benchmarks_task_4796": {
+    "reconcile_250_mixed_records": {
+      "elapsed_ms": 8359.74,
+      "peak_kb": 2084.3
+    },
+    "idempotent_repeat_250_records": {
+      "elapsed_ms": 36.23,
+      "peak_kb": 473.8
+    },
+    "search_100x_multiform": {
+      "elapsed_ms": 823.58,
+      "peak_kb": 1006.3
+    },
+    "export_json_csv_200_entities": {
+      "elapsed_ms": 203.79,
+      "peak_kb": 9917.6
+    }
+  },
+  "verification_runs": {
+    "stage43_suite_task_4796": {
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 19.27
+    },
+    "cross_stage_suite_task_4801": {
+      "passed": 181,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 101.71,
+      "doctor_passed": 28,
+      "doctor_failed": 0,
+      "alembic_current": "p400_34 (head)"
+    },
+    "full_regression_suite_task_4802": {
+      "scope": "tests/unit + tests/database (--ignore=tests/unit/test_stage8_workflows.py)",
+      "total": 1103,
+      "passed": 1095,
+      "failed": 8,
+      "errors": 0,
+      "skipped": 0,
+      "duration_s": 576.38,
+      "stage43_failures": 0,
+      "failed_cases": [
+        "tests/unit/test_cli_comprehensive.py::test_cli_crawl_commands",
+        "tests/unit/test_cli_comprehensive.py::test_cli_js_commands",
+        "tests/unit/test_db_hardening.py::test_stepwise_migration_downgrade_and_reupgrade",
+        "tests/unit/test_reconx_cli_comprehensive.py::test_cli_crawl_commands",
+        "tests/unit/test_reconx_cli_comprehensive.py::test_cli_js_commands",
+        "tests/unit/test_stage23_parameters.py::TestNetworkToolInventory::test_active_tools_detected_on_host",
+        "tests/unit/test_tool_registry.py::test_tool_registry_installed_status",
+        "tests/database/test_database_hardening.py::test_stepwise_migration_downgrade_and_reupgrade"
+      ]
+    }
+  },
+  "certification_status": {
+    "overall": "PASS (Core Engine, Normalizers, Matching, Reversible Merge, Migration, Security, Registry/Param Parity, Stage 7/22 Integration, CLI/API) / PARTIAL (Interactive Browser DOM Click Session Not Executed; Validated via HTML Structure & node --check)",
+    "stage44_started": false
+  }
+}

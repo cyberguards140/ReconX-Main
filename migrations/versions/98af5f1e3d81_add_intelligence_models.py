@@ -1,8 +1,8 @@
-"""Stage 27 Historical URL Discovery, Web Archive Intelligence & Temporal Resource Reconstruction tables
+"""Add Intelligence Models
 
-Revision ID: p400_18
-Revises: p400_17
-Create Date: 2026-11-21 16:30:00.000000
+Revision ID: 98af5f1e3d81
+Revises: b0d46eca5b95
+Create Date: 2026-06-17 09:52:22.796876
 
 """
 
@@ -13,125 +13,120 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = "p400_18"
-down_revision: Union[str, Sequence[str], None] = "p400_17"
+revision: str = "98af5f1e3d81"
+down_revision: Union[str, Sequence[str], None] = "b0d46eca5b95"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    conn = op.get_bind()
-    inspector = sa.inspect(conn)
-    existing_tables = set(inspector.get_table_names())
-
-    # 1. historical_sources
-    if "historical_sources" not in existing_tables:
-        op.create_table(
-            "historical_sources",
-            sa.Column("id", sa.String(length=64), nullable=False),
-            sa.Column("name", sa.String(length=128), nullable=False),
-            sa.Column("category", sa.String(length=64), nullable=False, server_default="web_archive"),
-            sa.Column("endpoint", sa.Text(), nullable=False),
-            sa.Column("health_status", sa.String(length=32), nullable=False, server_default="operational"),
-            sa.Column("rate_limit_desc", sa.String(length=255), nullable=True),
-            sa.Column("is_enabled", sa.Boolean(), nullable=False, server_default="1"),
-            sa.Column("last_successful_query", sa.DateTime(timezone=True), nullable=True),
-            sa.Column("last_failure_reason", sa.Text(), nullable=True),
-            sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-            sa.PrimaryKeyConstraint("id"),
-        )
-
-    # 2. historical_urls
-    if "historical_urls" not in existing_tables:
-        op.create_table(
-            "historical_urls",
-            sa.Column("id", sa.String(length=64), nullable=False),
-            sa.Column("session_id", sa.String(length=64), nullable=False),
-            sa.Column("target", sa.String(length=255), nullable=False),
-            sa.Column("normalized_url", sa.Text(), nullable=False),
-            sa.Column("canonical_hash", sa.String(length=64), nullable=False),
-            sa.Column("hostname", sa.String(length=255), nullable=False),
-            sa.Column("path", sa.Text(), nullable=False),
-            sa.Column("resource_category", sa.String(length=64), nullable=False, server_default="unknown"),
-            sa.Column("first_observed", sa.DateTime(timezone=True), nullable=False),
-            sa.Column("last_observed", sa.DateTime(timezone=True), nullable=False),
-            sa.Column("total_observations", sa.Integer(), nullable=False, server_default="1"),
-            sa.Column("distinct_captures", sa.Integer(), nullable=False, server_default="1"),
-            sa.Column("is_redirect", sa.Boolean(), nullable=False, server_default="0"),
-            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-            sa.PrimaryKeyConstraint("id"),
-        )
-        op.create_index("ix_hist_urls_session", "historical_urls", ["session_id"])
-        op.create_index("ix_hist_urls_target", "historical_urls", ["target"])
-        op.create_index("ix_hist_urls_canonical", "historical_urls", ["canonical_hash"])
-        op.create_index("ix_hist_urls_category", "historical_urls", ["resource_category"])
-        op.create_index("ix_hist_urls_created_at", "historical_urls", ["created_at"])
-
-    # 3. historical_observations
-    if "historical_observations" not in existing_tables:
-        op.create_table(
-            "historical_observations",
-            sa.Column("id", sa.String(length=64), nullable=False),
-            sa.Column("session_id", sa.String(length=64), nullable=False),
-            sa.Column("url_id", sa.String(length=64), nullable=False),
-            sa.Column("canonical_hash", sa.String(length=64), nullable=False),
-            sa.Column("source_id", sa.String(length=64), nullable=False),
-            sa.Column("capture_timestamp", sa.DateTime(timezone=True), nullable=True),
-            sa.Column("raw_timestamp", sa.String(length=32), nullable=True),
-            sa.Column("http_status", sa.Integer(), nullable=True),
-            sa.Column("mime_type", sa.String(length=128), nullable=True),
-            sa.Column("content_digest", sa.String(length=128), nullable=True),
-            sa.Column("content_length", sa.Integer(), nullable=True),
-            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-            sa.PrimaryKeyConstraint("id"),
-        )
-        op.create_index("ix_hist_obs_session", "historical_observations", ["session_id"])
-        op.create_index("ix_hist_obs_canonical", "historical_observations", ["canonical_hash"])
-        op.create_index("ix_hist_obs_source", "historical_observations", ["source_id"])
-
-    # 4. historical_query_parameters
-    if "historical_query_parameters" not in existing_tables:
-        op.create_table(
-            "historical_query_parameters",
-            sa.Column("id", sa.String(length=64), nullable=False),
-            sa.Column("session_id", sa.String(length=64), nullable=False),
-            sa.Column("param_name", sa.String(length=128), nullable=False),
-            sa.Column("occurrence_count", sa.Integer(), nullable=False, server_default="1"),
-            sa.Column("example_value", sa.String(length=255), nullable=True),
-            sa.Column("is_sensitive", sa.Boolean(), nullable=False, server_default="0"),
-            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-            sa.PrimaryKeyConstraint("id"),
-        )
-        op.create_index("ix_hist_params_session", "historical_query_parameters", ["session_id"])
-        op.create_index("ix_hist_params_name", "historical_query_parameters", ["param_name"])
-
-    # 5. historical_snapshots
-    if "historical_snapshots" not in existing_tables:
-        op.create_table(
-            "historical_snapshots",
-            sa.Column("id", sa.String(length=64), nullable=False),
-            sa.Column("session_id", sa.String(length=64), nullable=False),
-            sa.Column("target", sa.String(length=255), nullable=False),
-            sa.Column("snapshot_data", sa.Text(), nullable=False),
-            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-            sa.PrimaryKeyConstraint("id"),
-        )
-        op.create_index("ix_hist_snapshots_session", "historical_snapshots", ["session_id"])
-        op.create_index("ix_hist_snapshots_target", "historical_snapshots", ["target"])
+    """Upgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.create_table(
+        "asset_history",
+        sa.Column("asset_id", sa.String(), nullable=False),
+        sa.Column("timestamp", sa.DateTime(), nullable=False),
+        sa.Column("event", sa.String(length=255), nullable=False),
+        sa.Column("id", sa.String(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["asset_id"],
+            ["assets.id"],
+        ),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index(
+        op.f("ix_asset_history_asset_id"), "asset_history", ["asset_id"], unique=False
+    )
+    op.create_table(
+        "asset_relationships",
+        sa.Column("parent_asset_id", sa.String(), nullable=False),
+        sa.Column("child_asset_id", sa.String(), nullable=False),
+        sa.Column("relationship_type", sa.String(length=50), nullable=False),
+        sa.Column("id", sa.String(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["child_asset_id"],
+            ["assets.id"],
+        ),
+        sa.ForeignKeyConstraint(
+            ["parent_asset_id"],
+            ["assets.id"],
+        ),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index(
+        op.f("ix_asset_relationships_child_asset_id"),
+        "asset_relationships",
+        ["child_asset_id"],
+        unique=False,
+    )
+    op.create_index(
+        op.f("ix_asset_relationships_parent_asset_id"),
+        "asset_relationships",
+        ["parent_asset_id"],
+        unique=False,
+    )
+    op.create_table(
+        "asset_tags",
+        sa.Column("asset_id", sa.String(), nullable=False),
+        sa.Column("tag", sa.String(length=50), nullable=False),
+        sa.Column("id", sa.String(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["asset_id"],
+            ["assets.id"],
+        ),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index(
+        op.f("ix_asset_tags_asset_id"), "asset_tags", ["asset_id"], unique=False
+    )
+    op.create_index(op.f("ix_asset_tags_tag"), "asset_tags", ["tag"], unique=False)
+    op.create_table(
+        "intelligence_records",
+        sa.Column("asset_id", sa.String(), nullable=False),
+        sa.Column("source", sa.String(length=100), nullable=False),
+        sa.Column("data", sa.Text(), nullable=False),
+        sa.Column("confidence", sa.Integer(), nullable=False),
+        sa.Column("id", sa.String(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["asset_id"],
+            ["assets.id"],
+        ),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index(
+        op.f("ix_intelligence_records_asset_id"),
+        "intelligence_records",
+        ["asset_id"],
+        unique=False,
+    )
+    # ### end Alembic commands ###
 
 
 def downgrade() -> None:
-    conn = op.get_bind()
-    inspector = sa.inspect(conn)
-    existing_tables = set(inspector.get_table_names())
-
-    if "historical_snapshots" in existing_tables:
-        op.drop_table("historical_snapshots")
-    if "historical_query_parameters" in existing_tables:
-        op.drop_table("historical_query_parameters")
-    if "historical_observations" in existing_tables:
-        op.drop_table("historical_observations")
-    if "historical_urls" in existing_tables:
-        op.drop_table("historical_urls")
-    if "historical_sources" in existing_tables:
-        op.drop_table("historical_sources")
+    """Downgrade schema."""
+    # ### commands auto generated by Alembic - please adjust! ###
+    op.drop_index(
+        op.f("ix_intelligence_records_asset_id"), table_name="intelligence_records"
+    )
+    op.drop_table("intelligence_records")
+    op.drop_index(op.f("ix_asset_tags_tag"), table_name="asset_tags")
+    op.drop_index(op.f("ix_asset_tags_asset_id"), table_name="asset_tags")
+    op.drop_table("asset_tags")
+    op.drop_index(
+        op.f("ix_asset_relationships_parent_asset_id"), table_name="asset_relationships"
+    )
+    op.drop_index(
+        op.f("ix_asset_relationships_child_asset_id"), table_name="asset_relationships"
+    )
+    op.drop_table("asset_relationships")
+    op.drop_index(op.f("ix_asset_history_asset_id"), table_name="asset_history")
+    op.drop_table("asset_history")
+    # ### end Alembic commands ###

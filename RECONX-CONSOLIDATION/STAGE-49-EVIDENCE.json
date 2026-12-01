@@ -1,0 +1,163 @@
+{
+  "stage": 49,
+  "name": "Workflow Automation, Local AI Assistance, Evidence Management & Unified Reporting Integration",
+  "version": "49.1.0",
+  "date": "2026-12-01",
+  "alembic_head": "p400_40",
+  "wf49_tables": [
+    "wf49_templates",
+    "wf49_workflows",
+    "wf49_executions",
+    "wf49_steps",
+    "wf49_checkpoints",
+    "wf49_evidence_index",
+    "wf49_evidence_transformations",
+    "wf49_ai_assessments",
+    "wf49_reports",
+    "wf49_audit_events"
+  ],
+  "certification": {
+    "overall_core": "PASS",
+    "host_local_ai_daemon": "PARTIAL",
+    "dashboard_v2_live_browser_clicks": "PARTIAL"
+  },
+  "substages": {
+    "49.A": "PASS",
+    "49.B": "PASS",
+    "49.C": "PASS",
+    "49.D": "PASS (host ollama daemon absent PARTIAL)",
+    "49.E": "PASS",
+    "49.F": "PASS (Dashboard V2 live click replay PARTIAL)"
+  },
+  "files": {
+    "src/reconx/core/unified_workflow/__init__.py": 112,
+    "src/reconx/core/unified_workflow/models.py": 531,
+    "src/reconx/core/unified_workflow/security.py": 153,
+    "src/reconx/core/unified_workflow/catalogue.py": 337,
+    "src/reconx/core/unified_workflow/templates.py": 279,
+    "src/reconx/core/unified_workflow/planner.py": 212,
+    "src/reconx/core/unified_workflow/persistence.py": 293,
+    "src/reconx/core/unified_workflow/evidence_manager.py": 277,
+    "src/reconx/core/unified_workflow/synthesis.py": 102,
+    "src/reconx/core/unified_workflow/local_ai.py": 346,
+    "src/reconx/core/unified_workflow/reporting.py": 310,
+    "src/reconx/core/unified_workflow/engine.py": 548,
+    "src/reconx/cli/ai.py": 121,
+    "src/reconx/api/routes/unified_workflow.py": 337,
+    "migrations/versions/p400_40_stage49_unified_workflow_ai_evidence_reporting.py": 254,
+    "tests/unit/test_stage49_workflows_e2e.py": 246,
+    "tests/unit/test_stage49_ai_evidence_reporting_security.py": 259
+  },
+  "total_dedicated_lines": 4717,
+  "parameter_audit": {
+    "total_registered_tools": 23,
+    "total_subsystem_engines": 15,
+    "total_all_registered_schemas": 38,
+    "total_all_parameters": 1144,
+    "total_all_boolean_switches": 734,
+    "unified_workflow_total": 76,
+    "unified_workflow_booleans": 52,
+    "unified_workflow_non_booleans": 24,
+    "mandatory_guards": [
+      "enforce_authorized_scope_guard",
+      "forbid_arbitrary_command_exec",
+      "forbid_cloud_ai_upload_by_default",
+      "forbid_unconfirmed_ai_execution",
+      "forbid_unverified_vuln_claims"
+    ],
+    "profiles": [
+      "balanced_passive_orchestration",
+      "domain_and_infra_deep_dive",
+      "offline_synthesis_and_reporting",
+      "strict_airgapped_audit",
+      "web_api_visual_synthesis"
+    ]
+  },
+  "verification": {
+    "stage49_suite": {
+      "passed": 6,
+      "failed": 0,
+      "duration_s": 15.35
+    },
+    "cross_stage_uncontended": {
+      "passed": 133,
+      "failed": 0,
+      "duration_s": 155.36
+    },
+    "full_regression": {
+      "passed": 1139,
+      "failed": 8,
+      "pre_existing_failures": 8,
+      "stage49_failures": 0,
+      "ignored_broken_legacy": [
+        "tests/unit/test_stage8_workflows.py"
+      ],
+      "duration_s": 562.05
+    },
+    "benchmark_40_evidence_and_report": {
+      "elapsed_ms": 258.62,
+      "peak_kb": 432.0,
+      "evidence_count": 40
+    },
+    "live_db_copy": {
+      "synced_evidence": 100,
+      "run_status": "completed",
+      "steps": 14,
+      "evidence_indexed": 16,
+      "report_id": "rep49_96417b894329",
+      "report_bytes": 1952
+    },
+    "doctor": {
+      "passed": 28,
+      "failed": 0,
+      "warnings": 18,
+      "total": 46
+    },
+    "dashboard_js_node_check_exit": 0
+  },
+  "reports_generated": [
+    "STAGE-49-API-INTEGRATION.md",
+    "STAGE-49-CLI-API-DASHBOARD-PARITY.md",
+    "STAGE-49-CLI-INTEGRATION.md",
+    "STAGE-49-CONFIGURATION-RESOLUTION.md",
+    "STAGE-49-DASHBOARD-V2-INTEGRATION.md",
+    "STAGE-49-DATABASE-AND-MIGRATION.md",
+    "STAGE-49-DEPENDENCY-PLANNER.md",
+    "STAGE-49-END-TO-END-TEST-REPORT.md",
+    "STAGE-49-EVIDENCE-AWARE-AI-PROCESSING.md",
+    "STAGE-49-EVIDENCE-INTEGRITY-AND-PROVENANCE.md",
+    "STAGE-49-EVIDENCE-INTEGRITY-TEST-REPORT.md",
+    "STAGE-49-EXECUTIVE-SUMMARY.md",
+    "STAGE-49-FEATURE-COVERAGE-MATRIX.md",
+    "STAGE-49-FINAL-CERTIFICATION.md",
+    "STAGE-49-GUI-BOOLEAN-TOGGLE-AUDIT.md",
+    "STAGE-49-IMPLEMENTATION-PLAN.md",
+    "STAGE-49-INTELLIGENCE-SYNTHESIS.md",
+    "STAGE-49-KNOWN-LIMITATIONS.md",
+    "STAGE-49-LOCAL-AI-ARCHITECTURE.md",
+    "STAGE-49-LOCAL-AI-PROVIDER-INTEGRATION.md",
+    "STAGE-49-LOCAL-AI-TEST-REPORT.md",
+    "STAGE-49-NATURAL-LANGUAGE-INTELLIGENCE.md",
+    "STAGE-49-PERFORMANCE-TEST-REPORT.md",
+    "STAGE-49-PROMPT-INJECTION-AND-AI-SAFETY-TESTS.md",
+    "STAGE-49-RECOVERY-AND-CANCELLATION-TEST-REPORT.md",
+    "STAGE-49-REGRESSION-TEST-REPORT.md",
+    "STAGE-49-REMEDIATION-BACKLOG.md",
+    "STAGE-49-REPORT-REDACTION-AND-EXPORT.md",
+    "STAGE-49-REPORT-TEMPLATE-INVENTORY.md",
+    "STAGE-49-REPORTING-ENGINE.md",
+    "STAGE-49-REPORTING-TEST-REPORT.md",
+    "STAGE-49-RETRY-CHECKPOINT-AND-RECOVERY.md",
+    "STAGE-49-SCHEDULING-AND-RESOURCE-MANAGEMENT.md",
+    "STAGE-49-SECURITY-AND-PRIVACY-REVIEW.md",
+    "STAGE-49-TAKEOVER-AND-DEPENDENCY-AUDIT.md",
+    "STAGE-49-TOOL-ARGUMENT-INVENTORY.md",
+    "STAGE-49-UNIFIED-ARCHITECTURE.md",
+    "STAGE-49-UNIFIED-EVIDENCE-MANAGEMENT.md",
+    "STAGE-49-UNIVERSAL-PARAMETER-REGISTRY-AUDIT.md",
+    "STAGE-49-WORKFLOW-ENGINE.md",
+    "STAGE-49-WORKFLOW-INTEGRATION-TEST-REPORT.md",
+    "STAGE-49-WORKFLOW-TEMPLATE-INVENTORY.md",
+    "STAGE-49-WORKFLOW-UNIT-TEST-REPORT.md"
+  ]
+}

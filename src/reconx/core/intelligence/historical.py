@@ -214,3 +214,104 @@ class HistoricalIntelligenceEngine:
         # Sort chronological descending
         timeline.sort(key=lambda x: x["timestamp"] or "", reverse=True)
         return timeline[:limit]
+
+    async def bridge_to_stage45_comparison(
+        self,
+        project_id: str,
+        base_snapshot_id: str,
+        compare_snapshot_id: str,
+        *,
+        workspace_id: Optional[str] = None,
+        dry_run: bool = True,
+    ) -> dict[str, Any]:
+        """Bridge Stage 7 AttackSurfaceSnapshot records into Stage 45's full comparison engine."""
+        from reconx.core.evolution.models import SnapshotCompleteness
+        from reconx.core.evolution.service import evolution_service
+
+        base_snap = await self.session.scalar(
+            select(AttackSurfaceSnapshot).where(
+                AttackSurfaceSnapshot.project_id == project_id,
+                AttackSurfaceSnapshot.id == base_snapshot_id,
+            )
+        )
+        comp_snap = await self.session.scalar(
+            select(AttackSurfaceSnapshot).where(
+                AttackSurfaceSnapshot.project_id == project_id,
+                AttackSurfaceSnapshot.id == compare_snapshot_id,
+            )
+        )
+        if not base_snap or not comp_snap:
+            raise ValueError("One or both snapshot IDs not found for this project")
+
+        ws = workspace_id or str(project_id)
+        scope = f"stage7:{project_id}"
+
+        def _convert_entities(raw_snap: AttackSurfaceSnapshot) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+            payload = json.loads(raw_snap.snapshot_json) if raw_snap.snapshot_json else {}
+            entities: list[dict[str, Any]] = []
+            for node in payload.get("nodes", []):
+                meta = node.get("metadata") or {}
+                if isinstance(meta, str):
+                    try:
+                        meta = json.loads(meta)
+                    except Exception:
+                        meta = {}
+                cid = str(node.get("canonical_id") or "")
+                etype = str(node.get("entity_type") or "asset").lower()
+                val = str(node.get("canonical_value") or cid)
+                entities.append(
+                    {
+                        "canonical_id": cid,
+                        "entity_type": etype,
+                        "canonical_value": val,
+                        "attributes": meta if isinstance(meta, dict) else {},
+                        "confidence": 0.7,
+                        "source_tools": [str(meta.get("source_tool") or "stage7_graph")] if isinstance(meta, dict) else ["stage7_graph"],
+                        "observed_at": raw_snap.created_at,
+                    }
+                )
+            rels: list[dict[str, Any]] = []
+            for edge in payload.get("edges", []):
+                rels.append(
+                    {
+                        "source_canonical_id": str(edge.get("source_id") or edge.get("source_canonical_id") or ""),
+                        "target_canonical_id": str(edge.get("target_id") or edge.get("target_canonical_id") or ""),
+                        "relationship_type": str(edge.get("relationship_type") or "related_to").lower(),
+                        "confidence_score": 0.7,
+                    }
+                )
+            return entities, rels
+
+        b_ents, b_rels = _convert_entities(base_snap)
+        c_ents, c_rels = _convert_entities(comp_snap)
+
+        s45_base = evolution_service.create_snapshot(
+            workspace_id=ws,
+            target_scope=scope,
+            entities=b_ents,
+            relationships=b_rels,
+            execution_id=f"stage7:{base_snap.id}",
+            collection_status="partial",
+            completeness_override=SnapshotCompleteness.PARTIAL,
+            source_tools=["stage7_graph"],
+            collection_started_at=base_snap.created_at,
+            collection_ended_at=base_snap.created_at,
+        )
+        s45_curr = evolution_service.create_snapshot(
+            workspace_id=ws,
+            target_scope=scope,
+            entities=c_ents,
+            relationships=c_rels,
+            execution_id=f"stage7:{comp_snap.id}",
+            collection_status="partial",
+            completeness_override=SnapshotCompleteness.PARTIAL,
+            source_tools=["stage7_graph"],
+            collection_started_at=comp_snap.created_at,
+            collection_ended_at=comp_snap.created_at,
+        )
+        return evolution_service.compare_snapshots(
+            workspace_id=ws,
+            baseline_snapshot_id=s45_base.snapshot_id,
+            current_snapshot_id=s45_curr.snapshot_id,
+            dry_run=dry_run,
+        )

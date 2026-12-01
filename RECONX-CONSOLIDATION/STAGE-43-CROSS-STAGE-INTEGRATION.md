@@ -1,0 +1,8 @@
+# STAGE 43 — Cross-Stage Integration Report (`Stages 7, 9-42`)
+
+| Stage / Module | Integration Point Implemented | Verified Proof |
+|---|---|---|
+| **Stage 7 (`core/intelligence/`)** | [pipeline.py](file:///data/home/Downloads/ReconX/src/reconx/core/intelligence/pipeline.py) (`UnifiedIngestionPipeline(..., dedup_service_override=...)` Step 12 hook -> `dedup_canonical_id`), [deduplicator.py](file:///data/home/Downloads/ReconX/src/reconx/core/intelligence/deduplicator.py), [query.py](file:///data/home/Downloads/ReconX/src/reconx/core/intelligence/query.py) | Tested end-to-end with in-memory async Stage 7 pipeline + search (`test_stage43_stage7_pipeline_stage22_graph_and_unified_search_integration`) |
+| **Stage 22 (`core/topology/`)** | [service.py](file:///data/home/Downloads/ReconX/src/reconx/core/topology/service.py) (`reconcile_canonical_topology`) + [graph_bridge.py](file:///data/home/Downloads/ReconX/src/reconx/core/deduplication/graph_bridge.py) | Verified preserving `HOSTNAME_RESOLVES_TO_IPV4` vs `IP_HOSTED_BY` cleanly |
+| **Stages 9–42 Cross-Stage Scanner** | `_collect_cross_stage_records()` across `assets`, `api_endpoints`, `js_inventory_assets`, `tech_intel_detections`, `ext_intel_records`, `th_tool_records` | Verified live on copy of `reconx.db`: **`665`** real records scanned, `39` exact merged, `87` structured merged, `516` candidates surfaced, `0` errors! |
+| **Stage 5 Parameter Registry** | [parameters/registry.py](file:///data/home/Downloads/ReconX/src/reconx/core/parameters/registry.py) `_ensure_subsystem_schemas()` (`"deduplication"`, `52` params) | `len(list_schemas()) == 23` preserved; schema validated cleanly |

@@ -1,0 +1,203 @@
+{
+  "stage": 50,
+  "name": "Complete ReconX Integration, CLI/API/Dashboard V2 Parity, End-to-End Regression & Final Platform Certification",
+  "final_stage": true,
+  "version": "50.0.0",
+  "date": "2026-12-01",
+  "git_head": "f16880d",
+  "alembic_head": "p400_40",
+  "codebase": {
+    "core_subpackages": 74,
+    "migration_files": 129,
+    "test_files": 109,
+    "non_plugin_imports_ok": 855,
+    "non_plugin_imports_broken_legacy_v1": 7,
+    "cli_groups": 117,
+    "fastapi_top_routes": 124,
+    "openapi_unique_paths": 1341,
+    "openapi_http_operations": 1374,
+    "dashboard_v2_lines": 9324
+  },
+  "parameter_registry": {
+    "schema_version": "3.0.0",
+    "total_registered_tools": 23,
+    "total_subsystem_engines": 15,
+    "total_all_registered_schemas": 38,
+    "total_catalogued_parameters": 272,
+    "total_boolean_switches": 144,
+    "total_supported_parameters": 263,
+    "total_unsupported_parameters": 14,
+    "total_all_parameters": 1144,
+    "total_all_boolean_switches": 734,
+    "overall_supported_percentage": 96.7
+  },
+  "database_audit": {
+    "source_db_size_bytes": 61415424,
+    "integrity_check": "ok",
+    "foreign_key_violations_count": 0,
+    "alembic_revision": "p400_40",
+    "total_tables": 1055,
+    "total_indexes": 5039
+  },
+  "non_empty_tables_count": 251,
+  "live_http_api_checks": {
+    "tools": {
+      "status": 200,
+      "latency_ms": 5.34,
+      "tool_count": 23,
+      "installed_count": 0
+    },
+    "parameters_coverage": {
+      "status": 200,
+      "latency_ms": 17.91,
+      "total_all_registered_schemas": 38,
+      "total_all_parameters": 1144,
+      "total_all_boolean_switches": 734
+    },
+    "tool_health_overview": {
+      "status": 200,
+      "latency_ms": 1058.6
+    },
+    "dedup_overview": {
+      "status": 200,
+      "latency_ms": 38.84
+    },
+    "correlation_overview": {
+      "status": 200,
+      "latency_ms": 36.15
+    },
+    "evolution_overview": {
+      "status": 200,
+      "latency_ms": 33.66
+    },
+    "graph_overview": {
+      "status": 200,
+      "latency_ms": 101.98
+    },
+    "repo_overview": {
+      "status": 200,
+      "latency_ms": 39.46
+    },
+    "visual_overview": {
+      "status": 200,
+      "latency_ms": 77.3
+    },
+    "stage49_overview": {
+      "status": 200,
+      "latency_ms": 31.97
+    },
+    "stage49_plan": {
+      "status": 200,
+      "latency_ms": 17.99
+    },
+    "stage49_run": {
+      "status": 200,
+      "latency_ms": 148.31,
+      "execution_status": "completed"
+    },
+    "param_put_on": {
+      "status": 200,
+      "latency_ms": 5.64
+    },
+    "param_build_on": {
+      "status": 200,
+      "latency_ms": 4.98,
+      "command_args": [
+        "subfinder",
+        "-recursive",
+        "-mr",
+        "0",
+        "-rl",
+        "0",
+        "-timeout",
+        "30",
+        "-max-time",
+        "10",
+        "-silent",
+        "-oJ",
+        "-cs",
+        "-nc",
+        "-duc",
+        "-d",
+        "example.com"
+      ]
+    },
+    "param_put_off": {
+      "status": 200,
+      "latency_ms": 3.67
+    },
+    "param_build_off": {
+      "status": 200,
+      "latency_ms": 5.69,
+      "command_args": [
+        "subfinder",
+        "-all",
+        "-mr",
+        "0",
+        "-rl",
+        "0",
+        "-timeout",
+        "30",
+        "-max-time",
+        "10",
+        "-silent",
+        "-oJ",
+        "-cs",
+        "-nc",
+        "-duc",
+        "-d",
+        "example.com"
+      ]
+    },
+    "param_reset": {
+      "status": 200,
+      "latency_ms": 4.76
+    }
+  },
+  "chromium_dom_audit": {
+    "exit_code": 0,
+    "dom_bytes": 1459134,
+    "screenshot_saved": true,
+    "screenshot_bytes": 150389,
+    "badge_nmap_live": "missing",
+    "badge_subfinder_live": "missing",
+    "wf49_count_live": "0",
+    "subdomains_count_live": "0",
+    "findings_count_live": "8",
+    "stat_target_live": "example.com",
+    "stage49_kpi_rendered": true,
+    "stale_artifacts_in_live_dom": []
+  },
+  "regression_suite": {
+    "collected": 1196,
+    "passed": 1188,
+    "failed_pre_existing": 8,
+    "duration_seconds": 1027.43,
+    "stage50_certification_suite": {
+      "collected": 5,
+      "passed": 5,
+      "failed": 0,
+      "duration_seconds": 109.7
+    }
+  },
+  "defects_remediated": [
+    "D1",
+    "D2",
+    "U1",
+    "U2",
+    "U3",
+    "S1"
+  ],
+  "reports_generated": 37,
+  "certification_status": {
+    "platform_integration": "PASS",
+    "security_and_evidence": "PASS",
+    "cli_api_dashboard_parity": "PASS",
+    "database_and_migrations": "PASS",
+    "external_tool_binaries_on_host": "PARTIAL",
+    "external_provider_live_keys": "PARTIAL",
+    "local_ai_daemon_on_host": "PARTIAL",
+    "regression_suite": "PARTIAL",
+    "git_release_state": "PARTIAL"
+  }
+}

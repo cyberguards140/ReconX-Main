@@ -1,0 +1,91 @@
+"""
+ReconX Stage 36 — API Parameter & Query-String Intelligence.
+
+Discovers, normalizes, classifies, correlates, snapshots, and reports API parameters
+across Stage 34 endpoints, Stage 35 OpenAPI/Swagger specs, Stage 33 JS AST/references,
+Stage 25–31 crawl/form/archive data, and Stage 24 HTTP observations — strictly passive
+and privacy-preserving (no fuzzing, no request replay, mandatory secret redaction).
+"""
+
+from reconx.core.api_parameters.models import (
+    BodyPropertyRecord,
+    CaseComparisonPolicy,
+    ConfigValueSource,
+    DuplicateHandlingPolicy,
+    GraphQLParamRecord,
+    HeaderCookieCategory,
+    HeaderCookieRecord,
+    ParameterChangeRecord,
+    ParameterChangeType,
+    ParameterConfig,
+    ParameterConflictKind,
+    ParameterConflictRecord,
+    ParameterCorrelationClass,
+    ParameterCorrelationRecord,
+    ParameterDiffReport,
+    ParameterEvidenceType,
+    ParameterLocation,
+    ParameterOccurrence,
+    ParameterRecord,
+    ParameterRequiredness,
+    ParameterSession,
+    ParameterSnapshot,
+    ParameterSourceRecord,
+    ParameterStructuralType,
+    QueryDecodingPolicy,
+    QueryStringStructure,
+    ResolvedFlag,
+    SemanticCategory,
+    SensitivityLabel,
+    SharedParameterGroup,
+    UnicodeNormalizationPolicy,
+)
+from reconx.core.api_parameters.catalogue import (
+    MANDATORY_REDACTION_FLAGS,
+    STAGE36_PROFILES,
+    get_stage36_parameter_schema,
+    resolve_stage36_config,
+)
+from reconx.core.api_parameters.persistence import ApiParameterRepository
+from reconx.core.api_parameters.service import ApiParameterService, api_param_service
+
+__all__ = [
+    "ApiParameterRepository",
+    "ApiParameterService",
+    "BodyPropertyRecord",
+    "CaseComparisonPolicy",
+    "ConfigValueSource",
+    "DuplicateHandlingPolicy",
+    "GraphQLParamRecord",
+    "HeaderCookieCategory",
+    "HeaderCookieRecord",
+    "MANDATORY_REDACTION_FLAGS",
+    "ParameterChangeRecord",
+    "ParameterChangeType",
+    "ParameterConfig",
+    "ParameterConflictKind",
+    "ParameterConflictRecord",
+    "ParameterCorrelationClass",
+    "ParameterCorrelationRecord",
+    "ParameterDiffReport",
+    "ParameterEvidenceType",
+    "ParameterLocation",
+    "ParameterOccurrence",
+    "ParameterRecord",
+    "ParameterRequiredness",
+    "ParameterSession",
+    "ParameterSnapshot",
+    "ParameterSourceRecord",
+    "ParameterStructuralType",
+    "QueryDecodingPolicy",
+    "QueryStringStructure",
+    "ResolvedFlag",
+    "STAGE36_PROFILES",
+    "SemanticCategory",
+    "SensitivityLabel",
+    "SharedParameterGroup",
+    "UnicodeNormalizationPolicy",
+    "api_param_service",
+    "get_stage36_parameter_schema",
+    "resolve_stage36_config",
+]

@@ -215,6 +215,29 @@ async def run_tool_manually(
             detail=f"Tool '{tool_id}' has been retired from active execution: vulnerability scanning is excluded from the pure reconnaissance platform.",
         )
 
+    # Immediate pre-flight loopback/metadata SSRF check before any DB project creation
+    from urllib.parse import urlsplit
+
+    raw_host = payload.target.strip()
+    if "://" in raw_host:
+        raw_host = urlsplit(raw_host).hostname or raw_host
+    elif "/" in raw_host:
+        raw_host = raw_host.split("/")[0]
+    if raw_host.startswith("[") and "]" in raw_host:
+        raw_host = raw_host[1:raw_host.index("]")]
+    elif raw_host.count(":") == 1:
+        raw_host = raw_host.split(":")[0]
+    raw_host = raw_host.strip().lower()
+    if (
+        raw_host in ("localhost", "0.0.0.0", "127.0.0.1", "169.254.169.254", "::1", "::")
+        or raw_host.startswith("127.")
+        or raw_host.endswith(".localhost")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Target address '{payload.target}' is restricted (loopback/internal/metadata)",
+        )
+
     # 1. Project boundary resolution and authorization
     project_id = payload.project_id
     if not project_id:

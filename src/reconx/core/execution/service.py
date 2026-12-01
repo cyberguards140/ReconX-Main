@@ -92,6 +92,42 @@ class UniversalExecutionService:
             self._completed_results[exec_id] = res
             return res
 
+        # Stage 42 User Enablement & Version-Specific Parameter Gate
+        try:
+            from reconx.core.tool_health.service import tool_health_service
+
+            t_cfg = tool_health_service.get_tool_setting(tool_id)
+            if t_cfg.get("user_enabled") is False:
+                res = ExecutionResult(
+                    execution_id=exec_id,
+                    tool_id=tool_id,
+                    target=target,
+                    state=ExecutionState.FAILED,
+                    exit_code=1,
+                    error_message=f"Tool '{tool_id}' is explicitly disabled by user configuration (Stage 42)",
+                )
+                self._completed_results[exec_id] = res
+                return res
+
+            inst_ver = getattr(getattr(adapter, "metadata", None), "version", None)
+            if inst_ver and inst_ver != "detected" and options:
+                p_chk = tool_health_service.check_parameter_compatibility(
+                    tool_id, options=options, installed_version=inst_ver
+                )
+                if not p_chk.get("compatible", True):
+                    res = ExecutionResult(
+                        execution_id=exec_id,
+                        tool_id=tool_id,
+                        target=target,
+                        state=ExecutionState.FAILED,
+                        exit_code=1,
+                        error_message="; ".join(i["message"] for i in p_chk.get("issues", [])),
+                    )
+                    self._completed_results[exec_id] = res
+                    return res
+        except Exception:
+            pass
+
         # Step 3 & 4: Target & Parameter Validation
         if hasattr(adapter, "validate"):
             is_valid, val_err = adapter.validate(target, options)

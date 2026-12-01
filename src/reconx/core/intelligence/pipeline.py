@@ -76,6 +76,7 @@ class IngestionResult:
     relationships_created: int = 0
     status_transition: str | None = None
     error: str | None = None
+    dedup_canonical_id: str | None = None
 
 
 @dataclass
@@ -95,9 +96,10 @@ class UnifiedIngestionPipeline:
     provenance recording, and temporal state tracking.
     """
 
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession, dedup_service_override: Any = None):
         self.session = session
         self.temporal_engine = TemporalIntelligenceEngine(session)
+        self.dedup_service = dedup_service_override
 
     async def ingest_single(self, req: IngestionRequest) -> IngestionResult:
         """Execute complete 12-step transactional ingestion sequence for a single observation."""
@@ -413,9 +415,31 @@ class UnifiedIngestionPipeline:
             # -----------------------------------------------------------------
 
             # -----------------------------------------------------------------
-            # Step 12: Transaction Flush / Return Unified Result
+            # Step 12: Transaction Flush, Stage 43 Bridge & Return Unified Result
             # -----------------------------------------------------------------
             await self.session.flush()
+
+            dedup_cid: str | None = None
+            if self.dedup_service is not None:
+                try:
+                    d_res = self.dedup_service.ingest_observation(
+                        {
+                            "workspace_id": req.project_id,
+                            "target_scope": req.target_scope,
+                            "source_stage": "stage7",
+                            "source_tool": req.source_tool_id,
+                            "source_record_id": observation.id,
+                            "entity_type": identity.asset_type.value.lower(),
+                            "raw_value": req.raw_value,
+                            "attributes": clean_attributes,
+                            "evidence_ref": req.evidence_ref,
+                            "evidence_sha256": req.raw_evidence_sha256,
+                            "confidence": req.confidence_score,
+                        }
+                    )
+                    dedup_cid = d_res.get("canonical_id")
+                except Exception as dedup_exc:
+                    logger.warning(f"Stage 43 dedup bridge warning for {req.raw_value}: {dedup_exc}")
 
             return IngestionResult(
                 success=True,
@@ -426,6 +450,7 @@ class UnifiedIngestionPipeline:
                 provenance=provenance,
                 relationships_created=relationships_created,
                 status_transition=status_transition,
+                dedup_canonical_id=dedup_cid,
             )
 
         except Exception as e:

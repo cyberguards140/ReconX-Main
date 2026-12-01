@@ -1,0 +1,417 @@
+{
+  "stage": "Stage 44 \u2014 Cross-Source Intelligence Correlation & Unified Relationship Analysis",
+  "repository": "/data/home/Downloads/ReconX",
+  "python_executable": "/data/home/.venv/bin/python",
+  "alembic_revision": "p400_35",
+  "down_revision": "p400_34",
+  "alembic_tables_count": 14,
+  "alembic_tables": [
+    "corr_rules",
+    "corr_rule_versions",
+    "corr_source_independence",
+    "corr_relationships",
+    "corr_relationship_evidence",
+    "corr_relationship_assessments",
+    "corr_conflicts",
+    "corr_conflict_evidence",
+    "corr_conflict_resolutions",
+    "corr_historical_states",
+    "corr_graph_snapshots",
+    "corr_jobs",
+    "corr_checkpoints",
+    "corr_errors"
+  ],
+  "taxonomy": {
+    "relationship_types_count": 67,
+    "relationship_types": [
+      "api_group_associated_with_application",
+      "application_contains_page",
+      "application_deployed_on_platform",
+      "application_uses_framework",
+      "application_uses_frontend_asset",
+      "application_uses_technology",
+      "asset_contains_api_client",
+      "asset_references_api_endpoint",
+      "domain_associated_with_certificate",
+      "domain_has_subdomain",
+      "domain_publishes_dns_record",
+      "domain_references_external_hostname",
+      "domain_uses_cdn",
+      "domain_uses_mail_exchanger",
+      "domain_uses_nameserver",
+      "domain_uses_reverse_proxy",
+      "endpoint_belongs_to_api_group",
+      "endpoint_communicates_through_protocol",
+      "endpoint_documented_by_schema",
+      "endpoint_exposes_parameter",
+      "entity_associated_with_external_record",
+      "entity_referenced_by_external_source",
+      "entity_reported_by_provider",
+      "evidence_supports_relationship",
+      "frontend_app_communicates_with_backend",
+      "frontend_call_site_references_endpoint",
+      "hostname_aliases_cname",
+      "hostname_resolves_to_ip",
+      "hostname_serves_web_origin",
+      "hostname_shares_infrastructure",
+      "hostname_shares_ip",
+      "hostname_shares_nameserver",
+      "ip_associated_with_asn",
+      "ip_associated_with_hosting_provider",
+      "ip_associated_with_infra_observation",
+      "ip_belongs_to_asn",
+      "ip_belongs_to_cidr",
+      "ip_exposes_observed_service",
+      "obs_produced_by_tool",
+      "obs_returned_by_provider",
+      "obs_supported_by_evidence_artifact",
+      "origin_observation_associated_with_edge",
+      "page_loads_js_asset",
+      "page_references_api_endpoint",
+      "page_references_resource",
+      "port_runs_service",
+      "product_belongs_to_vendor",
+      "product_has_detected_version",
+      "provider_obs_conflicts_with_obs",
+      "provider_obs_corroborates_obs",
+      "service_associated_with_certificate",
+      "service_associated_with_infrastructure",
+      "service_identified_as_product",
+      "service_uses_protocol",
+      "technology_associated_with_hosting_infra",
+      "technology_has_product_identity",
+      "tool_has_health_observation",
+      "tool_implements_capability",
+      "tool_uses_adapter",
+      "url_redirects_to_url",
+      "version_has_lifecycle_status",
+      "web_origin_associated_with_hosting_provider",
+      "web_origin_exposes_technology_evidence",
+      "web_origin_hosted_by_provider",
+      "web_origin_hosts_application",
+      "web_origin_protected_by_waf",
+      "web_origin_uses_cdn"
+    ],
+    "default_rules_count": 13,
+    "engine_version": "44.1.0"
+  },
+  "invariants": {
+    "stage5_parameter_registry_binary_schemas": 23,
+    "stage44_correlation_schema": {
+      "tool_id": "correlation",
+      "version": "44.1.0",
+      "total_parameters": 67,
+      "boolean_count": 46,
+      "non_boolean_count": 21,
+      "supported_count": 67,
+      "groups": [
+        "advanced",
+        "discovery",
+        "filter",
+        "general",
+        "output",
+        "probe",
+        "timing"
+      ]
+    },
+    "mandatory_locked_guards": [
+      "enforce_workspace_and_scope_limits",
+      "forbid_auto_ownership_inference",
+      "forbid_destructive_obs_modification",
+      "redact_secrets_in_explanations",
+      "require_evidence_for_relationship"
+    ],
+    "profiles": [
+      "incremental_strict",
+      "full_ecosystem_correlate",
+      "dry_run_preview",
+      "application_deep_analysis",
+      "infrastructure_audit"
+    ],
+    "ownership_implied_from_shared_infra": false,
+    "allow_hypothetical_default": false
+  },
+  "interfaces": {
+    "cli_group": "correlation",
+    "cli_aliases": [
+      "correlate",
+      "relationships"
+    ],
+    "cli_subcommands_count": 13,
+    "cli_subcommands": [
+      "cancel",
+      "conflicts",
+      "export",
+      "graph",
+      "history",
+      "inspect",
+      "jobs",
+      "list",
+      "overview",
+      "profiles",
+      "resolve-conflict",
+      "rules",
+      "run"
+    ],
+    "api_prefix_mounts": [
+      "/api/v1/correlation",
+      "/api/correlation"
+    ],
+    "api_routes_count": 44,
+    "api_routes": [
+      {
+        "path": "/api/correlation/conflicts",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/conflicts/{conflict_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/conflicts/{conflict_id}/resolve",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/correlation/export",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/graph",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/graph/expand",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/correlation/history",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/history/compare",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/jobs",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/jobs/{job_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/jobs/{job_id}/cancel",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/correlation/overview",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/profiles",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/relationships",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/relationships/{relationship_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/relationships/{relationship_id}/evidence",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/rules",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/rules/{rule_id}/configure",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/correlation/run",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/correlation/views/application",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/views/cross-application",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/correlation/views/infrastructure",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/conflicts",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/conflicts/{conflict_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/conflicts/{conflict_id}/resolve",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/correlation/export",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/graph",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/graph/expand",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/correlation/history",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/history/compare",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/jobs",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/jobs/{job_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/jobs/{job_id}/cancel",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/correlation/overview",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/profiles",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/relationships",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/relationships/{relationship_id}",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/relationships/{relationship_id}/evidence",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/rules",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/rules/{rule_id}/configure",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/correlation/run",
+        "methods": "POST"
+      },
+      {
+        "path": "/api/v1/correlation/views/application",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/views/cross-application",
+        "methods": "GET"
+      },
+      {
+        "path": "/api/v1/correlation/views/infrastructure",
+        "methods": "GET"
+      }
+    ],
+    "dashboard_v2": {
+      "has_tab_correlation": true,
+      "has_view_correlation": true,
+      "has_stage44_section": true,
+      "has_catalog_entry": true,
+      "has_mandatory_locks_js": true
+    }
+  },
+  "live_copy_reconciliation_task_5091": {
+    "status": "completed",
+    "inputs": 2500,
+    "relationships_created": 801,
+    "directly_observed": 444,
+    "inferred": 47,
+    "corroborated": 2,
+    "conflicting_relationships": 4,
+    "open_conflicts": 2,
+    "errors": 0
+  },
+  "measured_benchmarks_task_5091": {
+    "correlate_300_mixed_facts": {
+      "elapsed_ms": 2261.1,
+      "peak_kb": 6252.9
+    },
+    "idempotent_recorrelate_300": {
+      "elapsed_ms": 2335.41,
+      "peak_kb": 9650.4
+    },
+    "bounded_graph_traversal": {
+      "elapsed_ms": 62.61,
+      "peak_kb": 3151.9
+    },
+    "export_all_4_formats": {
+      "elapsed_ms": 466.04,
+      "peak_kb": 4690.5
+    }
+  },
+  "verification_runs": {
+    "stage44_suite_task_5091": {
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 24.87
+    },
+    "cross_stage_suite_task_5095": {
+      "passed": 129,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 113.27
+    },
+    "doctor_passed": 28,
+    "doctor_failed": 0,
+    "alembic_current": "p400_35 (head)",
+    "full_regression_suite_task_5130": {
+      "scope": "tests/unit + tests/database (--ignore=tests/unit/test_stage8_workflows.py)",
+      "total": 1114,
+      "passed": 1106,
+      "failed": 8,
+      "errors": 0,
+      "skipped": 0,
+      "duration_s": 634.77,
+      "stage44_failures": 0,
+      "failed_cases": [
+        "tests/unit/test_cli_comprehensive.py::test_cli_crawl_commands",
+        "tests/unit/test_cli_comprehensive.py::test_cli_js_commands",
+        "tests/unit/test_db_hardening.py::test_stepwise_migration_downgrade_and_reupgrade",
+        "tests/unit/test_reconx_cli_comprehensive.py::test_cli_crawl_commands",
+        "tests/unit/test_reconx_cli_comprehensive.py::test_cli_js_commands",
+        "tests/unit/test_stage23_parameters.py::TestNetworkToolInventory::test_active_tools_detected_on_host",
+        "tests/unit/test_tool_registry.py::test_tool_registry_installed_status",
+        "tests/database/test_database_hardening.py::test_stepwise_migration_downgrade_and_reupgrade"
+      ]
+    }
+  },
+  "certification_status": {
+    "overall": "PASS (Core Engine, 67-Type Taxonomy, 13-Category Rule Engine, Source Independence, Conflicts, History, Stage 7/22 Bridges, App/Infra/Cross-App Views, p400_35, Security, 67-Param Parity, CLI, API) / PARTIAL (Interactive Browser DOM Click Session Not Executed; Validated Structurally & via node --check)",
+    "stage45_started": false
+  }
+}

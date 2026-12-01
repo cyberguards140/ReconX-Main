@@ -1,0 +1,182 @@
+{
+  "stage": 48,
+  "name": "Visual Intelligence, Screenshot Analysis, Brand Identification & Web Content Classification",
+  "version": "48.1.0",
+  "date": "2026-12-01",
+  "alembic_head": "p400_39",
+  "vis_tables": [
+    "vis_artifacts",
+    "vis_captures",
+    "vis_fingerprints",
+    "vis_classifications",
+    "vis_ocr_results",
+    "vis_brand_indicators",
+    "vis_similarity_clusters",
+    "vis_comparisons",
+    "vis_correlations_ai",
+    "vis_audit_jobs"
+  ],
+  "certification": {
+    "overall_core": "PASS",
+    "optional_host_ocr_binary": "PARTIAL",
+    "optional_host_local_ai_binary": "PARTIAL",
+    "dashboard_v2_live_browser_clicks": "PARTIAL"
+  },
+  "substages": {
+    "48.A": "PASS",
+    "48.B": "PASS",
+    "48.C": "PASS",
+    "48.D": "PASS",
+    "48.E": "PASS (host OCR/AI optional binaries PARTIAL)",
+    "48.F": "PASS (Dashboard V2 live browser click replay PARTIAL)"
+  },
+  "files": {
+    "src/reconx/core/visual_intel/__init__.py": 115,
+    "src/reconx/core/visual_intel/models.py": 377,
+    "src/reconx/core/visual_intel/security.py": 174,
+    "src/reconx/core/visual_intel/storage.py": 151,
+    "src/reconx/core/visual_intel/capture.py": 444,
+    "src/reconx/core/visual_intel/fingerprints.py": 303,
+    "src/reconx/core/visual_intel/ocr.py": 118,
+    "src/reconx/core/visual_intel/classifier.py": 197,
+    "src/reconx/core/visual_intel/brands.py": 110,
+    "src/reconx/core/visual_intel/clustering.py": 179,
+    "src/reconx/core/visual_intel/local_ai.py": 136,
+    "src/reconx/core/visual_intel/correlator.py": 145,
+    "src/reconx/core/visual_intel/catalogue.py": 240,
+    "src/reconx/core/visual_intel/exporter.py": 87,
+    "src/reconx/core/visual_intel/persistence.py": 274,
+    "src/reconx/core/visual_intel/service.py": 449,
+    "src/reconx/cli/visual_intel.py": 230,
+    "src/reconx/api/routes/visual_intel.py": 249,
+    "migrations/versions/p400_39_stage48_visual_content_intelligence.py": 242,
+    "tests/unit/test_stage48_visual_intel.py": 321,
+    "tests/unit/test_stage48_security_and_scale.py": 188
+  },
+  "total_dedicated_lines": 4729,
+  "parameter_schema": {
+    "tool_id": "visual_intel",
+    "total_parameters": 66,
+    "boolean_count": 40,
+    "non_boolean_count": 26,
+    "mandatory_guards": [
+      "enforce_ssrf_and_scope_guard",
+      "forbid_cloud_ai_upload",
+      "forbid_form_submission_or_login",
+      "forbid_ownership_claim_from_visual",
+      "redact_secrets_and_pii_in_visual_text"
+    ],
+    "profiles": [
+      "high_res_fullpage_audit",
+      "historical_visual_diff",
+      "login_portal_discovery",
+      "offline_fixture_dry_run",
+      "safe_headless_baseline"
+    ],
+    "python_registry_tools": 23,
+    "dashboard_v2_catalog_tools": 37
+  },
+  "host_capabilities": {
+    "chromium": "Chromium 154.0.8037.57 built on Debian GNU/Linux 13 (trixie)",
+    "google_chrome": "Google Chrome 158.0.8127.36",
+    "pillow": "13.0.0",
+    "bs4": "4.15.0",
+    "lxml": "6.1.3",
+    "httpx": "0.28.1",
+    "tesseract_installed": false,
+    "ollama_installed": false
+  },
+  "verification": {
+    "stage48_suite": {
+      "passed": 6,
+      "failed": 0,
+      "duration_s": 20.51
+    },
+    "dns_pin_plus_stage48": {
+      "passed": 10,
+      "failed": 0,
+      "duration_s": 18.03
+    },
+    "cross_stage_uncontended": {
+      "passed": 101,
+      "failed": 0,
+      "duration_s": 186.84
+    },
+    "full_regression": {
+      "passed": 1133,
+      "failed": 8,
+      "pre_existing_failures": 8,
+      "stage48_failures": 0,
+      "duration_s": 757.3
+    },
+    "benchmark_32_pages": {
+      "elapsed_ms": 6671.51,
+      "peak_kb": 1531.2,
+      "captures": 32,
+      "fingerprints": 32,
+      "classifications": 32,
+      "clusters": 2,
+      "correlations_ai": 96
+    },
+    "live_db_copy": {
+      "web_endpoints_total": 259,
+      "captures": 4,
+      "captured_ok": 4,
+      "clusters": 1,
+      "correlations_ai": 9,
+      "graph_nodes": 8,
+      "graph_edges": 9,
+      "loopback_blocked_ssrf": 4
+    },
+    "doctor": {
+      "passed": 28,
+      "failed": 0,
+      "warnings": 18,
+      "total": 46
+    },
+    "dashboard_js_node_check_exit": 0
+  },
+  "reports_generated": [
+    "STAGE-48-API-INTEGRATION.md",
+    "STAGE-48-ARTIFACT-STORAGE-AND-INTEGRITY.md",
+    "STAGE-48-BRAND-AND-PRODUCT-INDICATORS.md",
+    "STAGE-48-CLI-API-DASHBOARD-PARITY.md",
+    "STAGE-48-CLI-INTEGRATION.md",
+    "STAGE-48-DASHBOARD-V2-INTEGRATION.md",
+    "STAGE-48-DATABASE-AND-MIGRATION.md",
+    "STAGE-48-EXECUTIVE-SUMMARY.md",
+    "STAGE-48-FEATURE-COVERAGE-MATRIX.md",
+    "STAGE-48-FINAL-CERTIFICATION.md",
+    "STAGE-48-GRAPH-INTEGRATION-TEST-REPORT.md",
+    "STAGE-48-GRAPH-INTEGRATION.md",
+    "STAGE-48-GUI-BOOLEAN-TOGGLE-AUDIT.md",
+    "STAGE-48-HISTORICAL-COMPARISON-TEST-REPORT.md",
+    "STAGE-48-HISTORICAL-VISUAL-COMPARISON.md",
+    "STAGE-48-IMPLEMENTATION-PLAN.md",
+    "STAGE-48-INTEGRATION-TEST-REPORT.md",
+    "STAGE-48-KNOWN-LIMITATIONS.md",
+    "STAGE-48-LOCAL-AI-INTEGRATION.md",
+    "STAGE-48-LOCAL-AI-TEST-REPORT.md",
+    "STAGE-48-LOGIN-AND-DASHBOARD-CLASSIFICATION.md",
+    "STAGE-48-OCR-AND-VISIBLE-TEXT-INTELLIGENCE.md",
+    "STAGE-48-OCR-TEST-REPORT.md",
+    "STAGE-48-PAGE-CONTENT-CLASSIFICATION.md",
+    "STAGE-48-PERFORMANCE-AND-RESOURCE-MANAGEMENT.md",
+    "STAGE-48-PERFORMANCE-TEST-REPORT.md",
+    "STAGE-48-REGRESSION-TEST-REPORT.md",
+    "STAGE-48-REMEDIATION-BACKLOG.md",
+    "STAGE-48-SCREENSHOT-AND-ARTIFACT-TEST-REPORT.md",
+    "STAGE-48-SCREENSHOT-COLLECTION-ENGINE.md",
+    "STAGE-48-SECURITY-AND-PRIVACY.md",
+    "STAGE-48-SECURITY-TEST-REPORT.md",
+    "STAGE-48-TAKEOVER-AND-DEPENDENCY-AUDIT.md",
+    "STAGE-48-TOOL-ARGUMENT-AND-OPTION-INVENTORY.md",
+    "STAGE-48-TOOL-PARAMETER-REGISTRY-AUDIT.md",
+    "STAGE-48-UNIT-TEST-REPORT.md",
+    "STAGE-48-VISUAL-CLASSIFICATION-TEST-REPORT.md",
+    "STAGE-48-VISUAL-FINGERPRINTING.md",
+    "STAGE-48-VISUAL-INTELLIGENCE-ARCHITECTURE.md",
+    "STAGE-48-VISUAL-SIMILARITY-AND-CLUSTERING.md",
+    "STAGE-48-VISUAL-TECHNICAL-CORRELATION.md"
+  ]
+}

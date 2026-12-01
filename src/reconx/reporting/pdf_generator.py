@@ -1,3 +1,4 @@
+from html import escape as _xml_escape
 from typing import Any
 
 from reportlab.lib import colors
@@ -20,7 +21,7 @@ class PDFGenerator:
         # Title
         story.append(
             Paragraph(
-                f"ReconX Executive Report: {data.get('project', 'Default')}",
+                f"ReconX Executive Report: {_xml_escape(str(data.get('project', 'Default')))}",
                 styles["Title"],
             )
         )
@@ -30,11 +31,11 @@ class PDFGenerator:
         exec_summary = data.get("executive_summary", {})
         story.append(Paragraph("Executive Summary", styles["Heading1"]))
         story.append(
-            Paragraph(f"Total Assets: {exec_summary.get('total_assets', 0)}", styles["Normal"])
+            Paragraph(f"Total Assets: {int(exec_summary.get('total_assets', 0) or 0)}", styles["Normal"])
         )
         story.append(
             Paragraph(
-                f"Project Risk Score: {exec_summary.get('project_risk_score', 0)}",
+                f"Project Risk Score: {_xml_escape(str(exec_summary.get('project_risk_score', 0)))}",
                 styles["Normal"],
             )
         )
@@ -42,14 +43,14 @@ class PDFGenerator:
             story.append(Spacer(1, 8))
             story.append(Paragraph("Tool Execution Disclosures", styles["Heading2"]))
             for disc in data["tool_disclosures"]:
-                story.append(Paragraph(f"• {disc}", styles["Normal"]))
+                story.append(Paragraph(f"• {_xml_escape(str(disc))}", styles["Normal"]))
         story.append(Spacer(1, 12))
 
         # Assets Table
         story.append(Paragraph("Assets", styles["Heading1"]))
         table_data = [["Type", "Value", "Source"]]
         for a in data.get("assets", [])[:50]:  # limit to 50 for pdf brevity
-            table_data.append([a.get("type", ""), a.get("value", ""), a.get("source", "")])
+            table_data.append([_xml_escape(str(a.get("type", ""))), _xml_escape(str(a.get("value", ""))), _xml_escape(str(a.get("source", "")))])
 
         if len(table_data) > 1:
             t = Table(table_data)

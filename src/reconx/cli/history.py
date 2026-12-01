@@ -194,3 +194,35 @@ def view_timeline(
             console.print(table)
 
     asyncio.run(_run())
+
+
+@app.command("evolution-bridge")
+def bridge_stage45(
+    base_id: str = typer.Argument(..., help="Stage 7 Baseline snapshot ID"),
+    compare_id: str = typer.Argument(..., help="Stage 7 Comparison snapshot ID"),
+    project_id: Optional[str] = typer.Option(None, "--project", "-p", help="Project ID"),
+    dry_run: bool = typer.Option(True, "--dry-run/--apply", help="Preview Stage 45 diff without persisting"),
+    json_out: bool = typer.Option(False, "--json-out", help="Emit JSON output"),
+):
+    """Bridge two Stage 7 snapshots into Stage 45's full Historical Evolution Engine."""
+    async def _run():
+        import json as _json
+
+        async with async_session_factory() as db:
+            pid = await _get_project_id(db, project_id)
+            engine = HistoricalIntelligenceEngine(db)
+            try:
+                res = await engine.bridge_to_stage45_comparison(pid, base_id, compare_id, dry_run=dry_run)
+            except ValueError as e:
+                console.print(f"[bold red]Error:[/bold red] {e}")
+                raise typer.Exit(code=1)
+            if json_out:
+                console.print(_json.dumps(res, indent=2, default=str))
+                return
+            cmp_d = res["comparison"]
+            console.print(
+                f"Stage 7->45 Bridge Comparison [cyan]{cmp_d['comparison_id']}[/cyan]: "
+                f"total_changes={cmp_d['total_changes']} warnings={len(res.get('warnings', []))}"
+            )
+
+    asyncio.run(_run())

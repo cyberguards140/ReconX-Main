@@ -1,0 +1,206 @@
+{
+  "stage": "Stage 46 \u2014 Attack Surface Relationship Visualization, Interactive Graph Intelligence & Topology Exploration",
+  "repository": "/data/home/Downloads/ReconX",
+  "python_executable": "/data/home/.venv/bin/python",
+  "alembic_revision": "p400_37",
+  "down_revision": "p400_36",
+  "viz_tables_count": 6,
+  "viz_tables": [
+    "viz_annotations",
+    "viz_clusters_cache",
+    "viz_export_jobs",
+    "viz_projection_prefs",
+    "viz_query_audits",
+    "viz_saved_views"
+  ],
+  "engine_version": "46.1.0",
+  "line_counts": {
+    "src/reconx/core/graph_explorer/__init__.py": 67,
+    "src/reconx/core/graph_explorer/models.py": 341,
+    "src/reconx/core/graph_explorer/security.py": 102,
+    "src/reconx/core/graph_explorer/catalogue.py": 243,
+    "src/reconx/core/graph_explorer/adapters.py": 567,
+    "src/reconx/core/graph_explorer/projections.py": 172,
+    "src/reconx/core/graph_explorer/traversal.py": 345,
+    "src/reconx/core/graph_explorer/history_bridge.py": 238,
+    "src/reconx/core/graph_explorer/exporter.py": 190,
+    "src/reconx/core/graph_explorer/persistence.py": 405,
+    "src/reconx/core/graph_explorer/service.py": 536,
+    "src/reconx/cli/graph_explorer.py": 437,
+    "src/reconx/api/routes/graph_explorer.py": 557,
+    "migrations/versions/p400_37_stage46_graph_visualization_explorer.py": 133,
+    "tests/unit/test_stage46_graph_explorer.py": 373,
+    "tests/unit/test_stage46_security_and_scale.py": 250
+  },
+  "total_new_lines": 4956,
+  "projections": [
+    "full",
+    "domain_infrastructure",
+    "web_application",
+    "network",
+    "technology",
+    "infrastructure",
+    "intelligence_provenance",
+    "historical_diff"
+  ],
+  "layouts": [
+    "force_directed",
+    "hierarchical",
+    "radial",
+    "tree",
+    "circular",
+    "layered"
+  ],
+  "cluster_modes": [
+    "none",
+    "root_domain",
+    "cidr_asn",
+    "host",
+    "application",
+    "api_group",
+    "technology",
+    "source",
+    "relationship_type"
+  ],
+  "evidence_states": [
+    "directly_observed",
+    "source_reported",
+    "derived",
+    "inferred",
+    "probable",
+    "hypothetical",
+    "conflicting",
+    "unverified",
+    "no_longer_observed",
+    "superseded"
+  ],
+  "node_categories": [
+    "domain_dns",
+    "network",
+    "web_application",
+    "technology",
+    "infrastructure",
+    "intelligence_source"
+  ],
+  "parameter_schema": {
+    "tool_id": "graph_explorer",
+    "total_parameters": 60,
+    "boolean_count": 39,
+    "non_boolean_count": 21,
+    "supported_count": 60,
+    "unsupported_count": 0,
+    "groups": [
+      "advanced",
+      "discovery",
+      "filter",
+      "general",
+      "output",
+      "probe",
+      "target",
+      "timing"
+    ],
+    "mandatory_guards": [
+      "enforce_target_scope_isolation",
+      "forbid_active_network_fetching",
+      "forbid_visual_proximity_fact_inference",
+      "redact_secrets_and_sanitize_labels",
+      "require_evidence_provenance_edge"
+    ],
+    "profiles": [
+      "overview_balanced",
+      "domain_infra_map",
+      "webapp_api_flow",
+      "provenance_audit",
+      "historical_delta_overlay"
+    ]
+  },
+  "cli": {
+    "group": "graph",
+    "aliases": [
+      "graph-explorer",
+      "viz"
+    ],
+    "subcommands": [
+      "profiles",
+      "overview",
+      "stats",
+      "query",
+      "search",
+      "inspect-node",
+      "inspect-edge",
+      "neighbors",
+      "paths",
+      "history",
+      "views",
+      "save-view",
+      "annotate",
+      "validate",
+      "export"
+    ],
+    "topology_bridge": "reconx topology explorer-bridge"
+  },
+  "api": {
+    "prefixes": [
+      "/api/v1/graph-explorer",
+      "/api/graph-explorer"
+    ],
+    "openapi_paths_count": 40,
+    "openapi_operations_count": 44,
+    "v1_paths": [
+      "/api/v1/graph-explorer/annotations",
+      "/api/v1/graph-explorer/annotations/{ann_id}",
+      "/api/v1/graph-explorer/audits",
+      "/api/v1/graph-explorer/edges/{relationship_id}",
+      "/api/v1/graph-explorer/export",
+      "/api/v1/graph-explorer/graph",
+      "/api/v1/graph-explorer/history/compare",
+      "/api/v1/graph-explorer/history/graph",
+      "/api/v1/graph-explorer/history/snapshots",
+      "/api/v1/graph-explorer/neighbors/{seed_id}",
+      "/api/v1/graph-explorer/nodes/search",
+      "/api/v1/graph-explorer/nodes/{node_id}",
+      "/api/v1/graph-explorer/overview",
+      "/api/v1/graph-explorer/paths",
+      "/api/v1/graph-explorer/preferences",
+      "/api/v1/graph-explorer/profiles",
+      "/api/v1/graph-explorer/query",
+      "/api/v1/graph-explorer/validate",
+      "/api/v1/graph-explorer/views",
+      "/api/v1/graph-explorer/views/{view_id}"
+    ]
+  },
+  "live_db_copy_verification": {
+    "attack_surface_nodes_rows": 1522,
+    "distinct_canonical_nodes": 40,
+    "attack_surface_edges_rows": 1109,
+    "bounded_edges": 600,
+    "web_projection_edges": 355,
+    "consistent": true,
+    "graphml_bytes": 267306
+  },
+  "verification_runs": {
+    "stage46_suite": "pytest tests/unit/test_stage46_*.py -v -s -> 6 passed, 0 failed, 2 warnings in 21.14s",
+    "cross_stage_suite": "Stages 5,7,22,27,43-46 + remediation + migrations -> 128 passed, 0 failed in 96.94s",
+    "full_regression_suite": "tests/unit tests/database --ignore=tests/unit/test_stage8_workflows.py -> 1,120 passed, 8 pre-existing failures in 613.83s (0 Stage 46 failures)",
+    "alembic_p400_37_lifecycle_copy_db": "upgrade head -> downgrade p400_36 -> upgrade head (6 viz_* tables) PASS",
+    "doctor": "./reconx doctor -> 28 passed, 0 failed, 18 warnings (46 total)",
+    "dashboard_js_syntax": "node --check -> exit 0"
+  },
+  "scale_benchmarks": {
+    "bounded_query_600nodes_1200edges": {
+      "elapsed_ms": 604.61,
+      "peak_kb": 11165.0,
+      "nodes": 250,
+      "edges": 247
+    },
+    "bounded_path_search": {
+      "elapsed_ms": 551.96,
+      "peak_kb": 10316.4,
+      "paths_found": 4
+    },
+    "export_5_formats_600nodes": {
+      "elapsed_ms": 5150.4,
+      "peak_kb": 11797.9
+    }
+  }
+}

@@ -71,8 +71,11 @@ outputs/*
 !outputs/.gitkeep
 reports/*
 !reports/.gitkeep
-data/evidence/raw_outputs/*
+data/evidence/*
 !data/evidence/raw_outputs/.gitkeep
+data/unified_evidence/
+data/reports/
+src/data/
 
 # Tool local cache and runtime configs
 .nuclei-config/

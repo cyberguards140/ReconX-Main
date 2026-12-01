@@ -867,6 +867,48 @@ class ToolRegistry:
             "tools": tools,
         }
 
+    # ── Stage 42 Unified Tool Health, Compatibility & Update Extensions ────────────
+
+    def get_unified_tool_inventory(
+        self,
+        *,
+        category: str | None = None,
+        tool_type: str | None = None,
+        search: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Expose unified Stage 42 inventory across binaries, Stage 23 utilities & Stage 40/41 providers."""
+        from reconx.core.tool_health.service import tool_health_service
+
+        return [
+            e.model_dump(mode="json")
+            for e in tool_health_service.list_catalog(category=category, tool_type=tool_type, search=search)
+        ]
+
+    def run_stage42_health_audit(self, **kwargs) -> dict[str, Any]:
+        """Run Stage 42 12-dimension health, discovery, compatibility, dependency & update audit."""
+        from reconx.core.tool_health.service import tool_health_service
+
+        return tool_health_service.run_health_audit(**kwargs).model_dump(mode="json")
+
+    def check_parameter_compatibility(
+        self,
+        tool_id: str,
+        options: dict[str, Any] | None = None,
+        installed_version: str | None = None,
+    ) -> dict[str, Any]:
+        """Validate tool parameters against detected/installed binary version constraints."""
+        from reconx.core.tool_health.service import tool_health_service
+
+        return tool_health_service.check_parameter_compatibility(
+            tool_id, options=options, installed_version=installed_version
+        )
+
+    def get_stage42_summary(self) -> dict[str, Any]:
+        """Return latest persisted Stage 42 overview KPI counts."""
+        from reconx.core.tool_health.service import tool_health_service
+
+        return tool_health_service.dashboard_overview_summary()
+
 
 # Global authoritative tool registry instance
 tool_registry = ToolRegistry()

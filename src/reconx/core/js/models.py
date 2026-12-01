@@ -248,6 +248,7 @@ class JsAnalysisSession(BaseModel):
     endpoints_discovered: int = 0
     routes_discovered: int = 0
     workers_discovered: int = 0
+    sourcemaps_discovered: int = 0
     frameworks_identified: List[str] = Field(default_factory=list)
     architecture: Optional[SpaArchitectureObservation] = None
 

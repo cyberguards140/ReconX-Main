@@ -124,3 +124,55 @@ def show_evidence(
             ))
 
     asyncio.run(_run())
+
+
+# --- Stage 49 Unified Evidence Management Subcommands ---
+
+@app.command("unified-sync")
+def unified_sync(
+    workspace: str = typer.Option("default", "--workspace"),
+    json_out: bool = typer.Option(False, "--json-out"),
+):
+    """Index cross-stage evidence (Stages 6–48) into the unified Stage 49 index."""
+    from reconx.core.unified_workflow import UnifiedWorkflowOrchestrator
+
+    cnt = UnifiedWorkflowOrchestrator().evidence.sync_cross_stage_evidence(workspace_id=workspace)
+    payload = {"indexed": cnt, "workspace_id": workspace}
+    if json_out:
+        print(json.dumps(payload, indent=2))
+        return
+    console.print(f"Indexed {cnt} cross-stage evidence records in workspace '{workspace}'.")
+
+
+@app.command("unified-verify")
+def unified_verify(
+    workspace: str = typer.Option("default", "--workspace"),
+    evidence_id: Optional[str] = typer.Option(None, "--id"),
+    json_out: bool = typer.Option(False, "--json-out"),
+):
+    """Verify SHA-256 integrity of indexed evidence artifacts."""
+    from reconx.core.unified_workflow import UnifiedWorkflowOrchestrator
+
+    ev_mgr = UnifiedWorkflowOrchestrator().evidence
+    res = ev_mgr.verify_integrity(evidence_id, workspace_id=workspace) if evidence_id else ev_mgr.verify_workspace(workspace)
+    if json_out:
+        print(json.dumps(res, indent=2, default=str))
+        return
+    console.print(res)
+
+
+@app.command("unified-list")
+def unified_list(
+    workspace: str = typer.Option("default", "--workspace"),
+    limit: int = typer.Option(50, "--limit"),
+    json_out: bool = typer.Option(False, "--json-out"),
+):
+    """List unified Stage 49 evidence records cleanly."""
+    from reconx.core.unified_workflow import UnifiedWorkflowOrchestrator
+
+    rows = UnifiedWorkflowOrchestrator().repo.list_table("wf49_evidence_index", workspace_id=workspace, limit=limit)
+    if json_out:
+        print(json.dumps({"evidence": rows, "total": len(rows)}, indent=2, default=str))
+        return
+    console.print(f"Unified evidence count in '{workspace}': {len(rows)}")
+

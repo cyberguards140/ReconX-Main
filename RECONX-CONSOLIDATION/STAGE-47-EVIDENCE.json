@@ -1,0 +1,130 @@
+{
+  "stage": "Stage 47 \u2014 Repository Intelligence, Exposed Metadata Discovery & Source Code Exposure Analysis",
+  "version": "47.1.0",
+  "alembic_revision": "p400_38",
+  "down_revision": "p400_37",
+  "repo_tables": [
+    "repo_audit_logs",
+    "repo_build_artifacts",
+    "repo_correlations",
+    "repo_dependencies",
+    "repo_exposure_assessments",
+    "repo_history_events",
+    "repo_jobs",
+    "repo_manifests",
+    "repo_records",
+    "repo_references"
+  ],
+  "line_counts": {
+    "src/reconx/core/repo_intel/__init__.py": 108,
+    "src/reconx/core/repo_intel/models.py": 369,
+    "src/reconx/core/repo_intel/security.py": 357,
+    "src/reconx/core/repo_intel/catalogue.py": 231,
+    "src/reconx/core/repo_intel/normalizer.py": 327,
+    "src/reconx/core/repo_intel/manifests.py": 485,
+    "src/reconx/core/repo_intel/discovery.py": 381,
+    "src/reconx/core/repo_intel/classifier.py": 131,
+    "src/reconx/core/repo_intel/providers.py": 521,
+    "src/reconx/core/repo_intel/correlator.py": 186,
+    "src/reconx/core/repo_intel/exporter.py": 120,
+    "src/reconx/core/repo_intel/persistence.py": 422,
+    "src/reconx/core/repo_intel/service.py": 265,
+    "src/reconx/cli/repo_intel.py": 240,
+    "src/reconx/api/routes/repo_intel.py": 217,
+    "migrations/versions/p400_38_stage47_repository_metadata_intelligence.py": 237,
+    "tests/unit/test_stage47_repo_intel.py": 221,
+    "tests/unit/test_stage47_security_and_scale.py": 231
+  },
+  "total_new_lines": 5049,
+  "supported_manifest_formats": [
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "requirements.txt",
+    "pyproject.toml",
+    "Pipfile.lock",
+    "poetry.lock",
+    "Cargo.toml",
+    "Cargo.lock",
+    "go.mod",
+    "go.sum",
+    "pom.xml",
+    "build.gradle",
+    "Gemfile",
+    "Gemfile.lock",
+    "composer.json",
+    "composer.lock"
+  ],
+  "providers": [
+    "bitbucket_public",
+    "codeberg_public",
+    "github_public",
+    "gitlab_public",
+    "npm_registry",
+    "pypi_json"
+  ],
+  "profiles": [
+    "passive_safe_baseline",
+    "public_repo_enriched",
+    "dependency_sbom_focus",
+    "exposure_hygiene_audit",
+    "ci_dry_run_preview"
+  ],
+  "mandatory_guards": [
+    "enforce_ssrf_network_guard",
+    "forbid_code_execution_or_clone",
+    "forbid_private_repo_access",
+    "forbid_token_validation",
+    "require_secret_redaction"
+  ],
+  "parameter_schema": {
+    "tool_id": "repo_intel",
+    "total_parameters": 53,
+    "boolean_count": 38,
+    "non_boolean_count": 15,
+    "groups": [
+      "advanced",
+      "discovery",
+      "filter",
+      "general",
+      "output",
+      "probe",
+      "target",
+      "timing"
+    ]
+  },
+  "benchmark": {
+    "repos": 65,
+    "deps": 900,
+    "elapsed_ms": 828.31,
+    "peak_kb": 4571.65
+  },
+  "test_results": {
+    "stage47_suite": {
+      "passed": 7,
+      "failed": 0,
+      "duration_s": 9.61
+    },
+    "cross_stage_suite": {
+      "passed": 78,
+      "failed": 0,
+      "duration_s": 100.78
+    },
+    "full_regression": {
+      "passed": 1127,
+      "pre_existing_failed": 8,
+      "stage47_failed": 0,
+      "duration_s": 678.16
+    },
+    "doctor": {
+      "passed": 28,
+      "failed": 0,
+      "warnings": 18,
+      "total": 46
+    },
+    "node_check": "exit 0",
+    "alembic_current": "p400_38 (head)",
+    "live_db_copy_exposures_classified": 46
+  }
+}
