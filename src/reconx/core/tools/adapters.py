@@ -14,6 +14,7 @@ import dns.resolver
 from reconx.core.jobs.process_manager import ProcessResult
 from reconx.core.execution.adapter import BaseUniversalAdapter
 from reconx.core.tools.base import BaseToolAdapter, ToolMetadata
+from reconx.core.tools.discovery import _HTTPX_CHECK_CACHE, is_projectdiscovery_httpx
 from reconx.core.tools.wordlist_manager import wordlist_manager
 
 logger = logging.getLogger("reconx.core.tools.adapters")
@@ -304,7 +305,6 @@ class DnsxAdapter(BaseUniversalAdapter):
 # ==============================================================================
 # 3. HTTPX ADAPTER
 # ==============================================================================
-_HTTPX_CHECK_CACHE: dict[tuple[str, float], bool] = {}
 
 
 class HttpxAdapter(BaseUniversalAdapter):
@@ -328,36 +328,12 @@ class HttpxAdapter(BaseUniversalAdapter):
         installed, path, version = super().refresh_installation_status()
         if not installed or not path:
             return False, None, None
-        try:
-            mtime = os.path.getmtime(path)
-            cache_key = (path, mtime)
-            if cache_key in _HTTPX_CHECK_CACHE:
-                if _HTTPX_CHECK_CACHE[cache_key]:
-                    return True, path, version or "detected"
-                else:
-                    self.metadata.installed = False
-                    self.metadata.executable_path = None
-                    self.metadata.version = None
-                    return False, None, None
-
-            import subprocess  # nosec B404
-
-            res = subprocess.run([path, "-version"], capture_output=True, text=True, timeout=2)  # nosec B603
-            comb = (res.stdout + res.stderr).lower()
-            is_pd = "projectdiscovery" in comb or "httpx v" in comb
-            _HTTPX_CHECK_CACHE[cache_key] = is_pd
-            if is_pd:
-                return True, path, version or "detected"
-            else:
-                self.metadata.installed = False
-                self.metadata.executable_path = None
-                self.metadata.version = None
-                return False, None, None
-        except Exception:
-            self.metadata.installed = False
-            self.metadata.executable_path = None
-            self.metadata.version = None
-            return False, None, None
+        if is_projectdiscovery_httpx(path):
+            return True, path, version or "detected"
+        self.metadata.installed = False
+        self.metadata.executable_path = None
+        self.metadata.version = None
+        return False, None, None
 
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}

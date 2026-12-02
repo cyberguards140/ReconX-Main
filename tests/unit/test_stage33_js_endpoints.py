@@ -586,7 +586,7 @@ async def test_anti_ssrf_rejection_stage33():
 def test_dashboard_v2_invariance_stage33():
     dashboard_path = Path(__file__).resolve().parents[2] / "src" / "reconx" / "dashboard" / "reconx-dashboard-v2.html"
     if not dashboard_path.exists():
-        dashboard_path = Path("/data/home/Downloads/ReconX/ReconX/src/reconx/dashboard/reconx-dashboard-v2.html")
+        dashboard_path = Path(__file__).resolve().parents[2] / "src" / "reconx" / "dashboard" / "reconx-dashboard-v2.html"
     assert dashboard_path.exists()
     html = dashboard_path.read_text(encoding="utf-8")
 

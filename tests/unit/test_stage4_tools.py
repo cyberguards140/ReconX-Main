@@ -399,3 +399,43 @@ def test_cli_capability_export():
     assert data["total_tools"] == 23
     tool_ids = {t["id"] for t in data["tools"]}
     assert "subfinder" in tool_ids
+
+
+def test_httpx_discovery_and_health_rejects_python_httpx(tmp_path):
+    """Verify Python httpx CLI is rejected by discovery and ToolHealthManager while PD httpx passes."""
+    py_dir = tmp_path / "py_bin"
+    pd_dir = tmp_path / "pd_bin"
+    py_dir.mkdir()
+    pd_dir.mkdir()
+
+    fake_py = py_dir / "httpx"
+    fake_py.write_text("#!/bin/sh\necho 'Usage: httpx [OPTIONS] URL'\n")
+    fake_py.chmod(0o755)
+
+    fake_pd = pd_dir / "httpx"
+    fake_pd.write_text("#!/bin/sh\necho '[INF] Current httpx version v1.6.10 (latest) projectdiscovery'\n")
+    fake_pd.chmod(0o755)
+
+    # Custom path pointing to Python httpx is rejected
+    status, resolved, err = ExecutableDiscoveryService.discover("httpx", custom_path=str(fake_py))
+    assert status == InstallationStatus.MISSING
+    assert resolved is None
+    assert "projectdiscovery" in (err or "").lower()
+
+    # Search path scan skips Python httpx and locates ProjectDiscovery httpx later in list
+    status2, resolved2, err2 = ExecutableDiscoveryService.discover(
+        "httpx", search_paths=[str(py_dir), str(pd_dir)]
+    )
+    assert status2 == InstallationStatus.INSTALLED
+    assert resolved2 == str(fake_pd.resolve())
+    assert err2 is None
+
+    # ToolHealthManager rejects Python httpx even when custom_path points directly to it
+    defn = tool_registry.get_tool_definition("httpx")
+    adapter = tool_registry.get_adapter("httpx")
+    report = ToolHealthManager.evaluate_tool_health(defn, adapter, custom_path=str(fake_py))
+    assert report.installation_status == InstallationStatus.MISSING
+    assert report.resolved_path is None
+    assert report.overall_health == HealthStatus.UNHEALTHY
+    assert report.execution_readiness == ExecutionReadinessStatus.BLOCKED
+    assert adapter.metadata.installed is False

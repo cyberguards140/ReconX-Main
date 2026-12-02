@@ -177,6 +177,14 @@ class SourceMapObservation(BaseModel):
     is_collected: bool = False
 
     @property
+    def script_url(self) -> str:
+        return self.source_script_url
+
+    @property
+    def map_url(self) -> str:
+        return self.source_map_url
+
+    @property
     def original_sources(self) -> List[str]:
         return self.source_paths
 

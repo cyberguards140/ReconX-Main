@@ -597,7 +597,7 @@ def test_stage40_complete_75_parameter_parity_and_mandatory_guards():
             assert fl_off[pid].source == ConfigValueSource.EXPLICITLY_OFF
 
     # Every schema flag must exist in Dashboard V2 TOOL_PARAMETER_CATALOG['external_intel']
-    dash_html = Path("/data/home/Downloads/ReconX/src/reconx/dashboard/reconx-dashboard-v2.html").read_text(encoding="utf-8")
+    dash_html = (Path(__file__).resolve().parents[2] / "src" / "reconx" / "dashboard" / "reconx-dashboard-v2.html").read_text(encoding="utf-8")
     m = re.search(r"const TOOL_PARAMETER_CATALOG = (\{.*?\});\s*$", dash_html, flags=re.MULTILINE)
     assert m is not None
     cat = json.loads(m.group(1))
@@ -695,7 +695,7 @@ def test_stage40_rest_api_auth_routes_and_dashboard_v2(tmp_path):
         fastapi_app.dependency_overrides.clear()
 
     # Dashboard V2 verification + JS syntax check
-    dash_path = Path("/data/home/Downloads/ReconX/src/reconx/dashboard/reconx-dashboard-v2.html")
+    dash_path = Path(__file__).resolve().parents[2] / "src" / "reconx" / "dashboard" / "reconx-dashboard-v2.html"
     dash_html = dash_path.read_text(encoding="utf-8")
     for marker in (
         "stage40ExtIntelSection",

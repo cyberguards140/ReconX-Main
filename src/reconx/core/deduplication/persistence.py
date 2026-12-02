@@ -111,11 +111,7 @@ class DedupRepository:
             ).fetchone()
             if has_ce:
                 return
-            from sqlalchemy import MetaData
-            from migrations.versions.p400_34_stage43_universal_dedup_identity import (
-                upgrade as _u34,
-            )
-            # Fall back to lightweight DDL matching p400_34 directly on isolated DBs
+            # Create Stage 43 tables directly on isolated DBs (matching p400_34)
             conn.execute(text("""
                 CREATE TABLE IF NOT EXISTS dedup_normalization_rules (
                     rule_id VARCHAR(128) PRIMARY KEY, entity_type VARCHAR(64) NOT NULL,

@@ -105,12 +105,14 @@ async def test_stepwise_migration_downgrade_and_reupgrade(tmp_path: Path):
     )
     assert mig_down.returncode == 0, f"Downgrade -1 failed: {mig_down.stderr}"
 
-    # Verify head table was dropped while previous revision tables remain
+    # Verify head (Stage 49 wf49_*) tables were dropped while previous revision tables remain
     engine = create_async_engine(db_url)
     async with engine.connect() as conn:
         tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
-        assert "unified_observations" not in tables
-        assert "unified_provenances" not in tables
+        assert "wf49_workflows" not in tables
+        assert "wf49_executions" not in tables
+        assert "wf49_reports" not in tables
+        assert "vis_artifacts" in tables  # Stage 48 (p400_39) table should still exist
         assert "scan_configuration_snapshots" in tables  # p400_07 table should still exist
         assert "assurance_intelligence_states" in tables  # Phase 100 table should still exist
 
@@ -124,9 +126,12 @@ async def test_stepwise_migration_downgrade_and_reupgrade(tmp_path: Path):
     )
     assert mig_up2.returncode == 0, f"Re-upgrade failed: {mig_up2.stderr}"
 
-    # Verify head tables restored
+    # Verify head and prior provenance tables restored
     async with engine.connect() as conn:
         tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
+        assert "wf49_workflows" in tables
+        assert "wf49_executions" in tables
+        assert "wf49_reports" in tables
         assert "unified_observations" in tables
         assert "unified_provenances" in tables
         assert "scan_configuration_snapshots" in tables

@@ -80,13 +80,98 @@ class GraphVisualizationRepository:
         with self._engine.begin() as conn:
             tbls = {r[0] for r in conn.execute(text("SELECT name FROM sqlite_master WHERE type='table'")).fetchall()}
             if "viz_saved_views" not in tbls:
-                from alembic.migration import MigrationContext
-                from alembic.operations import Operations
-                from migrations.versions.p400_37_stage46_graph_visualization_explorer import upgrade as up46
-
-                mc = MigrationContext.configure(conn)
-                with Operations.context(mc):
-                    up46()
+                conn.execute(text("""
+                    CREATE TABLE IF NOT EXISTS viz_saved_views (
+                        view_id VARCHAR(64) PRIMARY KEY,
+                        workspace_id VARCHAR(64) NOT NULL,
+                        target_scope VARCHAR(256) NOT NULL DEFAULT 'default',
+                        view_name VARCHAR(160) NOT NULL,
+                        description TEXT,
+                        projection VARCHAR(64) NOT NULL DEFAULT 'full',
+                        layout VARCHAR(64) NOT NULL DEFAULT 'force_directed',
+                        filters_json TEXT NOT NULL DEFAULT '{}',
+                        viewport_json TEXT NOT NULL DEFAULT '{}',
+                        selected_nodes_json TEXT NOT NULL DEFAULT '[]',
+                        hidden_nodes_json TEXT NOT NULL DEFAULT '[]',
+                        pinned_nodes_json TEXT NOT NULL DEFAULT '{}',
+                        snapshot_id VARCHAR(64),
+                        created_by VARCHAR(128) NOT NULL DEFAULT 'operator',
+                        created_at DATETIME NOT NULL,
+                        updated_at DATETIME NOT NULL
+                    )"""))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_viz_saved_views_ws_scope ON viz_saved_views (workspace_id, target_scope)"))
+            if "viz_annotations" not in tbls:
+                conn.execute(text("""
+                    CREATE TABLE IF NOT EXISTS viz_annotations (
+                        ann_id VARCHAR(64) PRIMARY KEY,
+                        workspace_id VARCHAR(64) NOT NULL,
+                        target_scope VARCHAR(256) NOT NULL DEFAULT 'default',
+                        target_kind VARCHAR(32) NOT NULL,
+                        target_ref_id VARCHAR(256) NOT NULL,
+                        note_text TEXT NOT NULL,
+                        tag VARCHAR(64),
+                        author VARCHAR(128) NOT NULL DEFAULT 'operator',
+                        created_at DATETIME NOT NULL,
+                        updated_at DATETIME NOT NULL
+                    )"""))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_viz_ann_ws_kind_ref ON viz_annotations (workspace_id, target_kind, target_ref_id)"))
+            if "viz_projection_prefs" not in tbls:
+                conn.execute(text("""
+                    CREATE TABLE IF NOT EXISTS viz_projection_prefs (
+                        pref_id VARCHAR(64) PRIMARY KEY,
+                        workspace_id VARCHAR(64) NOT NULL,
+                        preference_key VARCHAR(128) NOT NULL,
+                        preference_json TEXT NOT NULL DEFAULT '{}',
+                        updated_by VARCHAR(128) NOT NULL DEFAULT 'operator',
+                        updated_at DATETIME NOT NULL,
+                        UNIQUE (workspace_id, preference_key)
+                    )"""))
+            if "viz_export_jobs" not in tbls:
+                conn.execute(text("""
+                    CREATE TABLE IF NOT EXISTS viz_export_jobs (
+                        export_id VARCHAR(64) PRIMARY KEY,
+                        workspace_id VARCHAR(64) NOT NULL,
+                        target_scope VARCHAR(256) NOT NULL DEFAULT 'default',
+                        projection VARCHAR(64) NOT NULL DEFAULT 'full',
+                        fmt VARCHAR(32) NOT NULL,
+                        node_count INTEGER NOT NULL DEFAULT 0,
+                        edge_count INTEGER NOT NULL DEFAULT 0,
+                        status VARCHAR(32) NOT NULL DEFAULT 'completed',
+                        created_by VARCHAR(128) NOT NULL DEFAULT 'operator',
+                        created_at DATETIME NOT NULL
+                    )"""))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_viz_export_ws_ts ON viz_export_jobs (workspace_id, created_at)"))
+            if "viz_query_audits" not in tbls:
+                conn.execute(text("""
+                    CREATE TABLE IF NOT EXISTS viz_query_audits (
+                        audit_id VARCHAR(64) PRIMARY KEY,
+                        workspace_id VARCHAR(64) NOT NULL,
+                        target_scope VARCHAR(256) NOT NULL DEFAULT 'default',
+                        action VARCHAR(64) NOT NULL,
+                        actor VARCHAR(128) NOT NULL DEFAULT 'system',
+                        projection VARCHAR(64) NOT NULL DEFAULT 'full',
+                        seed_id VARCHAR(256),
+                        depth INTEGER NOT NULL DEFAULT 2,
+                        node_count INTEGER NOT NULL DEFAULT 0,
+                        edge_count INTEGER NOT NULL DEFAULT 0,
+                        truncated BOOLEAN NOT NULL DEFAULT 0,
+                        elapsed_ms FLOAT NOT NULL DEFAULT 0.0,
+                        recorded_at DATETIME NOT NULL
+                    )"""))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_viz_audit_ws_ts ON viz_query_audits (workspace_id, recorded_at)"))
+            if "viz_clusters_cache" not in tbls:
+                conn.execute(text("""
+                    CREATE TABLE IF NOT EXISTS viz_clusters_cache (
+                        cluster_key VARCHAR(160) PRIMARY KEY,
+                        workspace_id VARCHAR(64) NOT NULL,
+                        target_scope VARCHAR(256) NOT NULL DEFAULT 'default',
+                        cluster_by VARCHAR(64) NOT NULL,
+                        cluster_label VARCHAR(512) NOT NULL,
+                        member_count INTEGER NOT NULL DEFAULT 0,
+                        member_ids_json TEXT NOT NULL DEFAULT '[]',
+                        computed_at DATETIME NOT NULL
+                    )"""))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_viz_clusters_ws_by ON viz_clusters_cache (workspace_id, cluster_by)"))
 
     # ------------------------------------------------------------------
     # Saved Views CRUD (explicit operator action only; never auto-deleted)

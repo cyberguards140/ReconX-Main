@@ -277,7 +277,7 @@ def test_stage42_complete_52_parameter_parity_booleans_and_guards():
         else:
             assert fl_off[pid].value is False and fl_off[pid].source == ConfigValueSource.EXPLICITLY_OFF
 
-    dash = Path("/data/home/Downloads/ReconX/src/reconx/dashboard/reconx-dashboard-v2.html").read_text(encoding="utf-8")
+    dash = (Path(__file__).resolve().parents[2] / "src" / "reconx" / "dashboard" / "reconx-dashboard-v2.html").read_text(encoding="utf-8")
     m = re.search(r"const TOOL_PARAMETER_CATALOG = (\{.*?\});\s*$", dash, flags=re.MULTILINE)
     cat = json.loads(m.group(1))
     assert "tool_health" in cat
@@ -326,7 +326,7 @@ def test_stage42_cli_api_and_dashboard_v2_integration(tmp_path):
     finally:
         fastapi_app.dependency_overrides.clear()
 
-    dash = Path("/data/home/Downloads/ReconX/src/reconx/dashboard/reconx-dashboard-v2.html").read_text(encoding="utf-8")
+    dash = (Path(__file__).resolve().parents[2] / "src" / "reconx" / "dashboard" / "reconx-dashboard-v2.html").read_text(encoding="utf-8")
     for marker in (
         "view-toolhealth",
         "stage42ToolHealthSection",

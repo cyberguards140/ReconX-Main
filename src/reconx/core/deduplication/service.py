@@ -92,9 +92,29 @@ class DeduplicationService:
     """Authoritative orchestrator for Stage 43 normalization, matching, merging & reconciliation."""
 
     def __init__(self, repository: Optional[DedupRepository] = None) -> None:
-        self.repository = repository or DedupRepository()
-        self.repository.sync_rules(DEFAULT_CANONICAL_RULES)
+        self._repository = repository
+        self._bootstrapped = False
         self._cancelled_jobs: set[str] = set()
+        if repository is not None:
+            self._ensure_bootstrapped()
+
+    def _ensure_bootstrapped(self) -> None:
+        if self._repository is None:
+            self._repository = DedupRepository()
+        if not self._bootstrapped:
+            self._repository.sync_rules(DEFAULT_CANONICAL_RULES)
+            self._bootstrapped = True
+
+    @property
+    def repository(self) -> DedupRepository:
+        self._ensure_bootstrapped()
+        assert self._repository is not None
+        return self._repository
+
+    @repository.setter
+    def repository(self, value: DedupRepository) -> None:
+        self._repository = value
+        self._bootstrapped = False
 
     def inspect_normalization(
         self,

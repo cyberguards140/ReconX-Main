@@ -183,7 +183,12 @@ class Settings(BaseSettings):
     horizon_ai_program_assistance: bool = Field(False, alias="HORIZON_AI_PROGRAM_ASSISTANCE")
     horizon_research_automated_actions: bool = Field(False, alias="HORIZON_RESEARCH_AUTOMATED_ACTIONS")
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        populate_by_name=True,
+    )
 
     @property
     def app(self) -> AppSettings:
@@ -318,6 +323,8 @@ def load_settings() -> Settings:
     # Environment variables have highest precedence over file configuration
     if os.getenv("DATABASE_URL"):
         kwargs["database_url"] = os.getenv("DATABASE_URL")
+    if os.getenv("APP_ENV"):
+        kwargs["app_env"] = os.getenv("APP_ENV")
     if os.getenv("JWT_SECRET"):
         kwargs["jwt_secret"] = os.getenv("JWT_SECRET")
     elif os.getenv("HORIZON_JWT_SECRET"):
@@ -330,6 +337,8 @@ def load_settings() -> Settings:
             secret_file = BASE_DIR / "data" / ".jwt_secret"
             try:
                 if secret_file.exists():
+                    # Keep persisted development signing material owner-readable only.
+                    os.chmod(secret_file, 0o600)
                     val = secret_file.read_text(encoding="utf-8").strip()
                     if len(val) >= 32 and val.lower() not in {
                         "password123", "secret", "admin", "reconx", "changeme", "test",
@@ -344,13 +353,15 @@ def load_settings() -> Settings:
                     fd = os.open(str(secret_file), flags, 0o600)
                     with os.fdopen(fd, "w", encoding="utf-8") as f:
                         f.write(new_sec)
+                    os.chmod(secret_file, 0o600)
                     kwargs["jwt_secret"] = new_sec
-            except Exception:
-                kwargs["jwt_secret"] = secrets.token_hex(32)
+            except Exception as exc:
+                raise RuntimeError(
+                    "Unable to securely read or create the development JWT secret file; "
+                    "correct its permissions or provide JWT_SECRET."
+                ) from exc
     if os.getenv("LOG_LEVEL"):
         kwargs["log_level"] = os.getenv("LOG_LEVEL")
-    if os.getenv("APP_ENV"):
-        kwargs["app_env"] = os.getenv("APP_ENV")
     debug_env = os.getenv("DEBUG")
     if debug_env is not None:
         kwargs["debug"] = debug_env.lower() in ("true", "1", "yes")

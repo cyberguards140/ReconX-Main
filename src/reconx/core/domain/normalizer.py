@@ -10,7 +10,10 @@ import logging
 import re
 from urllib.parse import urlparse
 import idna
-import tldextract
+try:
+    import tldextract
+except ImportError:
+    tldextract = None
 
 from reconx.core.domain.models import DomainInfo
 
@@ -21,9 +24,18 @@ class DomainNormalizer:
     """Authoritative, offline-capable Public Suffix List normalizer and validator."""
 
     LABEL_REGEX = re.compile(r"^[a-zA-Z0-9](?:[a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?$")
+    _MULTI_LABEL_PUBLIC_SUFFIXES = frozenset({
+        "co.uk", "org.uk", "gov.uk", "ac.uk", "net.uk",
+        "com.au", "net.au", "org.au", "edu.au",
+        "co.jp", "ne.jp", "or.jp", "co.nz", "com.br", "co.in", "com.cn", "co.za",
+    })
 
     def __init__(self, cache_dir: str | None = None) -> None:
         """Initialize TLDExtract with offline bundled data and optional cache dir."""
+        if tldextract is None:
+            logger.warning("tldextract unavailable; using built-in offline suffix fallback")
+            self._extractor = None
+            return
         try:
             # Use bundled suffix list (no network fetch)
             self._extractor = tldextract.TLDExtract(
@@ -34,6 +46,24 @@ class DomainNormalizer:
         except Exception as exc:
             logger.warning(f"Failed to initialize offline tldextract, using default: {exc}")
             self._extractor = tldextract.TLDExtract(cache_dir=cache_dir)
+
+    @classmethod
+    def _fallback_extract(cls, canonical_ascii: str) -> tuple[str, str, str, str]:
+        """Extract (subdomain, domain_label, suffix, root_domain) without tldextract."""
+        parts = [p for p in canonical_ascii.split(".") if p]
+        if len(parts) < 2:
+            return "", canonical_ascii, "", canonical_ascii
+        if len(parts) >= 3 and ".".join(parts[-2:]) in cls._MULTI_LABEL_PUBLIC_SUFFIXES:
+            suffix = ".".join(parts[-2:])
+            domain_label = parts[-3]
+            subdomain = ".".join(parts[:-3])
+            root_domain = f"{domain_label}.{suffix}"
+            return subdomain, domain_label, suffix, root_domain
+        suffix = parts[-1]
+        domain_label = parts[-2]
+        subdomain = ".".join(parts[:-2])
+        root_domain = f"{domain_label}.{suffix}"
+        return subdomain, domain_label, suffix, root_domain
 
     def extract_hostname(self, input_val: str) -> str:
         """Extract clean hostname from raw input (handling URLs, ports, trailing dots, whitespace)."""
@@ -117,28 +147,21 @@ class DomainNormalizer:
         is_valid_syntax = self.validate_syntax(canonical_ascii)
 
         # PSL extraction
-        ext = self._extractor(canonical_ascii)
-        subdomain = ext.subdomain
-        domain_label = ext.domain
-        suffix = ext.suffix
-        root_domain = ext.registered_domain
-
-        if has_wildcard_prefix:
-            subdomain = f"*.{subdomain}" if subdomain else "*"
+        if self._extractor is not None:
+            ext = self._extractor(canonical_ascii)
+            subdomain = ext.subdomain
+            domain_label = ext.domain
+            suffix = ext.suffix
+            root_domain = getattr(ext, "top_domain_under_public_suffix", None) or ext.registered_domain
+        else:
+            subdomain, domain_label, suffix, root_domain = self._fallback_extract(canonical_ascii)
 
         # If PSL did not identify a registered domain (e.g. single label or invalid), infer fallback
         if not root_domain:
-            if "." in canonical_ascii:
-                parts = canonical_ascii.split(".")
-                root_domain = ".".join(parts[-2:])
-                domain_label = parts[-2]
-                suffix = parts[-1]
-                subdomain = ".".join(parts[:-2])
-            else:
-                root_domain = canonical_ascii
-                domain_label = canonical_ascii
-                suffix = ""
-                subdomain = ""
+            subdomain, domain_label, suffix, root_domain = self._fallback_extract(canonical_ascii)
+
+        if has_wildcard_prefix:
+            subdomain = f"*.{subdomain}" if subdomain else "*"
 
         # Determine if this domain itself is a root domain
         is_root = (canonical_ascii == root_domain) or (not subdomain)

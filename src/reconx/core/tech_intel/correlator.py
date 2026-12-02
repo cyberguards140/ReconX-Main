@@ -133,7 +133,8 @@ class TechnologyCorrelator:
             ev_list: List[TechEvidenceRecord] = b["ev_list"]
             active_ev = [e for e in ev_list if not e.is_rejected]
 
-            det_id = f"tdet-{hashlib.sha256(f'{session_id}:{b['app_origin']}:{ident.tech_id}'.encode('utf-8')).hexdigest()[:12]}"
+            app_origin = b["app_origin"]
+            det_id = f"tdet-{hashlib.sha256(f'{session_id}:{app_origin}:{ident.tech_id}'.encode('utf-8')).hexdigest()[:12]}"
             for e in ev_list:
                 e.detection_id = det_id
                 if det_id in rejected_ev_ids:

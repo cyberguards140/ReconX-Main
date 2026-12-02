@@ -56,12 +56,14 @@ htmlcov/
 *.sqlite3
 
 # Local environment & secrets
+data/.jwt_secret
 .env
 .env.local
 .env.*.local
 *.pem
 *.key
 *.cert
+reportsusertested.zip
 
 # Runtime logs and scan outputs
 *.log

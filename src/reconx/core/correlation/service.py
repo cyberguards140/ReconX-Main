@@ -78,11 +78,31 @@ class CorrelationService:
         repository: Optional[CorrelationRepository] = None,
         rule_registry: Optional[CorrelationRuleRegistry] = None,
     ) -> None:
-        self.repository = repository or CorrelationRepository()
+        self._repository = repository
         self.rule_registry = rule_registry or CorrelationRuleRegistry()
-        self.repository.sync_rules(self.rule_registry.list_rules())
-        self.repository.upsert_source_lineage(SOURCE_LINEAGE_CATALOG)
+        self._bootstrapped = False
         self._cancelled_jobs: set[str] = set()
+        if repository is not None:
+            self._ensure_bootstrapped()
+
+    def _ensure_bootstrapped(self) -> None:
+        if self._repository is None:
+            self._repository = CorrelationRepository()
+        if not self._bootstrapped:
+            self._repository.sync_rules(self.rule_registry.list_rules())
+            self._repository.upsert_source_lineage(SOURCE_LINEAGE_CATALOG)
+            self._bootstrapped = True
+
+    @property
+    def repository(self) -> CorrelationRepository:
+        self._ensure_bootstrapped()
+        assert self._repository is not None
+        return self._repository
+
+    @repository.setter
+    def repository(self, value: CorrelationRepository) -> None:
+        self._repository = value
+        self._bootstrapped = False
 
     # ------------------------------------------------------------------
     # Rule Management

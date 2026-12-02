@@ -16,7 +16,7 @@ from reconx.core.tools.definitions import (
     ToolHealthReport,
     VersionStatus,
 )
-from reconx.core.tools.discovery import ExecutableDiscoveryService
+from reconx.core.tools.discovery import ExecutableDiscoveryService, is_projectdiscovery_httpx
 from reconx.core.tools.versioning import VersionDetectionService
 
 
@@ -42,6 +42,14 @@ class ToolHealthManager:
             custom_path=custom_path or definition.executable.custom_path,
             search_paths=definition.executable.search_paths,
         )
+        if inst_status == InstallationStatus.INSTALLED and path and definition.id == "httpx":
+            if not is_projectdiscovery_httpx(path):
+                inst_status = InstallationStatus.MISSING
+                disc_err = (
+                    f"Binary at '{path}' is not ProjectDiscovery httpx "
+                    "(Python httpx CLI collision rejected)"
+                )
+                path = None
 
         checks.append(
             HealthCheckResult(

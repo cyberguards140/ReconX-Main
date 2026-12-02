@@ -43,7 +43,17 @@ class GraphExplorerService:
     """Orchestrates unified graph projections, evidence inspection, bounded traversal, paths, history, views & exports."""
 
     def __init__(self, repository: Optional[GraphVisualizationRepository] = None) -> None:
-        self.repository = repository or GraphVisualizationRepository()
+        self._repository = repository
+
+    @property
+    def repository(self) -> GraphVisualizationRepository:
+        if self._repository is None:
+            self._repository = GraphVisualizationRepository()
+        return self._repository
+
+    @repository.setter
+    def repository(self, value: GraphVisualizationRepository) -> None:
+        self._repository = value
 
     def _load(
         self,

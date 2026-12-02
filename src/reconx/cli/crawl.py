@@ -34,7 +34,7 @@ def start_crawl(
     target: str = typer.Argument(..., help="Target URL or hostname to crawl"),
     profile: Optional[str] = typer.Option(None, "--profile", "-P", help="Predefined crawl profile name"),
     depth: int = typer.Option(3, "--depth", "-d", help="Maximum crawl depth"),
-    max_urls: int = typer.Option(100, "--max-urls", "-u", help="Maximum URLs to discover and process"),
+    max_urls: int = typer.Option(100, "--max-urls", "--max-pages", "-u", help="Maximum URLs to discover and process"),
     max_per_host: int = typer.Option(50, "--max-per-host", help="Maximum URLs per host"),
     concurrency: int = typer.Option(5, "--concurrency", "-c", help="Concurrent fetch workers"),
     rate_limit: float = typer.Option(10.0, "--rate-limit", "-r", help="Max requests per second"),

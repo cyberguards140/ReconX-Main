@@ -92,13 +92,32 @@ class ToolHealthService:
         updater: Optional[UpdateAndAdvisoryIntelligence] = None,
     ) -> None:
         self.catalogue = catalogue or ToolInventoryCatalogue()
-        self.repository = repository or ToolHealthRepository()
+        self._repository = repository
         self.updater = updater or UpdateAndAdvisoryIntelligence()
         self._mem_sessions: Dict[str, ToolHealthSession] = {}
         self._cancelled_ids: set[str] = set()
-        # Sync compatibility policies cleanly on init
-        policies = [CompatibilityEvaluator.build_policy(e) for e in self.catalogue.list_entries()]
-        self.repository.sync_policies(policies)
+        self._bootstrapped = False
+        if repository is not None:
+            self._ensure_bootstrapped()
+
+    def _ensure_bootstrapped(self) -> None:
+        if self._repository is None:
+            self._repository = ToolHealthRepository()
+        if not self._bootstrapped:
+            policies = [CompatibilityEvaluator.build_policy(e) for e in self.catalogue.list_entries()]
+            self._repository.sync_policies(policies)
+            self._bootstrapped = True
+
+    @property
+    def repository(self) -> ToolHealthRepository:
+        self._ensure_bootstrapped()
+        assert self._repository is not None
+        return self._repository
+
+    @repository.setter
+    def repository(self, value: ToolHealthRepository) -> None:
+        self._repository = value
+        self._bootstrapped = False
 
     def attempt_auto_update(self, tool_id: str) -> None:
         """Explicitly rejects any automated tool installation or binary upgrade."""

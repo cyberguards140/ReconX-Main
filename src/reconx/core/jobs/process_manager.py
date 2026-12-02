@@ -197,10 +197,16 @@ class ProcessManager:
             )
             timed_out = True
             await ProcessManager.terminate_process_group(proc.pid)
+            # Reap the leader after terminating the process group so returncode is populated.
+            await proc.wait()
         except asyncio.CancelledError:
             logger.info(f"Process {command[0]} was cancelled. Terminating process group.")
             cancelled = True
             await ProcessManager.terminate_process_group(proc.pid)
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=0.5)
+            except Exception:
+                pass
             raise
         finally:
             # Ensure reader tasks finish capturing buffered data without hanging
@@ -326,6 +332,7 @@ class ProcessManager:
                 return
             await asyncio.sleep(0.1)
 
+        descendants |= ProcessManager._find_descendants(pid)
         for dpid in descendants:
             try:
                 os.kill(dpid, signal.SIGKILL)

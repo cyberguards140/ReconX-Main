@@ -89,7 +89,8 @@ class ConflictDetectionEngine:
                 elif not f.source_provider and age < cfg.stale_provider_days:
                     has_fresh_local = True
 
-            conflict_id = f"cconf_{stable_hash_hex(f'{workspace_id}:{subj}:{dim}:{'|'.join(sorted(by_val.keys()))}', 16)}"
+            sorted_vals = "|".join(sorted(by_val.keys()))
+            conflict_id = f"cconf_{stable_hash_hex(f'{workspace_id}:{subj}:{dim}:{sorted_vals}', 16)}"
             explanations: List[str] = []
             severity = ConflictSeverityClass.MEDIUM_DIVERGENCE
             res_state = ConflictResolutionState.OPEN

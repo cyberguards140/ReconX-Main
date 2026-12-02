@@ -590,3 +590,23 @@ def test_api_domain_routes():
     val_body = res_val.json()
     assert val_body["is_valid"] is True
     assert val_body["in_scope"] is True
+
+
+def test_domain_normalizer_offline_fallback_without_tldextract(monkeypatch):
+    """Verify DomainNormalizer works cleanly even when optional tldextract is unavailable."""
+    from reconx.core.domain import normalizer as norm_mod
+
+    monkeypatch.setattr(norm_mod, "tldextract", None)
+    dn = norm_mod.DomainNormalizer()
+    assert dn._extractor is None
+
+    info = dn.normalize("*.api.corp.example.co.uk")
+    assert info.root_domain == "example.co.uk"
+    assert info.domain == "example"
+    assert info.suffix == "co.uk"
+    assert info.subdomain == "*.api.corp"
+    assert info.is_root is False
+
+    root_info = dn.normalize("example.com")
+    assert root_info.root_domain == "example.com"
+    assert root_info.is_root is True

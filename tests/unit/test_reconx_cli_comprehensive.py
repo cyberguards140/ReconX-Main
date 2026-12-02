@@ -138,60 +138,153 @@ def test_cli_web_probe(mock_probe):
     assert "Example Domain" in res.output
 
 
-@patch("reconx.core.recon.crawler_discovery.CrawlerDiscoveryEngine.crawl", new_callable=AsyncMock)
-def test_cli_crawl_commands(mock_crawl):
-    mock_crawl.return_value = {
-        "root_url": "https://example.com",
-        "pages_visited": 3,
-        "endpoints": [{"path": "/login", "url": "https://example.com/login", "status": 200, "content_type": "text/html"}],
-        "forms": [{"page_url": "https://example.com/login", "action": "/login", "method": "POST", "inputs": ["username", "password"]}],
-        "parameters": [{"name": "q", "endpoints": ["/search"]}],
-        "api_routes": ["/api/v1/users"],
-        "scripts": ["https://example.com/app.js"],
-        "external_links": ["https://partner.com"],
-        "static_assets": ["/logo.png"],
-    }
-    res_start = runner.invoke(app, ["crawl", "start", "example.com", "--max-pages", "5"])
-    assert res_start.exit_code == 0
-    assert "/login" in res_start.output
+def test_cli_crawl_commands():
+    from reconx.cli.crawl import crawl_service
+    from reconx.core.crawler.models import (
+        CrawlConfig,
+        CrawlSession,
+        DiscoveredResource,
+        FormField,
+        FormMetadata,
+        LinkObservation,
+        LinkType,
+        ResourceCategory,
+    )
 
-    res_forms = runner.invoke(app, ["crawl", "forms", "example.com"])
-    assert res_forms.exit_code == 0
-    assert "username" in res_forms.output
+    cfg = CrawlConfig(target="https://example.com", max_urls=5)
+    sess = CrawlSession(
+        session_id="crawl_cli_test",
+        target="https://example.com",
+        config=cfg,
+        status="completed",
+        urls_discovered=3,
+        urls_processed=3,
+    )
+    resources = [
+        DiscoveredResource(
+            resource_id="res_1",
+            url="https://example.com/login",
+            normalized_url="https://example.com/login",
+            status_code=200,
+            content_type="text/html",
+            category=ResourceCategory.HTML_PAGE,
+        ),
+        DiscoveredResource(
+            resource_id="res_2",
+            url="https://example.com/api/v1/users",
+            normalized_url="https://example.com/api/v1/users",
+            status_code=200,
+            content_type="application/json",
+            category=ResourceCategory.APPLICATION_API,
+        ),
+    ]
+    forms = [
+        FormMetadata(
+            form_id="frm_1",
+            action="/login",
+            normalized_action="https://example.com/login",
+            method="POST",
+            inputs=[FormField(name="username"), FormField(name="password")],
+            associated_page_url="https://example.com/login",
+        )
+    ]
+    links = [
+        LinkObservation(
+            source_url="https://example.com",
+            target_url="https://example.com/api/v1/users",
+            normalized_target_url="https://example.com/api/v1/users",
+            link_type=LinkType.ANCHOR,
+            element="a",
+            attribute="href",
+            is_internal=True,
+        )
+    ]
+    with (
+        patch.object(crawl_service, "execute_crawl", new=AsyncMock(return_value=sess)),
+        patch.object(crawl_service, "get_resources", return_value=resources),
+        patch.object(crawl_service, "get_forms", return_value=forms),
+        patch.object(crawl_service, "get_links", return_value=links),
+    ):
+        res_start = runner.invoke(app, ["crawl", "start", "example.com", "--max-pages", "5"])
+        assert res_start.exit_code == 0
+        assert "/login" in res_start.output
 
-    res_api = runner.invoke(app, ["crawl", "api-references", "example.com"])
-    assert res_api.exit_code == 0
-    assert "/api/v1/users" in res_api.output
+        res_forms = runner.invoke(app, ["crawl", "forms", "example.com"])
+        assert res_forms.exit_code == 0
+        assert "username" in res_forms.output
+
+        res_urls = runner.invoke(app, ["crawl", "urls", "example.com"])
+        assert res_urls.exit_code == 0
+        assert "/api/v1/users" in res_urls.output
 
 
-@patch("reconx.core.recon.js_intel.JavaScriptIntelligenceEngine.analyze_script_url", new_callable=AsyncMock)
-def test_cli_js_commands(mock_js):
-    mock_js.return_value = {
-        "script_url": "https://example.com/bundle.js",
-        "filename": "bundle.js",
-        "size_bytes": 1024,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "has_source_map": True,
-        "source_map_url": "https://example.com/bundle.js.map",
-        "extracted_endpoints": ["/api/v1/auth", "/api/v1/data"],
-        "extracted_routes": [{"route": "/dashboard", "status": "UNVERIFIED_STATIC_OBSERVATION"}],
-        "extracted_parameters": ["token", "userId"],
-        "detected_libraries": ["React", "Axios"],
-        "config_keys": [{"key": "apiKey", "value_preview": "[REDACTED]"}],
-        "classification": "UNVERIFIED_STATIC_OBSERVATION",
-    }
-    res_an = runner.invoke(app, ["js", "analyze", "https://example.com/bundle.js"])
-    assert res_an.exit_code == 0
-    assert "bundle.js" in res_an.output
-    assert "React" in res_an.output
+def test_cli_js_commands():
+    from reconx.cli.js import js_intelligence_service
+    from reconx.core.js.models import (
+        ApplicationArchitecture,
+        EndpointCategory,
+        ExtractedEndpoint,
+        FrontendFramework,
+        JsAnalysisSession,
+        JsCrawlConfig,
+        ReferenceConfidence,
+        SourceMapObservation,
+        SpaArchitectureObservation,
+    )
 
-    res_ep = runner.invoke(app, ["js", "endpoints", "https://example.com/bundle.js"])
-    assert res_ep.exit_code == 0
-    assert "/api/v1/auth" in res_ep.output
+    cfg = JsCrawlConfig(target="https://example.com/bundle.js")
+    sess = JsAnalysisSession(
+        session_id="js_cli_test",
+        target="https://example.com/bundle.js",
+        config=cfg,
+        scripts_analyzed=1,
+        endpoints_discovered=2,
+        routes_discovered=1,
+        sourcemaps_discovered=1,
+        frameworks_identified=["React", "Axios"],
+        architecture=SpaArchitectureObservation(
+            target="https://example.com/bundle.js",
+            architecture_type=ApplicationArchitecture.CLIENT_RENDERED_SPA,
+            routing_type="history_api",
+            frameworks_detected=[FrontendFramework.REACT],
+        ),
+    )
+    endpoints = [
+        ExtractedEndpoint(
+            endpoint_id="ep_1",
+            normalized_url="/api/v1/auth",
+            category=EndpointCategory.REST_API,
+            http_method="POST",
+            source_script_url="https://example.com/bundle.js",
+            confidence=ReferenceConfidence.HIGH,
+        )
+    ]
+    sourcemaps = [
+        SourceMapObservation(
+            source_map_id="sm_1",
+            source_script_url="https://example.com/bundle.js",
+            source_map_url="https://example.com/bundle.js.map",
+            source_paths=["src/App.tsx"],
+            is_collected=True,
+        )
+    ]
+    with (
+        patch.object(js_intelligence_service, "analyze_target", new=AsyncMock(return_value=sess)),
+        patch.object(js_intelligence_service, "get_endpoints", return_value=endpoints),
+        patch.object(js_intelligence_service, "get_sourcemaps", return_value=sourcemaps),
+    ):
+        res_an = runner.invoke(app, ["js", "analyze", "https://example.com/bundle.js"])
+        assert res_an.exit_code == 0
+        assert "bundle.js" in res_an.output
+        assert "React" in res_an.output
 
-    res_sm = runner.invoke(app, ["js", "sourcemaps", "https://example.com/bundle.js"])
-    assert res_sm.exit_code == 0
-    assert "bundle.js.map" in res_sm.output
+        res_ep = runner.invoke(app, ["js", "endpoints", "https://example.com/bundle.js"])
+        assert res_ep.exit_code == 0
+        assert "/api/v1/auth" in res_ep.output
+
+        res_sm = runner.invoke(app, ["js", "sourcemaps", "https://example.com/bundle.js", "--format", "json"])
+        assert res_sm.exit_code == 0
+        assert "bundle.js.map" in res_sm.output
 
 
 @patch("reconx.core.recon.fuzzing_engine.FuzzingEngine.fuzz", new_callable=AsyncMock)

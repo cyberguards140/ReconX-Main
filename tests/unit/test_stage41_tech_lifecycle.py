@@ -386,7 +386,7 @@ def test_stage41_complete_52_parameter_parity_booleans_and_guards():
         else:
             assert fl_off[pid].value is False and fl_off[pid].source == ConfigValueSource.EXPLICITLY_OFF
 
-    dash = Path("/data/home/Downloads/ReconX/src/reconx/dashboard/reconx-dashboard-v2.html").read_text(encoding="utf-8")
+    dash = (Path(__file__).resolve().parents[2] / "src" / "reconx" / "dashboard" / "reconx-dashboard-v2.html").read_text(encoding="utf-8")
     m = re.search(r"const TOOL_PARAMETER_CATALOG = (\{.*?\});\s*$", dash, flags=re.MULTILINE)
     cat = json.loads(m.group(1))
     assert "tech_lifecycle" in cat
@@ -455,7 +455,7 @@ def test_stage41_rest_api_auth_routes_and_dashboard_v2(tmp_path):
     finally:
         fastapi_app.dependency_overrides.clear()
 
-    dash = Path("/data/home/Downloads/ReconX/src/reconx/dashboard/reconx-dashboard-v2.html").read_text(encoding="utf-8")
+    dash = (Path(__file__).resolve().parents[2] / "src" / "reconx" / "dashboard" / "reconx-dashboard-v2.html").read_text(encoding="utf-8")
     for marker in (
         "stage41LifecycleSection",
         "Tech Lifecycle & EOL (Stage 41)",

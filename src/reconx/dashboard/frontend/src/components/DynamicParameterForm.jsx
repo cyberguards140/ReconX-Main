@@ -73,7 +73,7 @@ export default function DynamicParameterForm({
         // Safe type-specific empty defaults
         switch (param.type) {
           case 'boolean':
-            initial[param.name] = false;
+            initial[param.name] = undefined;
             break;
           case 'array':
             initial[param.name] = [];
@@ -201,10 +201,13 @@ export default function DynamicParameterForm({
     setGeneralSuccess(null);
 
     try {
+      const payload = Object.fromEntries(
+        Object.entries(formValues).filter(([, v]) => v !== undefined)
+      );
       const result = await validateOperationParameters(
         schema.capability_id,
         schema.operation_id,
-        formValues
+        payload
       );
 
       const fieldErrors = {};
@@ -260,10 +263,13 @@ export default function DynamicParameterForm({
     setExecutionResult(null);
 
     try {
+      const payload = Object.fromEntries(
+        Object.entries(formValues).filter(([, v]) => v !== undefined)
+      );
       const response = await executeOperation(
         schema.capability_id,
         schema.operation_id,
-        formValues,
+        payload,
         projectId
       );
 
@@ -337,29 +343,36 @@ export default function DynamicParameterForm({
 
         {/* Control element selection */}
         <div className="relative mt-1">
-          {/* BOOLEAN TOGGLE */}
+          {/* TRI-STATE BOOLEAN CONTROL (Default / Enabled / Disabled) */}
           {param.type === 'boolean' ? (
-            <div className="flex items-center gap-3 pt-1">
-              <button
-                type="button"
-                id={`param-${param.name}`}
-                role="switch"
-                aria-checked={Boolean(value)}
-                disabled={readOnly}
-                onClick={() => handleFieldChange(param.name, !value)}
-                className={`w-11 h-6 rounded-full transition-colors relative flex items-center p-0.5 focus:outline-none focus:ring-1 focus:ring-cyan-500 ${
-                  value ? 'bg-cyan-600' : 'bg-gray-700'
-                } ${readOnly ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white transition-transform transform ${
-                    value ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-              <span className="text-xs text-gray-300 font-medium">
-                {value ? 'Enabled' : 'Disabled'}
-              </span>
+            <div
+              id={`param-${param.name}`}
+              role="group"
+              aria-label={param.label}
+              data-state={value === true ? 'true' : value === false ? 'false' : 'unset'}
+              className="inline-flex items-center gap-1 rounded-md border border-gray-800 bg-gray-950 p-0.5 mt-1"
+            >
+              {[
+                { label: 'Default', val: undefined, activeCls: 'bg-gray-700 text-gray-100' },
+                { label: 'Enabled', val: true, activeCls: 'bg-cyan-600 text-white' },
+                { label: 'Disabled', val: false, activeCls: 'bg-rose-700 text-white' },
+              ].map((opt) => {
+                const isSelected = value === opt.val;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    disabled={readOnly}
+                    aria-pressed={isSelected}
+                    onClick={() => handleFieldChange(param.name, opt.val)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
+                      isSelected ? opt.activeCls : 'text-gray-400 hover:text-gray-200'
+                    } ${readOnly ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           ) : param.type === 'enum' ? (
             /* ENUM SELECT */

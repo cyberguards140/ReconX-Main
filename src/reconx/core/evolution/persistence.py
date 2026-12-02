@@ -538,7 +538,8 @@ class EvolutionRepository:
                 },
             )
             for p in presence_updates:
-                pid = f"hpr_{stable_digest(f'{comp.current_snapshot_id}:{p['canonical_id']}', 16)}"
+                canon_id = p["canonical_id"]
+                pid = f"hpr_{stable_digest(f'{comp.current_snapshot_id}:{canon_id}', 16)}"
                 conn.execute(
                     text("""
                         INSERT INTO hist_presence_records (
