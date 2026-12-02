@@ -73,7 +73,6 @@ def upgrade() -> None:
             sa.Column('edges_count', sa.Integer(), nullable=False, server_default='0'),
             sa.Column('snapshot_json', sa.Text(), nullable=False, server_default='{}'),
             sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
-            sa.Column('updated_at', sa.DateTime(timezone=True), nullable=True),
         )
 
     # 4. attack_surface_evidence_links
@@ -89,7 +88,6 @@ def upgrade() -> None:
             sa.Column('strength', sa.String(length=32), nullable=False, server_default='OBSERVED'),
             sa.Column('metadata_json', sa.Text(), nullable=False, server_default='{}'),
             sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
-            sa.Column('updated_at', sa.DateTime(timezone=True), nullable=True),
         )
 
     # 5. attack_surface_candidates

@@ -7,7 +7,7 @@ ReconX is an enterprise-grade automated reconnaissance, asset discovery, and off
 ## Features
 
 - **Automated Workflow Orchestration**: Execute multi-phase reconnaissance flows (`full_recon`, `passive_recon`, `web_recon`, custom YAML definitions).
-- **Comprehensive Tool Adapters**: Subfinder, Dnsx, Httpx, Nmap, Gobuster, Nuclei, Katana, etc.
+- **Comprehensive Tool Adapters**: Active reconnaissance adapters for Subfinder, Dnsx, Httpx, Nmap, Gobuster, and Katana (vulnerability scanners such as Nuclei are retired to preserve a pure reconnaissance boundary).
 - **Unified Attack Surface & Asset Graph**: Asset relationship modeling, deduplication, confidence scoring, and correlation.
 - **Extensible Security Plugin Architecture**: 900+ recon, scanning, OSINT, cloud, and API vulnerability plugins.
 - **REST & WebSocket API**: Full FastAPI server with real-time event streaming and health observability.
@@ -42,30 +42,41 @@ python -m reconx.cli.main doctor
 
 ### 3. Usage Examples
 
-#### Start a Reconnaissance Scan
+#### Plan or Execute a Reconnaissance Workflow
 ```bash
-reconx scan start --project "Default" --target "example.com" --workflow "full_recon"
+reconx workflow list
+reconx workflow plan domain_recon example.com
+reconx workflow run domain_recon example.com
+```
+
+#### Quick Single-Tool Scan & Recent Scans
+```bash
+reconx scan list
+reconx scan quick example.com --tool httpx
 ```
 
 #### List Projects & Assets
 ```bash
 reconx project list
-reconx assets list --target "example.com"
+reconx assets list
+reconx assets risk
 ```
 
 #### Launch API & Web Dashboard
 ```bash
-# Terminal Dashboard summary
-reconx dashboard
+# Check Web Dashboard server status
+reconx dashboard status
 
-# Launch Web Dashboard Server
-reconx dashboard --web --port 8000
+# Launch Web Dashboard Server and REST API
+reconx dashboard start --port 8000 --browser
+# or launch only the FastAPI backend
+reconx api --host 127.0.0.1 --port 8000
 ```
 
 #### Manage Plugins
 ```bash
 reconx plugins list
-reconx plugins run --name subfinder --target example.com
+reconx plugins run subfinder example.com
 ```
 
 ---

@@ -133,6 +133,10 @@ class BaseUniversalAdapter(BaseToolAdapter, UniversalToolAdapter):
 
     async def execute(self, context: ExecutionContext) -> ProcessResult:
         """Execute process with UniversalProcessManager using token array and process isolation."""
+        if getattr(self, "is_retired", False):
+            raise ValueError(
+                f"Tool '{self.id}' is retired and prohibited in ReconX pure reconnaissance mode"
+            )
         self.refresh_installation_status()
 
         if not self.metadata.installed:

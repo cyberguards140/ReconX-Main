@@ -2,7 +2,10 @@
 
 ## Basic Invocation
 ```bash
-reconx run --workflow default_scan --target 192.168.1.1
+reconx workflow list
+reconx workflow plan domain_recon example.com
+reconx workflow run domain_recon example.com
+reconx scan quick example.com --tool httpx
 ```
 
 ## System Checks

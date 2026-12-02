@@ -765,6 +765,13 @@ class NucleiAdapter(BaseUniversalAdapter):
         super().__init__(meta)
         self.is_retired = True
 
+    def refresh_installation_status(self) -> tuple[bool, str | None, str | None]:
+        """Retired tools must never report active executable readiness."""
+        self.metadata.installed = False
+        self.metadata.executable_path = None
+        self.metadata.version = None
+        return False, None, None
+
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         raise ValueError(
             "Nuclei is retired: vulnerability scanners and exploit tools are prohibited in ReconX v3.0 pure reconnaissance architecture."

@@ -439,3 +439,34 @@ def test_httpx_discovery_and_health_rejects_python_httpx(tmp_path):
     assert report.overall_health == HealthStatus.UNHEALTHY
     assert report.execution_readiness == ExecutionReadinessStatus.BLOCKED
     assert adapter.metadata.installed is False
+
+
+def test_tool_catalog_parameter_count_parity_and_nuclei_policy(auth_client):
+    """Verify ToolRegistry and UniversalParameterRegistry agree on total_parameters and Nuclei retirement."""
+    from reconx.core.parameters.registry import parameter_registry
+
+    tools = tool_registry.list_tools(include_previews=True)
+    assert len(tools) == 23
+    for entry in tools:
+        schema = parameter_registry.get_schema(entry["id"])
+        assert schema is not None
+        assert entry["total_parameters"] == schema.total_parameters, (
+            f"{entry['id']} catalog total_parameters={entry['total_parameters']} != schema={schema.total_parameters}"
+        )
+
+    nuclei = next(t for t in tools if t["id"] == "nuclei")
+    assert nuclei["is_retired"] is True
+    assert nuclei["integration_status"] == "retired"
+    assert nuclei["policy_status"] == "retired"
+    assert nuclei["total_parameters"] == 0
+
+    api_tools = auth_client.get("/api/v1/tools").json()
+    for api_entry in api_tools:
+        schema = parameter_registry.get_schema(api_entry["id"])
+        assert schema is not None
+        assert api_entry["total_parameters"] == schema.total_parameters
+
+    inv = tool_registry.export_inventory()
+    assert inv["registered_adapters"] == 7
+    assert inv["active_adapters"] == 6
+    assert inv["retired_tools"] >= 5

@@ -23,6 +23,7 @@ class ParameterPersistenceManager:
             cfg_dir = os.environ.get("RECONX_CONFIG_DIR", os.path.expanduser("~/.config/reconx/parameters"))
             self.storage_dir = Path(cfg_dir)
 
+    def _ensure_storage_dir(self) -> None:
         try:
             self.storage_dir.mkdir(parents=True, exist_ok=True)
         except Exception as e:
@@ -43,6 +44,7 @@ class ParameterPersistenceManager:
     ) -> bool:
         """Persist a tool's configuration dictionary to disk."""
         try:
+            self._ensure_storage_dir()
             file_path = self._get_file_path(tool_id, preset_name)
             data = {
                 "schema_version": "3.0.0",

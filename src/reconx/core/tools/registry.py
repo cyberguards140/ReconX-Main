@@ -132,7 +132,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "2.16.0",
         "version_command": ["-version"],
         "parameter_registry_id": "subfinder_parameters",
-        "total_parameters": 35,
+        "total_parameters": 30,
     },
     "dnsx": {
         "id": "dnsx",
@@ -152,7 +152,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "1.3.1",
         "version_command": ["-version"],
         "parameter_registry_id": "dnsx_parameters",
-        "total_parameters": 50,
+        "total_parameters": 40,
     },
     "httpx": {
         "id": "httpx",
@@ -172,7 +172,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "1.12.0",
         "version_command": ["-version"],
         "parameter_registry_id": "httpx_parameters",
-        "total_parameters": 159,
+        "total_parameters": 41,
     },
     "nmap": {
         "id": "nmap",
@@ -192,7 +192,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "7.90",
         "version_command": ["--version"],
         "parameter_registry_id": "nmap_parameters",
-        "total_parameters": 87,
+        "total_parameters": 36,
     },
     "gobuster": {
         "id": "gobuster",
@@ -212,7 +212,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "3.6",
         "version_command": ["version"],
         "parameter_registry_id": "gobuster_parameters",
-        "total_parameters": 42,
+        "total_parameters": 27,
     },
     "nuclei": {
         "id": "nuclei",
@@ -252,7 +252,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "1.7.0",
         "version_command": ["-version"],
         "parameter_registry_id": "katana_parameters",
-        "total_parameters": 100,
+        "total_parameters": 36,
     },
     # 16 Level 1 Roadmap Preview Entries
     "amass": {
@@ -273,7 +273,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "4.2.0",
         "version_command": ["-version"],
         "parameter_registry_id": "amass_parameters",
-        "total_parameters": 45,
+        "total_parameters": 4,
     },
     "assetfinder": {
         "id": "assetfinder",
@@ -293,7 +293,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "0.1.1",
         "version_command": ["--version"],
         "parameter_registry_id": "assetfinder_parameters",
-        "total_parameters": 8,
+        "total_parameters": 1,
     },
     "findomain": {
         "id": "findomain",
@@ -313,7 +313,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "9.0.0",
         "version_command": ["--version"],
         "parameter_registry_id": "findomain_parameters",
-        "total_parameters": 24,
+        "total_parameters": 2,
     },
     "chaos": {
         "id": "chaos",
@@ -333,7 +333,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "0.5.0",
         "version_command": ["-version"],
         "parameter_registry_id": "chaos_parameters",
-        "total_parameters": 14,
+        "total_parameters": 2,
     },
     "masscan": {
         "id": "masscan",
@@ -353,7 +353,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "1.3.0",
         "version_command": ["--version"],
         "parameter_registry_id": "masscan_parameters",
-        "total_parameters": 40,
+        "total_parameters": 2,
     },
     "naabu": {
         "id": "naabu",
@@ -373,7 +373,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "2.3.0",
         "version_command": ["-version"],
         "parameter_registry_id": "naabu_parameters",
-        "total_parameters": 56,
+        "total_parameters": 3,
     },
     "theharvester": {
         "id": "theharvester",
@@ -393,7 +393,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "4.4.0",
         "version_command": ["-h"],
         "parameter_registry_id": "theharvester_parameters",
-        "total_parameters": 30,
+        "total_parameters": 2,
     },
     "shodan": {
         "id": "shodan",
@@ -413,7 +413,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "1.30.0",
         "version_command": ["version"],
         "parameter_registry_id": "shodan_parameters",
-        "total_parameters": 25,
+        "total_parameters": 1,
     },
     "nikto": {
         "id": "nikto",
@@ -493,7 +493,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "2.0.0",
         "version_command": ["--version"],
         "parameter_registry_id": "sslscan_parameters",
-        "total_parameters": 32,
+        "total_parameters": 2,
     },
     "wpscan": {
         "id": "wpscan",
@@ -533,7 +533,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "2.1.0",
         "version_command": ["-V"],
         "parameter_registry_id": "ffuf_parameters",
-        "total_parameters": 72,
+        "total_parameters": 26,
     },
     "waybackurls": {
         "id": "waybackurls",
@@ -553,7 +553,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "0.1.0",
         "version_command": ["-h"],
         "parameter_registry_id": "waybackurls_parameters",
-        "total_parameters": 6,
+        "total_parameters": 1,
     },
     "gau": {
         "id": "gau",
@@ -573,7 +573,7 @@ FULL_TOOL_CATALOG: dict[str, dict[str, Any]] = {
         "min_version": "2.2.0",
         "version_command": ["--version"],
         "parameter_registry_id": "gau_parameters",
-        "total_parameters": 19,
+        "total_parameters": 16,
     },
 }
 
@@ -603,16 +603,31 @@ class ToolRegistry:
 
     def _initialize_definitions(self) -> None:
         """Create structured ToolDefinition instances for all 23 catalogued tools."""
+        from reconx.core.parameters.registry import parameter_registry
+
         for tool_id, cat in FULL_TOOL_CATALOG.items():
             adapter = self._adapters.get(tool_id)
-            total_params = cat.get("total_parameters", 0)
+            schema = parameter_registry.get_schema(tool_id)
+            total_params = (
+                schema.total_parameters
+                if schema is not None
+                else cat.get("total_parameters", 0)
+            )
+            param_defs = list(schema.parameters.values()) if schema is not None else []
+            req_params = [p.name for p in param_defs if p.required]
+            opt_params = [p.name for p in param_defs if not p.required]
+            flags = [
+                (p.long_flag or p.short_flag)
+                for p in param_defs
+                if p.is_supported and (p.long_flag or p.short_flag)
+            ]
             param_ref = ParameterRegistryReference(
                 registry_id=cat.get("parameter_registry_id", f"{tool_id}_parameters"),
                 version="3.0.0",
                 total_parameters=total_params,
-                required_parameters=cat.get("required_arguments", ["target"]),
-                optional_parameters=[],
-                supported_flags=[],
+                required_parameters=req_params or cat.get("required_arguments", ["target"]),
+                optional_parameters=opt_params,
+                supported_flags=flags,
             )
 
             defn = ToolDefinition(
@@ -786,7 +801,9 @@ class ToolRegistry:
                     "health_status": health.overall_health.value if health else "unknown",
                     "execution_readiness": health.execution_readiness.value if health else ("ready" if installed else "blocked"),
                     "integration_status": "complete" if tool_id != "nuclei" else "retired",
-                    "parameter_coverage": "partial",
+                    "is_retired": bool(getattr(adapter, "is_retired", False) or cat.get("category") == "retired"),
+                    "policy_status": "retired" if (getattr(adapter, "is_retired", False) or cat.get("category") == "retired") else "active",
+                    "parameter_coverage": "retired" if tool_id == "nuclei" else "partial",
                     "dashboard_integration": "complete" if tool_id == "nmap" else "partial",
                     "parameter_registry_id": param_ref.registry_id if param_ref else f"{tool_id}_parameters",
                     "total_parameters": param_ref.total_parameters if param_ref else cat.get("total_parameters", 0),
@@ -837,8 +854,10 @@ class ToolRegistry:
                         "version_status": health.version_status.value if health else "missing",
                         "health_status": health.overall_health.value if health else ("warning" if bin_path else "unhealthy"),
                         "execution_readiness": "requires_configuration" if (installed or bin_path) else "blocked",
-                        "integration_status": "adapter_missing",
-                        "parameter_coverage": "unverified",
+                        "integration_status": "retired" if cat_info.get("category") == "retired" else "adapter_missing",
+                        "is_retired": cat_info.get("category") == "retired",
+                        "policy_status": "retired" if cat_info.get("category") == "retired" else "active",
+                        "parameter_coverage": "retired" if cat_info.get("category") == "retired" else "unverified",
                         "dashboard_integration": "missing",
                         "parameter_registry_id": param_ref.registry_id if param_ref else f"{tool_id}_parameters",
                         "total_parameters": param_ref.total_parameters if param_ref else cat_info.get("total_parameters", 0),
@@ -864,6 +883,10 @@ class ToolRegistry:
             "installed_tools": installed_count,
             "ready_tools": ready_count,
             "registered_adapters": len(self._adapters),
+            "active_adapters": sum(
+                1 for a in self._adapters.values() if not getattr(a, "is_retired", False)
+            ),
+            "retired_tools": sum(1 for t in tools if t.get("is_retired")),
             "tools": tools,
         }
 

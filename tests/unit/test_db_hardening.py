@@ -105,13 +105,19 @@ async def test_stepwise_migration_downgrade_and_reupgrade(tmp_path: Path):
     )
     assert mig_down.returncode == 0, f"Downgrade -1 failed: {mig_down.stderr}"
 
-    # Verify head (Stage 49 wf49_*) tables were dropped while previous revision tables remain
+    # Verify head (p400_41) updated_at columns were dropped while prior tables remain
     engine = create_async_engine(db_url)
     async with engine.connect() as conn:
         tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
-        assert "wf49_workflows" not in tables
-        assert "wf49_executions" not in tables
-        assert "wf49_reports" not in tables
+        snap_cols = await conn.run_sync(
+            lambda sync_conn: {c["name"] for c in inspect(sync_conn).get_columns("attack_surface_snapshots")}
+        )
+        link_cols = await conn.run_sync(
+            lambda sync_conn: {c["name"] for c in inspect(sync_conn).get_columns("attack_surface_evidence_links")}
+        )
+        assert "updated_at" not in snap_cols
+        assert "updated_at" not in link_cols
+        assert "wf49_workflows" in tables
         assert "vis_artifacts" in tables  # Stage 48 (p400_39) table should still exist
         assert "scan_configuration_snapshots" in tables  # p400_07 table should still exist
         assert "assurance_intelligence_states" in tables  # Phase 100 table should still exist
@@ -126,9 +132,17 @@ async def test_stepwise_migration_downgrade_and_reupgrade(tmp_path: Path):
     )
     assert mig_up2.returncode == 0, f"Re-upgrade failed: {mig_up2.stderr}"
 
-    # Verify head and prior provenance tables restored
+    # Verify head columns and prior provenance tables restored
     async with engine.connect() as conn:
         tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
+        snap_cols = await conn.run_sync(
+            lambda sync_conn: {c["name"]: c for c in inspect(sync_conn).get_columns("attack_surface_snapshots")}
+        )
+        link_cols = await conn.run_sync(
+            lambda sync_conn: {c["name"]: c for c in inspect(sync_conn).get_columns("attack_surface_evidence_links")}
+        )
+        assert "updated_at" in snap_cols and snap_cols["updated_at"]["nullable"] is False
+        assert "updated_at" in link_cols and link_cols["updated_at"]["nullable"] is False
         assert "wf49_workflows" in tables
         assert "wf49_executions" in tables
         assert "wf49_reports" in tables

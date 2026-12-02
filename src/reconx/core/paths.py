@@ -14,6 +14,7 @@ REPORTS_DIR = PRODUCT_DIR / "reports"
 OUTPUTS_DIR = PRODUCT_DIR / "outputs"
 LOGS_DIR = PRODUCT_DIR / "logs"
 
-# Ensure runtime directories exist
-for p in [REPORTS_DIR, OUTPUTS_DIR, LOGS_DIR]:
-    p.mkdir(parents=True, exist_ok=True)
+def ensure_runtime_dirs() -> None:
+    """Create default runtime output directories on demand."""
+    for p in (REPORTS_DIR, OUTPUTS_DIR, LOGS_DIR):
+        p.mkdir(parents=True, exist_ok=True)

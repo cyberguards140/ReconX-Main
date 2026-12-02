@@ -61,7 +61,6 @@ class EvidenceManager:
         self.base_dir = Path(base_dir)
         self.raw_dir = self.base_dir / "raw_outputs"
         self.manifest_dir = self.base_dir / "manifests"
-        self._ensure_directories()
 
     def _ensure_directories(self) -> None:
         """Create evidence storage directories with owner-restricted permissions (0o700)."""
