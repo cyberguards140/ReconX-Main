@@ -89,10 +89,10 @@ def test_coverage_audit_metrics():
     """Verify global coverage audit across all tools."""
     audit = parameter_registry.get_coverage_audit()
     assert audit["total_registered_tools"] == 23
-    assert audit["total_catalogued_parameters"] == 272
-    assert audit["total_boolean_switches"] == 144
-    assert audit["total_supported_parameters"] == 263
-    assert audit["total_unsupported_parameters"] == 14
+    assert audit["total_catalogued_parameters"] == 300
+    assert audit["total_boolean_switches"] == 153
+    assert audit["total_supported_parameters"] == 290
+    assert audit["total_unsupported_parameters"] == 15
     assert audit["overall_supported_percentage"] > 95.0
 
 
@@ -377,7 +377,7 @@ def test_api_parameter_endpoints():
         assert res.status_code == 200
         cov_data = res.json()
         assert cov_data["total_registered_tools"] == 23
-        assert cov_data["total_catalogued_parameters"] == 272
+        assert cov_data["total_catalogued_parameters"] == 300
     finally:
         fastapi_app.dependency_overrides.pop(get_current_user, None)
         fastapi_app.dependency_overrides.pop(require_operator, None)
@@ -438,7 +438,7 @@ def test_cli_parameter_coverage_command():
     assert result.exit_code == 0
     assert "ReconX Universal Parameter Coverage Audit" in result.stdout
     assert "total" in result.stdout.lower()
-    assert "272" in result.stdout
+    assert "300" in result.stdout
 
 
 # ==============================================================================

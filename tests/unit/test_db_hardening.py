@@ -95,17 +95,34 @@ async def test_stepwise_migration_downgrade_and_reupgrade(tmp_path: Path):
     )
     assert mig_up1.returncode == 0, f"Initial upgrade failed: {mig_up1.stderr}"
 
-    # 2. Downgrade -1 (from head to previous revision)
+    # 2. Downgrade p400_42 -> p400_41 -> p400_40 and verify rollbacks
     mig_down = subprocess.run(
-        [sys.executable, "-m", "alembic", "-x", f"sqlalchemy.url={db_url}", "downgrade", "-1"],
+        [sys.executable, "-m", "alembic", "-x", f"sqlalchemy.url={db_url}", "downgrade", "p400_41"],
         cwd=str(BASE_DIR),
         env=env,
         capture_output=True,
         text=True,
     )
-    assert mig_down.returncode == 0, f"Downgrade -1 failed: {mig_down.stderr}"
+    assert mig_down.returncode == 0, f"Downgrade to p400_41 failed: {mig_down.stderr}"
 
-    # Verify head (p400_41) updated_at columns were dropped while prior tables remain
+    engine_mid = create_async_engine(db_url)
+    async with engine_mid.connect() as conn:
+        ac_idxs = await conn.run_sync(
+            lambda sync_conn: {i["name"] for i in inspect(sync_conn).get_indexes("analyst_cases")}
+        )
+        assert "ix_analyst_cases_report_ready" not in ac_idxs
+    await engine_mid.dispose()
+
+    mig_down2 = subprocess.run(
+        [sys.executable, "-m", "alembic", "-x", f"sqlalchemy.url={db_url}", "downgrade", "p400_40"],
+        cwd=str(BASE_DIR),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert mig_down2.returncode == 0, f"Downgrade to p400_40 failed: {mig_down2.stderr}"
+
+    # Verify p400_41 updated_at columns were dropped while prior tables remain
     engine = create_async_engine(db_url)
     async with engine.connect() as conn:
         tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())

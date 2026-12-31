@@ -13,6 +13,7 @@ from reconx.core.parameters.catalogues.gau import get_gau_schema
 from reconx.core.parameters.catalogues.gobuster import get_gobuster_schema
 from reconx.core.parameters.catalogues.httpx import get_httpx_schema
 from reconx.core.parameters.catalogues.katana import get_katana_schema
+from reconx.core.parameters.catalogues.naabu import get_naabu_schema
 from reconx.core.parameters.catalogues.nmap import get_nmap_schema
 from reconx.core.parameters.catalogues.other_tools import get_other_tool_schemas
 from reconx.core.parameters.catalogues.subfinder import get_subfinder_schema
@@ -46,14 +47,16 @@ class UniversalParameterRegistry:
         self._schemas["gobuster"] = get_gobuster_schema()
         self._schemas["katana"] = get_katana_schema()
 
-        # Installed Level 1 Candidates
+        # Additional Registered Adapters (DEF-008)
         self._schemas["ffuf"] = get_ffuf_schema()
         self._schemas["gau"] = get_gau_schema()
+        self._schemas["naabu"] = get_naabu_schema()
 
         # Other Preview and Retired Tools
         other_schemas = get_other_tool_schemas()
         for tid, s in other_schemas.items():
-            self._schemas[tid] = s
+            if tid not in self._schemas:
+                self._schemas[tid] = s
 
         logger.info(f"Initialized Universal Parameter Registry with {len(self._schemas)} tool schemas.")
 

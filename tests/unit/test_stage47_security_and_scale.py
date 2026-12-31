@@ -155,7 +155,8 @@ def test_parameter_precedence_guards_cli_api_rbac_and_dashboard_parity(tmp_path:
     r_an = runner.invoke(cli_app, ["repo", "analyze", "--workspace", "ws_cli", "--target", "cli.example.com", "--json-out"])
     assert r_an.exit_code == 0
 
-    # FastAPI RBAC & API checks (unauth -> 401/403, viewer blocked on POST analyze, operator succeeds)
+    # FastAPI RBAC & API checks (opt-in token mode: unauth -> 401/403, viewer blocked on POST analyze, operator succeeds)
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     with TestClient(fastapi_app) as client:
         assert client.get("/api/v1/repo-intel/profiles").status_code in (401, 403)
 

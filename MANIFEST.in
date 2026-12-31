@@ -1,0 +1,21 @@
+include alembic.ini
+include config.example.yaml
+include config.yaml
+include pyproject.toml
+include README.md
+recursive-include config *.yaml *.yml
+recursive-include migrations README *.py *.mako
+recursive-include src/reconx/dashboard *.html
+recursive-include src/reconx/dashboard/templates *
+recursive-include src/reconx/dashboard/static *
+recursive-include src/reconx/dashboard/frontend/dist *
+recursive-include src/reconx/agents *.md
+recursive-include src/reconx/prompts *.md
+recursive-include src/reconx/rules *.yaml *.yml
+recursive-include src/reconx/workflows *.yaml *.yml
+global-exclude __pycache__ *.py[cod] *.db *.db-wal *.db-shm .env .env.*
+prune reports
+prune archive
+prune workspace
+prune .venv
+prune src/reconx/dashboard/frontend/node_modules

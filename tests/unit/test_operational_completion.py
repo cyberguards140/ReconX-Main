@@ -52,11 +52,22 @@ def test_tool_catalog_source_of_truth():
     registered = [t for t in catalog if t["adapter_registered"]]
     previews = [t for t in catalog if not t["adapter_registered"]]
 
-    assert len(registered) == 7, f"Expected 7 registered adapters, got {len(registered)}"
-    assert len(previews) == 16, f"Expected 16 preview tools, got {len(previews)}"
+    assert len(registered) == 10, f"Expected 10 registered adapters, got {len(registered)}"
+    assert len(previews) == 13, f"Expected 13 preview tools, got {len(previews)}"
 
     reg_ids = {t["id"] for t in registered}
-    assert reg_ids == {"subfinder", "dnsx", "httpx", "nmap", "gobuster", "nuclei", "katana"}
+    assert reg_ids == {
+        "subfinder",
+        "dnsx",
+        "httpx",
+        "nmap",
+        "gobuster",
+        "nuclei",
+        "katana",
+        "ffuf",
+        "gau",
+        "naabu",
+    }
 
     for t in registered:
         assert t["integration_level"] == "level_5_adapter"
@@ -95,8 +106,9 @@ async def test_authenticated_tool_execution(op_test_db):
 
 
 @pytest.mark.asyncio
-async def test_unauthenticated_tool_rejection(op_test_db):
-    """Verify that unauthenticated tool execution is strictly rejected with 401."""
+async def test_unauthenticated_tool_rejection(op_test_db, monkeypatch):
+    """Verify opt-in token enforcement rejects unauthenticated tool execution with 401 when RECONX_DEV_AUTO_LOGIN=false."""
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         resp = await ac.post(

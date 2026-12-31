@@ -467,6 +467,6 @@ def test_tool_catalog_parameter_count_parity_and_nuclei_policy(auth_client):
         assert api_entry["total_parameters"] == schema.total_parameters
 
     inv = tool_registry.export_inventory()
-    assert inv["registered_adapters"] == 7
-    assert inv["active_adapters"] == 6
+    assert inv["registered_adapters"] == 10
+    assert inv["active_adapters"] == 9
     assert inv["retired_tools"] >= 5

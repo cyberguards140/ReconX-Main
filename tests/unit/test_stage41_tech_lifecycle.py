@@ -420,7 +420,8 @@ def test_stage41_cli_commands_and_json_outputs(tmp_path):
         assert r4.exit_code == 0 and "Python" in out_md.read_text(encoding="utf-8")
 
 
-def test_stage41_rest_api_auth_routes_and_dashboard_v2(tmp_path):
+def test_stage41_rest_api_auth_routes_and_dashboard_v2(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     svc = _make_svc(tmp_path, "api_tl.db")
     user = SimpleNamespace(id=1, username="tl_op", role="admin", is_active=True)
     client = TestClient(fastapi_app)

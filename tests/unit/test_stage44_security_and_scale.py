@@ -96,8 +96,10 @@ def test_security_secret_redaction_csv_xss_sqli_and_workspace_isolation(tmp_path
         assert after_ev == 0
 
 
-def test_api_authentication_role_guards_and_bounds(tmp_path: Path):
+def test_api_authentication_role_guards_and_bounds(tmp_path: Path, monkeypatch):
     from reconx.api.dependencies import get_current_user, require_operator
+
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
 
     with TestClient(fastapi_app) as client:
         # Unauthenticated must fail with 401/403

@@ -284,7 +284,8 @@ def test_stage42_complete_52_parameter_parity_booleans_and_guards():
     assert {p["id"] for p in cat["tool_health"]["parameters"]} == {f"tool_health.{k}" for k in schema.parameters}
 
 
-def test_stage42_cli_api_and_dashboard_v2_integration(tmp_path):
+def test_stage42_cli_api_and_dashboard_v2_integration(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     svc = _make_svc(tmp_path, "cli_api.db")
     runner = CliRunner()
     with patch("reconx.cli.tool_health.tool_health_service", svc):

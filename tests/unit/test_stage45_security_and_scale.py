@@ -109,6 +109,7 @@ def test_api_authentication_rbac_scope_rejection_and_pagination_bounds(tmp_path:
     from reconx.api.dependencies import get_current_user, require_operator
 
     svc = _iso_service(tmp_path)
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     monkeypatch.setattr("reconx.api.routes.evolution.evolution_service", svc)
 
     with TestClient(fastapi_app) as client:

@@ -67,7 +67,21 @@ class UnifiedReportingEngine:
     def build_report_payload(self, spec: ReportCustomizationContract, *, synthesis: Optional[SynthesisBundleContract] = None) -> Dict[str, Any]:
         ws = sanitize_workspace_id(spec.workspace_id)
         syn = synthesis or self.synthesizer.synthesize(workspace_id=ws, target_scope=spec.target_scope)
-        ev_rows = self.repo.list_table("wf49_evidence_index", workspace_id=ws, limit=spec.budget_items)
+        ev_clauses: List[str] = []
+        ev_params: Dict[str, Any] = {}
+        if spec.target_scope and spec.target_scope.strip():
+            ev_clauses.append("AND LOWER(target_scope)=:ts")
+            ev_params["ts"] = spec.target_scope.strip().lower()
+        if spec.workflow_execution_id:
+            ev_clauses.append("AND execution_id=:eid")
+            ev_params["eid"] = spec.workflow_execution_id
+        ev_rows = self.repo.list_table(
+            "wf49_evidence_index",
+            workspace_id=ws,
+            limit=spec.budget_items,
+            extra_where=" ".join(ev_clauses),
+            params=ev_params or None,
+        )
         ai_rows = self.repo.list_table("wf49_ai_assessments", workspace_id=ws, limit=50) if spec.include_ai_summaries else []
         wf_runs = self.repo.list_table(
             "wf49_executions",
@@ -237,19 +251,30 @@ class UnifiedReportingEngine:
             return buf.getvalue()
 
         if fmt == ReportFormat.BURP_XML:
+            from urllib.parse import urlsplit
+
             root = ET.Element("items", attrib={"burpVersion": "2024.1", "exportTime": str(payload.get("generated_at", "")), "reconxVersion": STAGE49_VERSION})
-            target_scope = str(payload.get("target_scope", "unknown"))
-            urls = self.repo.safe_rows("SELECT normalized_url FROM web_endpoints LIMIT 100")
-            if not urls:
-                urls = [{"normalized_url": f"https://{target_scope}/" if "://" not in target_scope else target_scope}]
-            for idx, row in enumerate(urls[:100], 1):
-                u = str(row.get("normalized_url") or "")
+            target_scope = str(payload.get("target_scope", "unknown")).strip()
+            scope_host = (urlsplit(target_scope).hostname if "://" in target_scope else target_scope.split("/")[0].split(":")[0]).strip().lower()
+            raw_urls = self.repo.safe_rows("SELECT normalized_url FROM web_endpoints LIMIT 500")
+            urls: List[tuple[str, str]] = []
+            for row in raw_urls:
+                u = str(row.get("normalized_url") or "").strip()
                 if not u:
                     continue
+                u_host = (urlsplit(u).hostname or "").strip().lower()
+                if scope_host and u_host and (u_host == scope_host or u_host.endswith("." + scope_host)):
+                    urls.append((u, u_host))
+                if len(urls) >= 100:
+                    break
+            if not urls and target_scope and target_scope != "unknown":
+                fallback_u = target_scope if "://" in target_scope else f"https://{target_scope}/"
+                urls = [(fallback_u, scope_host or target_scope)]
+            for idx, (u, u_host) in enumerate(urls[:100], 1):
                 item = ET.SubElement(root, "item")
                 ET.SubElement(item, "time").text = safe_xml(payload.get("generated_at"))
                 ET.SubElement(item, "url").text = safe_xml(u)
-                ET.SubElement(item, "host").text = safe_xml(target_scope)
+                ET.SubElement(item, "host").text = safe_xml(u_host)
                 ET.SubElement(item, "comment").text = safe_xml(f"ReconX Stage49 {payload.get('report_type')} item #{idx}")
             return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
 

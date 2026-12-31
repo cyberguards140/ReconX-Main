@@ -74,6 +74,13 @@ reconx = [
     "dashboard/frontend/dist/**/*"
 ]
 
+[tool.setuptools.data-files]
+"share/reconx" = ["alembic.ini", "config.example.yaml", "config.yaml"]
+"share/reconx/config" = ["config/*.yaml"]
+"share/reconx/config/profiles" = ["config/profiles/*.yaml"]
+"share/reconx/migrations" = ["migrations/README", "migrations/env.py", "migrations/script.py.mako"]
+"share/reconx/migrations/versions" = ["migrations/versions/*.py"]
+
 [project.scripts]
 reconx = "reconx.cli.main:app"
 

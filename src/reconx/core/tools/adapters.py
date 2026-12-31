@@ -472,10 +472,33 @@ class HttpxAdapter(BaseUniversalAdapter):
         return assets
 
 
+def has_raw_socket_privilege() -> bool:
+    """Return True if the current process has root EUID or Linux CAP_NET_RAW effective capability."""
+    try:
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            return True
+    except OSError:
+        pass
+    try:
+        status_path = "/proc/self/status"
+        if os.path.exists(status_path):
+            with open(status_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("CapEff:"):
+                        cap_eff = int(line.split(":", 1)[1].strip(), 16)
+                        # CAP_NET_RAW is bit 13
+                        return bool(cap_eff & (1 << 13))
+    except Exception:
+        pass
+    return False
+
+
 # ==============================================================================
 # 4. NMAP ADAPTER
 # ==============================================================================
 class NmapAdapter(BaseUniversalAdapter):
+    _PRIVILEGED_SCAN_MODES = {"-sS", "-sU", "-sA", "-sW", "-sM", "-sN", "-sF", "-sX"}
+
     def __init__(self):
         super().__init__(
             ToolMetadata(
@@ -499,6 +522,53 @@ class NmapAdapter(BaseUniversalAdapter):
             "nmap", options, clean_target, executable_binary=self.metadata.binary or "nmap"
         )
         return built.command_args
+
+    async def run(
+        self,
+        target: str,
+        options: dict[str, Any] | None = None,
+        timeout: float | None = None,
+        on_stdout: Callable[[str], Any] | None = None,
+        on_stderr: Callable[[str], Any] | None = None,
+    ) -> ProcessResult:
+        opts = dict(options or {})
+        req_scan_type = opts.get("scan_type", opts.get("nmap.scan_type"))
+        req_os_detect = bool(opts.get("os_detection", opts.get("nmap.os_detection", False)))
+        if not has_raw_socket_privilege():
+            if req_scan_type in self._PRIVILEGED_SCAN_MODES:
+                msg = (
+                    f"Nmap scan mode '{req_scan_type}' requires root or CAP_NET_RAW privileges "
+                    "and will not be silently rewritten. Re-run with scan_type='-sT' (TCP connect) "
+                    "or grant CAP_NET_RAW/elevated privileges."
+                )
+                return ProcessResult(
+                    command=["nmap"],
+                    exit_code=1,
+                    stdout="",
+                    stderr=msg,
+                    duration_seconds=0.0,
+                    execution_mode="unavailable",
+                    capability_level="none",
+                    fallback_reason=msg,
+                )
+            if req_os_detect:
+                msg = (
+                    "Nmap OS fingerprinting ('-O') requires root or CAP_NET_RAW privileges "
+                    "and will not be silently disabled. Disable os_detection or grant CAP_NET_RAW."
+                )
+                return ProcessResult(
+                    command=["nmap"],
+                    exit_code=1,
+                    stdout="",
+                    stderr=msg,
+                    duration_seconds=0.0,
+                    execution_mode="unavailable",
+                    capability_level="none",
+                    fallback_reason=msg,
+                )
+        return await super().run(
+            target, options=opts, timeout=timeout, on_stdout=on_stdout, on_stderr=on_stderr
+        )
 
     def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
         assets = []

@@ -153,17 +153,26 @@ class MultiPathExecutableDiscovery:
                     rejection_reason=str(exc),
                 )
 
-        # 1. Explicit user-configured executable path
-        if configured_path:
+        # 1. Explicit user-configured executable path — never silently fall back to PATH
+        if configured_path and str(configured_path).strip():
             try:
-                p = Path(os.path.expanduser(configured_path.strip()))
+                p = Path(os.path.expanduser(str(configured_path).strip()))
                 rec = _inspect_candidate(p, "explicit_configured_path")
                 if rec:
                     candidates.append(rec)
-                if not find_all and rec and rec.executable_flag and rec.identity_verified:
-                    return candidates, warnings
+                    if not (rec.exists_flag and rec.is_regular_file and rec.executable_flag):
+                        warnings.append(
+                            f"Explicit configured path '{configured_path}' for '{entry.tool_id}' is unavailable "
+                            f"or non-executable: {rec.rejection_reason or 'not executable'}. "
+                            "Automatic PATH fallback is disabled for explicit selections."
+                        )
+                else:
+                    warnings.append(
+                        f"Explicit configured path '{configured_path}' for '{entry.tool_id}' could not be inspected."
+                    )
             except Exception as exc:
                 warnings.append(f"Configured path '{configured_path}' rejected: {exc}")
+            return candidates, warnings
 
         # 2. Ordered search directories + Windows suffixes if applicable
         suffixes = [""] if os.name != "nt" else ["", ".exe", ".cmd", ".bat"]
@@ -196,6 +205,16 @@ class MultiPathExecutableDiscovery:
         policy: str = "configured_then_go_then_path",
     ) -> Optional[CandidateExecutableRecord]:
         """Select primary executable cleanly according to explicit deterministic policy."""
+        # If an explicit path was supplied, never silently execute a different binary.
+        explicit_cands = [c for c in candidates if c.discovery_method == "explicit_configured_path"]
+        if explicit_cands:
+            chosen = explicit_cands[0]
+            if chosen.exists_flag and chosen.is_regular_file and chosen.executable_flag and chosen.identity_verified:
+                chosen.is_selected = True
+                return chosen
+            chosen.is_selected = False
+            return chosen
+
         usable = [c for c in candidates if c.exists_flag and c.is_regular_file and c.executable_flag]
         if not usable:
             return candidates[0] if candidates else None

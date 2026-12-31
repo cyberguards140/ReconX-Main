@@ -23,14 +23,17 @@ class ReconXConfigManager:
         if config_dir:
             self.config_dir = Path(config_dir).resolve()
         else:
-            # Auto-detect config directory across development and execution working directories
+            # Auto-detect config directory across cwd, repo checkout, and wheel share/reconx
+            from reconx.core.paths import DEFAULT_CONFIG_DIR
+
             candidates = [
                 Path("config").resolve(),
+                DEFAULT_CONFIG_DIR,
                 Path(__file__).resolve().parents[4] / "config",
                 Path(__file__).resolve().parents[3] / "config",
                 Path(__file__).resolve().parents[3] / "ReconX" / "config",
             ]
-            self.config_dir = candidates[1] if (candidates[1] / "config.yaml").exists() else candidates[0]
+            self.config_dir = DEFAULT_CONFIG_DIR if (DEFAULT_CONFIG_DIR / "config.yaml").exists() else candidates[0]
             for c in candidates:
                 if c.exists() and (c / "config.yaml").exists():
                     self.config_dir = c

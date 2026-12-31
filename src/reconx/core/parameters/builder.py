@@ -245,6 +245,9 @@ class UniversalArgumentBuilder:
                 url_val = clean_target if "FUZZ" in clean_target else f"https://{clean_target}/FUZZ"
                 cmd_args.extend(["-u", url_val])
                 redacted_args.extend(["-u", url_val])
+            elif schema.tool_id == "naabu" and "-host" not in cmd_args and "-list" not in cmd_args and "-l" not in cmd_args:
+                cmd_args.extend(["-host", clean_target])
+                redacted_args.extend(["-host", clean_target])
             elif schema.tool_id in ("nmap", "gau") and clean_target not in cmd_args:
                 cmd_args.append(clean_target)
                 redacted_args.append(clean_target)

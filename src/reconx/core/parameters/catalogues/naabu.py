@@ -60,7 +60,7 @@ def get_naabu_schema() -> ToolParameterSchema:
         )
 
     # TARGET SPECIFICATION
-    add_p("host", "Target Host", "Single host or IP address to scan ports for", "-host", ParameterType.POSITIONAL, ParameterControl.TEXT, ParameterGroup.TARGET, serialization=ParameterSerialization.POSITIONAL)
+    add_p("host", "Target Host", "Single host or IP address to scan ports for", "-host", ParameterType.STRING, ParameterControl.TEXT, ParameterGroup.TARGET, serialization=ParameterSerialization.FLAG_VALUE_SPACE, conflicts=["list"])
     add_p("list", "Target List File", "List of target hosts/domains to scan", "-list", ParameterType.FILE, ParameterControl.PATH_INPUT, ParameterGroup.TARGET, short_flag="-l", conflicts=["host"])
     add_p("exclude_hosts", "Exclude Hosts", "Comma-separated list of hosts to exclude from scan", "-exclude-hosts", ParameterType.STRING, ParameterControl.TEXT, ParameterGroup.TARGET, short_flag="-eh")
 
@@ -83,8 +83,8 @@ def get_naabu_schema() -> ToolParameterSchema:
     add_p("passive", "Passive Port Scan", "Display passive port discovery information", "-passive", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.PROBE, default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH)
 
     # TIMING & RATE LIMITS
-    add_p("rate", "Packet Rate (-rate)", "Packets to send per second", "-rate", ParameterType.INTEGER, ParameterControl.NUMBER, ParameterGroup.TIMING, short_flag="-c", default=1000, min_val=1, max_val=100000)
-    add_p("threads", "Worker Threads", "Number of concurrent worker threads", "-threads", ParameterType.INTEGER, ParameterControl.NUMBER, ParameterGroup.TIMING, default=25, min_val=1, max_val=200)
+    add_p("rate", "Packet Rate (-rate)", "Packets to send per second", "-rate", ParameterType.INTEGER, ParameterControl.NUMBER, ParameterGroup.TIMING, default=1000, min_val=1, max_val=100000)
+    add_p("threads", "Worker Threads", "Number of concurrent worker threads", "-c", ParameterType.INTEGER, ParameterControl.NUMBER, ParameterGroup.TIMING, default=25, min_val=1, max_val=200)
     add_p("timeout", "Probe Timeout (ms)", "Timeout in milliseconds for each port probe", "-timeout", ParameterType.INTEGER, ParameterControl.NUMBER, ParameterGroup.TIMING, default=1000, min_val=100, max_val=30000)
     add_p("retries", "Probe Retries", "Number of retries for port scan probe", "-retries", ParameterType.INTEGER, ParameterControl.NUMBER, ParameterGroup.TIMING, default=1, min_val=0, max_val=10)
     add_p("warm_up_time", "Warm Up Time", "Time to wait in seconds before scanning", "-warm-up-time", ParameterType.INTEGER, ParameterControl.NUMBER, ParameterGroup.TIMING, default=2, min_val=0, max_val=60)

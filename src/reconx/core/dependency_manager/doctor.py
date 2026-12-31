@@ -9,8 +9,11 @@ import shutil
 import sys
 
 from reconx.core.paths import (
+    ALEMBIC_INI_PATH,
     BASE_DIR,
+    DEFAULT_CONFIG_FILE,
     LOGS_DIR,
+    MIGRATIONS_DIR,
     OUTPUTS_DIR,
     PLUGINS_DIR,
     REPORTS_DIR,
@@ -160,7 +163,14 @@ class Doctor:
 
     def _check_config(self):
         cfg_path = BASE_DIR / "config.yaml"
+        if not cfg_path.exists() and DEFAULT_CONFIG_FILE.exists():
+            cfg_path = DEFAULT_CONFIG_FILE
         self._add("Config file: config.yaml", cfg_path.exists(), str(cfg_path))
+        self._add(
+            "Alembic config: alembic.ini",
+            ALEMBIC_INI_PATH.exists() and MIGRATIONS_DIR.exists(),
+            f"{ALEMBIC_INI_PATH} ({MIGRATIONS_DIR})" if ALEMBIC_INI_PATH.exists() else "missing",
+        )
         env_path = BASE_DIR / ".env"
         self._add(
             "Env file: .env",

@@ -108,7 +108,8 @@ def test_parameter_precedence_guards_cli_api_rbac_and_dashboard_parity(tmp_path:
     r_cap = runner.invoke(cli_app, ["visual", "capture", "--workspace", "ws_cli", "--dry-run", "--json-out"])
     assert r_cap.exit_code == 0
 
-    # Authenticated RBAC FastAPI checks (401/403 -> viewer blocked on POST analyze -> operator allowed + safe artifact PNG fetch)
+    # Authenticated RBAC FastAPI checks (opt-in token mode: 401/403 -> viewer blocked on POST analyze -> operator allowed + safe artifact PNG fetch)
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     with TestClient(fastapi_app) as client:
         assert client.get("/api/v1/visual-intel/profiles").status_code in (401, 403)
         viewer = User(id="u_v", username="viewer", email="v@t.local", password_hash="x", role="viewer", is_active=True)

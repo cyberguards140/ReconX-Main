@@ -122,30 +122,37 @@ def validate_workflow(
                 )
             else:
                 console.print(f"[bold red]INVALID: {', '.join(plan.errors)}[/bold red]")
+                raise typer.Exit(code=1)
+        except typer.Exit:
+            raise
         except Exception as e:
             console.print(f"[bold red]VALIDATION ERROR: {e}[/bold red]")
+            raise typer.Exit(code=1)
         return
 
     # Check file path
     target_file = Path(name) if Path(name).exists() else WORKFLOWS_DIR / f"{name}.yaml"
     if not target_file.exists():
         console.print(f"[red]Workflow '{name}' not found.[/red]")
-        return
+        raise typer.Exit(code=1)
 
     try:
         data = yaml.safe_load(target_file.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             console.print("[bold red]INVALID: Top-level structure must be a mapping[/bold red]")
-            return
+            raise typer.Exit(code=1)
 
         tasks = data.get("tasks") or data.get("steps") or []
         if not tasks:
             console.print("[bold yellow]WARNING: Workflow contains no tasks/steps[/bold yellow]")
-            return
+            raise typer.Exit(code=1)
 
         console.print(f"[bold green]VALID: Workflow '{target_file.stem}' contains {len(tasks)} valid tasks.[/bold green]")
+    except typer.Exit:
+        raise
     except Exception as e:
         console.print(f"[bold red]INVALID YAML: {e}[/bold red]")
+        raise typer.Exit(code=1)
 
 
 @app.command("plan")
@@ -158,13 +165,13 @@ def plan_workflow(
     wf = workflow_registry.get(name)
     if not wf:
         console.print(f"[red]Workflow '{name}' not found in registry.[/red]")
-        return
+        raise typer.Exit(code=1)
 
     try:
         plan = workflow_planner.create_plan(wf, target=target, dry_run=dry_run)
     except Exception as e:
         console.print(f"[bold red]Planning Error: {e}[/bold red]")
-        return
+        raise typer.Exit(code=1)
 
     table = Table(title=f"Execution Plan: {wf.name} -> {target}", border_style="cyan")
     table.add_column("Wave", style="bold magenta")
@@ -202,6 +209,8 @@ def run_workflow(
             console.print("[bold green]Workflow completed successfully.[/bold green]")
         else:
             console.print(f"[bold red]Workflow status: {result.get('status')}[/bold red]")
+            console.print(f"Execution ID: [bold white]{result.get('execution_id')}[/bold white]")
+            raise typer.Exit(code=1)
         console.print(f"Execution ID: [bold white]{result.get('execution_id')}[/bold white]")
 
     asyncio.run(_run())
@@ -238,7 +247,7 @@ def status(id: str = typer.Argument(..., help="Execution ID")):
             record = await state_manager.get_execution(id)
             if not record:
                 console.print(f"[red]Execution '{id}' not found[/red]")
-                return
+                raise typer.Exit(code=1)
 
             color = "green" if record.status in ("COMPLETED", "SUCCESS") else "yellow"
             console.print(Panel(
@@ -268,7 +277,7 @@ def cancel(id: str = typer.Argument(..., help="Execution ID to cancel")):
             record = await state_manager.get_execution(id)
             if not record:
                 console.print(f"[red]Execution '{id}' not found[/red]")
-                return
+                raise typer.Exit(code=1)
             await state_manager.update_status(id, "CANCELLED")
             console.print(f"[bold green]Workflow execution '{id}' marked CANCELLED in database.[/bold green]")
 

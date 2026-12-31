@@ -301,7 +301,7 @@ async def test_historical_snapshot_creation_and_diff():
 
 
 @pytest.mark.asyncio
-async def test_intelligence_apis_and_authorization():
+async def test_intelligence_apis_and_authorization(monkeypatch):
     """Verify HTTP API endpoints for intelligence overview, graph, and project isolation."""
     import uuid
     uid = uuid.uuid4().hex[:8]
@@ -341,7 +341,8 @@ async def test_intelligence_apis_and_authorization():
             )
             assert resp_forbidden.status_code == 403
 
-            # 3. Unauthenticated request rejected
+            # 3. Unauthenticated request rejected when opt-in token enforcement is enabled
+            monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
             resp_unauth = await client.get(f"/api/v1/intelligence/overview?project_id={proj.id}")
             assert resp_unauth.status_code == 401
 

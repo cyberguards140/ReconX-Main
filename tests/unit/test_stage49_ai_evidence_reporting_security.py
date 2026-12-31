@@ -208,7 +208,8 @@ def test_cli_api_rbac_dashboard_v2_and_38_tool_parameter_parity(tmp_path: Path, 
     assert runner.invoke(cli_app, ["evidence", "unified-list", "--json-out"]).exit_code == 0
     assert runner.invoke(cli_app, ["report", "unified-generate", "--format", "json", "--json-out"]).exit_code == 0
 
-    # 3. FastAPI RBAC verification
+    # 3. FastAPI RBAC verification (opt-in token enforcement mode)
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     with TestClient(fastapi_app) as client:
         assert client.get("/api/v1/stage49/templates").status_code in (401, 403)
         viewer = User(id="u_v", username="viewer", email="v@t.local", password_hash="x", role="viewer", is_active=True)

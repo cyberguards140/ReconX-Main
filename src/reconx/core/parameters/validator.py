@@ -256,6 +256,36 @@ class ParameterValidator:
                 continue
 
             sanitized[param_id] = clean_val
+            # 4b. Policy allowlist for Nmap NSE scripts (DEF-009: pure reconnaissance only)
+            if schema.tool_id == "nmap" and param_id == "script" and isinstance(clean_val, str) and clean_val.strip():
+                allowed_cats = {"default", "discovery", "safe", "version"}
+                prohibited_cats = {"exploit", "vuln", "dos", "intrusive", "brute", "fuzzer", "malware", "external"}
+                tokens = [t.strip() for t in clean_val.split(",") if t.strip()]
+                bad_tokens: list[str] = []
+                for tok in tokens:
+                    low = tok.lower()
+                    if any(ch in tok for ch in ("/", "\\", "..", ";", "&", "|", "`", "$", "(", ")", " ")):
+                        bad_tokens.append(tok)
+                    elif low in prohibited_cats or any(p in low for p in ("exploit", "vuln", "brute", "dos", "malware")):
+                        bad_tokens.append(tok)
+                    elif low not in allowed_cats:
+                        bad_tokens.append(tok)
+                if bad_tokens:
+                    origins[param_id] = "unsupported"
+                    sanitized.pop(param_id, None)
+                    cls._record_error(
+                        errors,
+                        error_details,
+                        tool_id="nmap",
+                        parameter="script",
+                        supplied_value=clean_val,
+                        expected="comma-separated subset of ['default', 'discovery', 'safe', 'version']",
+                        reason=(
+                            f"Nmap script selection rejected prohibited or non-allowlisted entries: "
+                            f"{', '.join(bad_tokens)}. Only pure-recon categories {sorted(allowed_cats)} are allowed."
+                        ),
+                    )
+                    continue
             if raw_source == "explicit":
                 if param_def.param_type == ParameterType.BOOLEAN:
                     origins[param_id] = "explicit_on" if clean_val is True else "explicit_off"

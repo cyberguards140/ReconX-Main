@@ -644,7 +644,8 @@ def test_stage40_cli_all_commands_and_json_cleanliness(tmp_path):
         assert "CLI-SECRET-ABC-9999" not in exp_out.read_text(encoding="utf-8")
 
 
-def test_stage40_rest_api_auth_routes_and_dashboard_v2(tmp_path):
+def test_stage40_rest_api_auth_routes_and_dashboard_v2(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     svc = _make_isolated_service(tmp_path, "api.db")
     mock_user = SimpleNamespace(id=1, username="operator_test", role="admin", is_active=True)
     client = TestClient(fastapi_app)

@@ -72,8 +72,8 @@ def get_nmap_schema() -> ToolParameterSchema:
     add_p("always_dns", "Always Resolve DNS (-R)", "Always resolve reverse DNS for all targets", "-R", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.DISCOVERY, default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH, conflicts=["no_dns"])
     add_p("traceroute", "Trace Hop Path (--traceroute)", "Trace network hop path to each active host", "--traceroute", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.DISCOVERY, default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH)
 
-    # SCAN TECHNIQUES
-    add_p("scan_type", "Scan Technique", "TCP/UDP scan technique (SYN, Connect, UDP, FIN, Null, Xmas)", "", ParameterType.ENUM, ParameterControl.DROPDOWN, ParameterGroup.PROBE, default="-sS", allowed_values=["-sS", "-sT", "-sU", "-sA", "-sW", "-sM", "-sN", "-sF", "-sX"])
+    # SCAN TECHNIQUES (default TCP Connect -sT works without root/CAP_NET_RAW)
+    add_p("scan_type", "Scan Technique", "TCP/UDP scan technique (Connect, SYN, UDP, FIN, Null, Xmas)", "", ParameterType.ENUM, ParameterControl.DROPDOWN, ParameterGroup.PROBE, default="-sT", allowed_values=["-sT", "-sS", "-sU", "-sA", "-sW", "-sM", "-sN", "-sF", "-sX"])
 
     # PORT SPECIFICATION
     add_p("ports", "Port Specification (-p)", "Specify port ranges (e.g. '1-1000', '80,443', 'U:53,T:21-25')", "-p", ParameterType.STRING, ParameterControl.TEXT, ParameterGroup.PROBE, conflicts=["top_ports"])
@@ -92,9 +92,9 @@ def get_nmap_schema() -> ToolParameterSchema:
     add_p("osscan_limit", "OS Scan Limit", "Limit OS detection to promising targets", "--osscan-limit", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.PROBE, default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH, dependencies=["os_detection"])
     add_p("osscan_guess", "Aggressive OS Guess", "Guess OS more aggressively when exact match fails", "--osscan-guess", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.PROBE, default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH, dependencies=["os_detection"])
 
-    # SCRIPT SCAN (NSE)
+    # SCRIPT SCAN (NSE) — strictly limited to safe pure-recon categories
     add_p("script_scan", "Default Script Scan (-sC)", "Run default safe reconnaissance NSE scripts", "-sC", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.PROBE, default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH)
-    add_p("script", "Custom Script Selection", "Safe reconnaissance script categories (e.g. 'discovery,safe')", "--script", ParameterType.STRING, ParameterControl.TEXT, ParameterGroup.PROBE, default="discovery,safe")
+    add_p("script", "Custom Script Selection", "Allowed pure-recon script categories only: default, discovery, safe, version", "--script", ParameterType.STRING, ParameterControl.TEXT, ParameterGroup.PROBE, default="discovery,safe")
 
     # TIMING & PERFORMANCE
     add_p("timing", "Timing Template (-T0 to -T5)", "Set timing template (T0=paranoid, T1=sneaky, T2=polite, T3=normal, T4=aggressive, T5=insane)", "", ParameterType.ENUM, ParameterControl.DROPDOWN, ParameterGroup.TIMING, default="-T4", allowed_values=["-T0", "-T1", "-T2", "-T3", "-T4", "-T5"])

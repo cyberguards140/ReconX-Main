@@ -353,8 +353,8 @@ def test_scenario_e_tool_health_and_boolean_toggle_persistence_lifecycle(tmp_pat
         assert cov_data["total_all_registered_schemas"] == 38
         assert len(cov_data["tools"]) == 23
         assert len(cov_data["subsystems"]) == 15
-        assert cov_data["total_all_parameters"] == 1144
-        assert cov_data["total_all_boolean_switches"] == 734
+        assert cov_data["total_all_parameters"] == 1172
+        assert cov_data["total_all_boolean_switches"] == 743
 
         # 3. Boolean switch ON -> Persist -> Build -> Reload -> OFF -> Persist -> Build -> Reset
         put_on = client.put(
@@ -492,12 +492,12 @@ def test_scenario_f_unified_workflow_evidence_ai_and_reports(tmp_path: Path):
 
 
 def test_scenario_g_security_rbac_ssrf_traversal_and_auth_enforcement(tmp_path: Path, monkeypatch):
-    """Scenario G: Unauthenticated 401, viewer 403, SSRF blocking & path traversal blocking."""
-    monkeypatch.delenv("RECONX_DEV_AUTO_LOGIN", raising=False)
+    """Scenario G: Opt-in token enforcement 401, viewer 403, SSRF blocking & path traversal blocking."""
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     fastapi_app.dependency_overrides.clear()
     client = TestClient(fastapi_app)
 
-    # Unauthenticated requests fail cleanly when RECONX_DEV_AUTO_LOGIN is disabled
+    # Unauthenticated requests fail cleanly when RECONX_DEV_AUTO_LOGIN is explicitly disabled
     assert client.get("/api/v1/tools").status_code == 401
     assert client.get("/api/v1/parameters/subfinder/config").status_code == 401
     assert client.get("/api/v1/stage49/overview").status_code == 401

@@ -45,3 +45,5 @@ def check():
         f"[yellow]{summary['warned']} warnings[/yellow] "
         f"(Total: {summary['total']})\n"
     )
+    if summary["failed"] > 0:
+        raise typer.Exit(code=1)

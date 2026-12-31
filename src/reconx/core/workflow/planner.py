@@ -157,7 +157,9 @@ class WorkflowPlanner:
             has_schema = parameter_registry.get_schema(tool_id) is not None
 
             resolved_args: list[str] = []
-            if not tool_registered and not has_schema:
+            if tool_id in ("report", "reporting"):
+                resolved_args = ["builtin:report", target]
+            elif not tool_registered and not has_schema:
                 errors.append(f"Step '{s.id}' references unknown tool '{tool_id}'.")
                 resolved_args = [tool_id, target]
             elif has_schema:

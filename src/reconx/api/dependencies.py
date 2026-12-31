@@ -49,28 +49,41 @@ async def get_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             ) from e
 
-    # Security Hardening: Enforce valid credentials by default; require explicit opt-in for dev auto-login
-    allow_dev_auto_login = (
-        getattr(getattr(settings, "security", None), "allow_dev_auto_login", False)
-        or os.getenv("RECONX_DEV_AUTO_LOGIN", "").lower() in ("true", "1")
-    )
-    if not allow_dev_auto_login:
+    # Standalone local-first mode (DEF-001 & DEF-007):
+    # Operations work without creating an account or logging in unless a caller
+    # explicitly opts into token enforcement via RECONX_DEV_AUTO_LOGIN=false.
+    env_auto = os.getenv("RECONX_DEV_AUTO_LOGIN", "").strip().lower()
+    if env_auto in ("false", "0", "no", "off"):
         raise credentials_exception
 
-    # In development/testing/personal usage only when token is omitted and dev auto-login is explicitly enabled:
+    # Persist the standalone local operator row idempotently so all foreign-key
+    # constraints (e.g. projects.owner_id -> users.id) remain strictly valid.
+    from sqlalchemy.exc import IntegrityError
+
     dev_user = await user_repo.get(db, id="dev-operator")
     if dev_user is None:
-        dev_user = await db.scalar(select(User).where(User.username == "analyst_test"))
+        dev_user = await db.scalar(select(User).where(User.username == "operator"))
     if dev_user is None:
         dev_user = User(
             id="dev-operator",
             username="operator",
-            email="operator@horizon.internal",
-            password_hash="dev-only-hash",
+            email="operator@reconx.example",
+            password_hash="standalone-local-no-login",
             role="admin",
             is_active=True,
         )
-    else:
+        db.add(dev_user)
+        try:
+            await db.commit()
+            await db.refresh(dev_user)
+        except IntegrityError:
+            await db.rollback()
+            dev_user = await user_repo.get(db, id="dev-operator")
+            if dev_user is None:
+                dev_user = await db.scalar(select(User).where(User.username == "operator"))
+            if dev_user is None:
+                raise
+    elif dev_user.role != "admin":
         dev_user.role = "admin"
     return dev_user
 

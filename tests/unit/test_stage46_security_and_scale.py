@@ -136,6 +136,7 @@ def test_api_auth_rbac_bounds_dual_prefix_and_views_annotations(tmp_path: Path, 
             """),
             {"ts": ts},
         )
+    monkeypatch.setenv("RECONX_DEV_AUTO_LOGIN", "false")
     monkeypatch.setattr("reconx.api.routes.graph_explorer.graph_explorer_service", svc)
 
     with TestClient(fastapi_app) as client:

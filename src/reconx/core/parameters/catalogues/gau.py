@@ -83,7 +83,7 @@ def get_gau_schema() -> ToolParameterSchema:
 
     # OUTPUT
     add_p("json", "JSON Output", "Output URLs in JSON format", "--json", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.OUTPUT, default=True, serialization=ParameterSerialization.BOOLEAN_SWITCH)
-    add_p("output_file", "Output File", "Filename to write results to", "--o", ParameterType.FILE, ParameterControl.PATH_INPUT, ParameterGroup.OUTPUT)
+    add_p("output_file", "Output File", "Filename to write results to", "-o", ParameterType.FILE, ParameterControl.PATH_INPUT, ParameterGroup.OUTPUT, short_flag="--o")
     add_p("verbose", "Verbose Output", "Display verbose debug output", "--verbose", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.OUTPUT, default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH)
 
     bool_c = sum(1 for p in params.values() if p.param_type == ParameterType.BOOLEAN)

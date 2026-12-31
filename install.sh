@@ -77,6 +77,67 @@ Options:
 EOF
 }
 
+MODE_FLAG=""
+set_mode() {
+    local new_mode="$1"
+    local flag="$2"
+    if [ -n "${MODE_FLAG}" ] && [ "${MODE_FLAG}" != "${flag}" ]; then
+        die "Contradictory mode flags: '${MODE_FLAG}' and '${flag}' cannot be combined (choose one mode)."
+    fi
+    MODE="${new_mode}"
+    MODE_FLAG="${flag}"
+}
+
+validate_args() {
+    if [ "${PURGE_UNINSTALL}" = true ] && [ "${MODE}" != "uninstall" ]; then
+        die "Invalid flag combination: --purge can only be used with --uninstall."
+    fi
+
+    if [ "${MODE}" = "install-deps" ] && [ "${SKIP_DEPS}" = true ]; then
+        die "Contradictory flags: --install-deps and --skip-deps cannot be used together."
+    fi
+
+    if [ "${MODE}" = "uninstall" ]; then
+        local bad=""
+        [ "${WITH_OPTIONAL_TOOLS}" = true ] && bad="${bad} --with-optional-tools"
+        [ "${SKIP_DEPS}" = true ] && bad="${bad} --skip-deps"
+        [ "${SKIP_FRONTEND}" = true ] && bad="${bad} --skip-frontend"
+        [ "${SKIP_MIGRATIONS}" = true ] && bad="${bad} --skip-migrations"
+        if [ -n "${bad}" ]; then
+            die "Contradictory flags: --uninstall cannot be combined with:${bad}."
+        fi
+    fi
+
+    if [ "${MODE}" = "check" ]; then
+        local bad=""
+        [ "${WITH_OPTIONAL_TOOLS}" = true ] && bad="${bad} --with-optional-tools"
+        [ "${SKIP_DEPS}" = true ] && bad="${bad} --skip-deps"
+        [ "${SKIP_FRONTEND}" = true ] && bad="${bad} --skip-frontend"
+        [ "${SKIP_MIGRATIONS}" = true ] && bad="${bad} --skip-migrations"
+        if [ -n "${bad}" ]; then
+            die "Contradictory flags: --check is read-only and cannot be combined with:${bad}."
+        fi
+    fi
+
+    if [ "${MODE}" = "verify" ]; then
+        local bad=""
+        [ "${WITH_OPTIONAL_TOOLS}" = true ] && bad="${bad} --with-optional-tools"
+        [ "${SKIP_DEPS}" = true ] && bad="${bad} --skip-deps"
+        [ "${SKIP_FRONTEND}" = true ] && bad="${bad} --skip-frontend"
+        if [ -n "${bad}" ]; then
+            die "Contradictory flags: --verify cannot be combined with:${bad}."
+        fi
+    fi
+
+    if [ "${SKIP_DEPS}" = true ] && [ "${WITH_OPTIONAL_TOOLS}" = true ]; then
+        die "Contradictory flags: --skip-deps and --with-optional-tools cannot be used together."
+    fi
+
+    if [ -z "${VENV_DIR}" ]; then
+        die "--venv path must not be empty."
+    fi
+}
+
 parse_args() {
     while [ "$#" -gt 0 ]; do
         case "$1" in
@@ -85,22 +146,22 @@ parse_args() {
                 exit 0
                 ;;
             --check)
-                MODE="check"
+                set_mode "check" "--check"
                 ;;
             --install-deps)
-                MODE="install-deps"
+                set_mode "install-deps" "--install-deps"
                 ;;
             --setup)
-                MODE="setup"
+                set_mode "setup" "--setup"
                 ;;
             --verify)
-                MODE="verify"
+                set_mode "verify" "--verify"
                 ;;
             --update)
-                MODE="update"
+                set_mode "update" "--update"
                 ;;
             --uninstall)
-                MODE="uninstall"
+                set_mode "uninstall" "--uninstall"
                 ;;
             --dry-run)
                 DRY_RUN=true
@@ -137,6 +198,7 @@ parse_args() {
         esac
         shift
     done
+    validate_args
 }
 
 run_cmd() {

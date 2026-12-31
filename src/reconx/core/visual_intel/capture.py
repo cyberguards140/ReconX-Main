@@ -62,16 +62,63 @@ SUPPORTED_CHROMIUM_FLAGS = (
 )
 
 
-def detect_chromium_binary() -> Tuple[Optional[str], Optional[str]]:
-    for cand in ("chromium", "chromium-browser", "google-chrome"):
-        path = shutil.which(cand)
-        if path:
+def detect_chromium_candidates() -> Dict[str, Any]:
+    """Probe Chromium/Chrome candidates in order, skipping broken/non-launchable paths (e.g. broken Snap stubs)."""
+    import os
+
+    ordered_names: list[str] = []
+    env_bin = os.getenv("RECONX_CHROMIUM_PATH", "").strip()
+    if env_bin:
+        ordered_names.append(env_bin)
+    ordered_names.extend(["google-chrome", "chromium", "chromium-browser"])
+
+    seen: set[str] = set()
+    skipped: list[Dict[str, str]] = []
+    for cand in ordered_names:
+        if os.path.isabs(cand):
+            paths = [cand]
+        else:
+            found = shutil.which(cand)
+            paths = [found] if found else []
+            # Also check standard system locations if PATH hit fails later
+            for std in (f"/usr/bin/{cand}", f"/usr/local/bin/{cand}"):
+                if std not in paths and os.path.exists(std):
+                    paths.append(std)
+        for path in paths:
+            if not path or path in seen:
+                continue
+            seen.add(path)
+            if not os.path.isfile(path):
+                skipped.append({"path": path, "reason": "not a regular file"})
+                continue
+            if not os.access(path, os.X_OK):
+                skipped.append({"path": path, "reason": "not executable"})
+                continue
             try:
-                ver = subprocess.check_output([path, "--version"], text=True, timeout=5, stderr=subprocess.STDOUT).strip()
-            except Exception:
-                ver = "unknown"
-            return path, ver
-    return None, None
+                proc = subprocess.run(
+                    [path, "--version"],
+                    text=True,
+                    capture_output=True,
+                    timeout=5,
+                )
+            except Exception as exc:
+                skipped.append({"path": path, "reason": f"launch probe failed: {exc}"})
+                continue
+            out = ((proc.stdout or "") + " " + (proc.stderr or "")).strip()
+            if proc.returncode != 0 or not out:
+                skipped.append({"path": path, "reason": f"--version exited {proc.returncode}: {out[:160] or 'empty output'}"})
+                continue
+            return {
+                "selected_path": path,
+                "selected_version": out.splitlines()[0].strip(),
+                "skipped": skipped,
+            }
+    return {"selected_path": None, "selected_version": None, "skipped": skipped}
+
+
+def detect_chromium_binary() -> Tuple[Optional[str], Optional[str]]:
+    info = detect_chromium_candidates()
+    return info["selected_path"], info["selected_version"]
 
 
 def extract_safe_dom_features(html_text: str, page_url: str) -> Dict[str, Any]:

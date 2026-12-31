@@ -78,9 +78,9 @@ def get_katana_schema() -> ToolParameterSchema:
 
     # HEADLESS BROWSER CRAWLING
     add_p("headless", "Headless Browser Mode", "Execute JavaScript via headless Chrome browser", "-hl", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.ADVANCED, short_flag="-headless", default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH)
-    add_p("system_chrome", "Use System Chrome", "Use host-installed Chrome instead of Katana-managed browser", "-sc", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.ADVANCED, short_flag="-system-chrome", default=True, serialization=ParameterSerialization.BOOLEAN_SWITCH, dependencies=["headless"])
-    add_p("no_sandbox", "No Sandbox Flag", "Start headless Chrome with --no-sandbox flag", "-nos", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.ADVANCED, short_flag="-no-sandbox", default=True, serialization=ParameterSerialization.BOOLEAN_SWITCH, dependencies=["headless"])
-    add_p("xhr_extraction", "Extract XHR Requests", "Extract AJAX/XHR API request URLs during headless execution", "-xhr", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.ADVANCED, short_flag="-xhr-extraction", default=True, serialization=ParameterSerialization.BOOLEAN_SWITCH, dependencies=["headless"])
+    add_p("system_chrome", "Use System Chrome", "Use host-installed Chrome instead of Katana-managed browser", "-sc", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.ADVANCED, short_flag="-system-chrome", default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH, dependencies=["headless"])
+    add_p("no_sandbox", "No Sandbox Flag", "Start headless Chrome with --no-sandbox flag", "-nos", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.ADVANCED, short_flag="-no-sandbox", default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH, dependencies=["headless"])
+    add_p("xhr_extraction", "Extract XHR Requests", "Extract AJAX/XHR API request URLs during headless execution", "-xhr", ParameterType.BOOLEAN, ParameterControl.TOGGLE, ParameterGroup.ADVANCED, short_flag="-xhr-extraction", default=False, serialization=ParameterSerialization.BOOLEAN_SWITCH, dependencies=["headless"])
 
     # TIMING & PERFORMANCE
     add_p("concurrency", "Concurrency / Fetchers", "Number of concurrent fetchers to use", "-c", ParameterType.INTEGER, ParameterControl.NUMBER, ParameterGroup.TIMING, short_flag="-concurrency", default=10, min_val=1, max_val=100)

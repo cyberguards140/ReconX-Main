@@ -1,4 +1,5 @@
 import os
+import sysconfig
 from pathlib import Path
 
 # Paths relative to package
@@ -19,6 +20,20 @@ elif _IN_SITE_PACKAGES:
     BASE_DIR = Path.home() / ".local" / "share" / "reconx"
 else:
     BASE_DIR = PRODUCT_DIR
+
+# Packaged read-only resources (wheel data-files live under <sys.prefix>/share/reconx)
+_SHARE_CANDIDATES = [
+    PRODUCT_DIR,
+    Path(sysconfig.get_path("data")) / "share" / "reconx",
+]
+SHARE_DIR = next(
+    (c for c in _SHARE_CANDIDATES if (c / "alembic.ini").exists() or (c / "config" / "config.yaml").exists()),
+    PRODUCT_DIR,
+)
+DEFAULT_CONFIG_DIR = SHARE_DIR / "config"
+DEFAULT_CONFIG_FILE = SHARE_DIR / "config.yaml"
+ALEMBIC_INI_PATH = SHARE_DIR / "alembic.ini"
+MIGRATIONS_DIR = SHARE_DIR / "migrations"
 
 WORKFLOWS_DIR = PACKAGE_DIR / "workflows"
 PLUGINS_DIR = PACKAGE_DIR / "plugins"
