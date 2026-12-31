@@ -160,7 +160,11 @@ class BaseToolAdapter(PluginInterface):
         )
         if on_stderr:
             try:
-                on_stderr(msg)
+                import asyncio as _asyncio
+                if _asyncio.iscoroutinefunction(on_stderr):
+                    await on_stderr(msg)
+                else:
+                    on_stderr(msg)
             except Exception as exc:
                 logger.debug("Error invoking on_stderr callback: %s", exc)
 

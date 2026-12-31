@@ -65,6 +65,10 @@ reconx = [
     "workflows/*.yaml",
     "workflows/**/*.yaml",
     "templates/**/*",
+    "agents/*.md",
+    "prompts/*.md",
+    "dashboard/*.html",
+    "dashboard/reconx-dashboard-v2.html",
     "dashboard/templates/**/*",
     "dashboard/static/**/*",
     "dashboard/frontend/dist/**/*"

@@ -215,6 +215,17 @@ async def run_tool_manually(
             detail=f"Tool '{tool_id}' has been retired from active execution: vulnerability scanning is excluded from the pure reconnaissance platform.",
         )
 
+    # Immediate validation of explicit tool options before any DB project/scope side effects (EXT-003 / EXT-013)
+    raw_options = dict(payload.options or {})
+    job_id_opt = raw_options.pop("job_id", None)
+    if hasattr(adapter, "validate"):
+        opt_ok, opt_err = adapter.validate(payload.target, raw_options)
+        if not opt_ok:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Invalid tool parameters for '{tool_id}': {opt_err}",
+            )
+
     # Immediate pre-flight loopback/metadata SSRF check before any DB project creation
     from urllib.parse import urlsplit
 
@@ -379,7 +390,7 @@ async def run_tool_manually(
     from datetime import datetime, timezone
     from reconx.core.jobs.queue import job_queue
 
-    job_id = (payload.options or {}).get("job_id") or f"tool_{tool_id}_{uuid.uuid4().hex[:8]}"
+    job_id = job_id_opt or f"tool_{tool_id}_{uuid.uuid4().hex[:8]}"
 
     await job_queue.emit_event(
         "job.status",
@@ -420,7 +431,7 @@ async def run_tool_manually(
 
     res = await adapter.run(
         target=payload.target,
-        options=payload.options or {},
+        options=raw_options,
         timeout=payload.timeout or adapter.default_timeout,
         on_stdout=on_stdout,
         on_stderr=on_stderr,

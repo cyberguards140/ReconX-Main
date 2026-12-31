@@ -95,7 +95,7 @@ class BaseUniversalAdapter(BaseToolAdapter, UniversalToolAdapter):
         super().__init__(metadata)
 
     def validate(self, target: str, options: dict[str, Any] | None = None) -> tuple[bool, str | None]:
-        """Default validation: target syntax and schema validation."""
+        """Default validation: target syntax and strict schema validation."""
         try:
             _validate_clean_target(target)
         except ValueError as e:
@@ -104,25 +104,39 @@ class BaseUniversalAdapter(BaseToolAdapter, UniversalToolAdapter):
         opts = options or {}
         schema = parameter_registry.get_schema(self.id)
         if schema:
-            val_res = ParameterValidator.validate(schema, opts)
+            saved = parameter_registry.get_saved_config(self.id)
+            valid_saved = {
+                k.split(".")[-1]: v for k, v in saved.items() if k.split(".")[-1] in schema.parameters
+            }
+            val_res = ParameterValidator.validate(
+                schema,
+                opts,
+                target=target,
+                strict=True,
+                saved_options=valid_saved,
+            )
             if not val_res.is_valid:
                 return False, "; ".join(val_res.errors)
 
         return True, None
 
     def build_arguments(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
-        """Build arguments using UniversalArgumentBuilder when schema exists, or fallback to build_command."""
+        """Build validated arguments through parameter_registry (applying saved config) without silent fallback."""
         opts = options or {}
+        if getattr(self, "is_retired", False):
+            raise ValueError(
+                f"Tool '{self.id}' is retired and prohibited in ReconX pure reconnaissance mode"
+            )
         schema = parameter_registry.get_schema(self.id)
         if schema:
-            try:
-                built = UniversalArgumentBuilder.build(schema, target, opts)
-                if hasattr(built, "command_args"):
-                    return built.command_args
-                elif isinstance(built, list):
-                    return built
-            except Exception as e:
-                logger.debug(f"UniversalArgumentBuilder failed for {self.id}: {e}; falling back to build_command")
+            built = parameter_registry.build_arguments(
+                self.id,
+                options=opts,
+                target=target,
+                executable_binary=getattr(self.metadata, "binary", None) or self.id,
+                strict=True,
+            )
+            return built.command_args
 
         return self.build_command(target, opts)
 

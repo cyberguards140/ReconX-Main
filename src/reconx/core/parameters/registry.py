@@ -199,6 +199,8 @@ class UniversalParameterRegistry:
         options: dict[str, Any],
         target: str | None = None,
         strict: bool = False,
+        saved_options: dict[str, Any] | None = None,
+        workflow_options: dict[str, Any] | None = None,
     ) -> ValidationResult:
         """Validate options against tool's parameter schema."""
         schema = self.get_schema(tool_id)
@@ -207,7 +209,14 @@ class UniversalParameterRegistry:
                 is_valid=False,
                 errors=[f"Tool '{tool_id}' not registered in parameter registry"],
             )
-        return ParameterValidator.validate(schema, options, target=target, strict=strict)
+        return ParameterValidator.validate(
+            schema,
+            options,
+            target=target,
+            strict=strict,
+            saved_options=saved_options,
+            workflow_options=workflow_options,
+        )
 
     def build_arguments(
         self,
@@ -215,22 +224,42 @@ class UniversalParameterRegistry:
         options: dict[str, Any] | None = None,
         target: str | None = None,
         executable_binary: str | None = None,
+        *,
+        preset_name: str = "default",
+        workflow_options: dict[str, Any] | None = None,
+        strict: bool = True,
     ) -> BuiltCommand:
-        """Construct safe, validated command-line argument array."""
+        """Construct safe, validated command-line argument array.
+
+        Deterministic precedence: runtime options > workflow options > saved preset > schema defaults.
+        """
         schema = self.get_schema(tool_id)
         if not schema:
             raise ValueError(f"Tool '{tool_id}' has no parameter schema registered")
 
-        # Load persisted config as defaults if options not explicitly overriding
-        persisted = self.persistence.load_tool_config(tool_id)
-        merged_options = {**persisted, **(options or {})}
+        # Load persisted explicit config as inherited layer (never clobbers explicit overrides or False)
+        persisted, load_err = self.persistence.load_tool_config_with_status(tool_id, preset_name)
+        if load_err:
+            logger.warning(f"Ignoring malformed saved config for '{tool_id}' ({preset_name}): {load_err}")
+            persisted = {}
+
+        # Filter saved config strictly to valid registered keys so stale legacy keys don't brick builds
+        valid_saved: dict[str, Any] = {}
+        if persisted:
+            for k, v in persisted.items():
+                clean_k = k.split(".")[-1]
+                if clean_k in schema.parameters:
+                    valid_saved[clean_k] = v
 
         return UniversalArgumentBuilder.build(
             tool_id=tool_id,
             schema=schema,
-            options=merged_options,
+            options=options or {},
             target=target,
             executable_binary=executable_binary,
+            strict=strict,
+            saved_options=valid_saved,
+            workflow_options=workflow_options or {},
         )
 
     def get_saved_config(self, tool_id: str, preset_name: str = "default") -> dict[str, Any]:
@@ -243,11 +272,21 @@ class UniversalParameterRegistry:
         config: dict[str, Any],
         preset_name: str = "default",
     ) -> bool:
-        """Validate and persist user configuration for a tool."""
-        val = self.validate_parameters(tool_id, config)
+        """Validate and persist ONLY explicitly provided user options (never overwrites with invalid input)."""
+        schema = self.get_schema(tool_id)
+        if not schema:
+            logger.warning(f"Cannot save config: unknown tool '{tool_id}'")
+            return False
+        val = self.validate_parameters(tool_id, config, strict=True)
         if not val.is_valid:
-            logger.warning(f"Saving config with validation issues: {val.errors}")
-        return self.persistence.save_tool_config(tool_id, val.sanitized_options, preset_name)
+            logger.warning(f"Refusing to save invalid config for '{tool_id}': {val.errors}")
+            return False
+        # Persist only keys explicitly supplied by the user so omitted params remain dynamic defaults
+        explicit_keys = {k.split(".")[-1] for k in config}
+        explicit_only = {
+            k: v for k, v in val.sanitized_options.items() if k in explicit_keys
+        }
+        return self.persistence.save_tool_config(tool_id, explicit_only, preset_name)
 
     def reset_config(self, tool_id: str, preset_name: str = "default") -> bool:
         """Reset configuration for a tool back to defaults."""

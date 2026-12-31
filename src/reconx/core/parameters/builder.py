@@ -63,6 +63,9 @@ class UniversalArgumentBuilder:
         target: str | None = None,
         executable_binary: str | None = None,
         mask_secrets: bool = False,
+        strict: bool = True,
+        saved_options: dict[str, Any] | None = None,
+        workflow_options: dict[str, Any] | None = None,
         **kwargs,
     ) -> BuiltCommand:
         from reconx.core.parameters.registry import parameter_registry
@@ -93,8 +96,15 @@ class UniversalArgumentBuilder:
 
         opts = options or {}
 
-        # 1. Validate Parameters
-        val_result = ParameterValidator.validate(schema, opts, target=target)
+        # 1. Validate Parameters (strict=True rejects unknown/invalid/unsupported params explicitly)
+        val_result = ParameterValidator.validate(
+            schema,
+            opts,
+            target=target,
+            strict=strict,
+            saved_options=saved_options,
+            workflow_options=workflow_options,
+        )
         if not val_result.is_valid:
             raise ParameterValidationError(val_result.errors)
 

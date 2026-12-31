@@ -60,12 +60,9 @@ def _dt(val: Any) -> datetime:
 
 
 def _ensure_sqlite_pragma_and_adapters(engine: Engine) -> None:
-    @event.listens_for(engine, "connect")
-    def _on_connect(dbapi_conn, _rec) -> None:
-        if "sqlite" in engine.dialect.name:
-            cur = dbapi_conn.cursor()
-            cur.execute("PRAGMA foreign_keys=ON")
-            cur.close()
+    from reconx.core.database.session import ensure_sqlite_listeners
+
+    ensure_sqlite_listeners(engine, iso_datetimes=False)
 
 
 class GraphVisualizationRepository:

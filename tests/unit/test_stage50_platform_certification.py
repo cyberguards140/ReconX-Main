@@ -395,16 +395,21 @@ def test_scenario_e_tool_health_and_boolean_toggle_persistence_lifecycle(tmp_pat
         assert "-recursive" not in cmd_off
         assert "-all" in cmd_off
 
-        # Secret masking in build preview
-        build_sec = client.post(
+        # Unknown parameter MUST be rejected explicitly (EXT-003), never silently discarded
+        build_unk = client.post(
             "/api/v1/parameters/subfinder/build",
             json={"target": "example.com", "options": {"shodan_key": "SHODAN_SECRET_VALUE_999"}},
         )
+        assert build_unk.status_code == 422
+
+        # Real secret masking in redacted_preview using a registered secret parameter
+        build_sec = client.post(
+            "/api/v1/parameters/gobuster/build",
+            json={"target": "example.com", "options": {"username": "testuser", "password": "GOBUSTER_SECRET_VALUE_999"}},
+        )
         assert build_sec.status_code == 200
-        if "safe_preview" in build_sec.json():
-            assert "SHODAN_SECRET_VALUE_999" not in build_sec.json()["safe_preview"]
-        if "redacted_preview" in build_sec.json():
-            assert "SHODAN_SECRET_VALUE_999" not in build_sec.json()["redacted_preview"]
+        assert "GOBUSTER_SECRET_VALUE_999" not in build_sec.json()["redacted_preview"]
+        assert "***REDACTED***" in build_sec.json()["redacted_preview"]
 
         # Reset defaults
         rst = client.post("/api/v1/parameters/subfinder/config/reset?preset=default")

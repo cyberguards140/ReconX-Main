@@ -157,16 +157,32 @@ class WorkflowPlanner:
             has_schema = parameter_registry.get_schema(tool_id) is not None
 
             resolved_args: list[str] = []
-            if tool_registered and has_schema:
-                try:
-                    built_cmd = parameter_registry.build_arguments(
-                        tool_id=tool_id,
-                        target=target,
-                        options=s.parameters,
-                    )
-                    resolved_args = built_cmd.command_args
-                except Exception as e:
-                    resolved_args = [f"<Argument Builder Error: {e}>"]
+            if not tool_registered and not has_schema:
+                errors.append(f"Step '{s.id}' references unknown tool '{tool_id}'.")
+                resolved_args = [tool_id, target]
+            elif has_schema:
+                val_res = parameter_registry.validate_parameters(
+                    tool_id=tool_id,
+                    options=s.parameters,
+                    target=target,
+                    strict=True,
+                )
+                if not val_res.is_valid:
+                    for verr in val_res.errors:
+                        errors.append(f"Step '{s.id}' ({tool_id}) parameter error: {verr}")
+                    resolved_args = [f"<Invalid Parameters: {'; '.join(val_res.errors)}>"]
+                else:
+                    try:
+                        built_cmd = parameter_registry.build_arguments(
+                            tool_id=tool_id,
+                            target=target,
+                            options=s.parameters,
+                            strict=True,
+                        )
+                        resolved_args = built_cmd.command_args
+                    except Exception as e:
+                        errors.append(f"Step '{s.id}' ({tool_id}) argument build error: {e}")
+                        resolved_args = [f"<Argument Builder Error: {e}>"]
             else:
                 resolved_args = [tool_id, target]
 

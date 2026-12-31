@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
+import threading
 from typing import Any, Dict, List, Optional
 
 from reconx.core.evolution.attributes import DEFAULT_COMPARISON_RULES
@@ -36,16 +37,18 @@ class HistoricalEvolutionService:
     def __init__(self, repository: Optional[EvolutionRepository] = None) -> None:
         self._repository = repository
         self._bootstrapped = False
+        self._bootstrap_lock = threading.Lock()
         self._cancelled_jobs: set[str] = set()
         if repository is not None:
             self._ensure_bootstrapped()
 
     def _ensure_bootstrapped(self) -> None:
-        if self._repository is None:
-            self._repository = EvolutionRepository()
-        if not self._bootstrapped:
-            self._repository.sync_comparison_rules(DEFAULT_COMPARISON_RULES)
-            self._bootstrapped = True
+        with self._bootstrap_lock:
+            if self._repository is None:
+                self._repository = EvolutionRepository()
+            if not self._bootstrapped:
+                self._repository.sync_comparison_rules(DEFAULT_COMPARISON_RULES)
+                self._bootstrapped = True
 
     @property
     def repository(self) -> EvolutionRepository:

@@ -108,6 +108,17 @@ async def build_arguments_global(
     current_user: User = Depends(get_current_user),
 ):
     """Build command argument array for any tool."""
+    schema = parameter_registry.get_schema(req.tool_id)
+    if not schema:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Tool '{req.tool_id}' not found in parameter registry",
+        )
+    if schema.is_retired:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Tool '{req.tool_id}' is retired and prohibited under ReconX pure reconnaissance policy.",
+        )
     try:
         built = parameter_registry.build_arguments(
             tool_id=req.tool_id,
@@ -124,8 +135,13 @@ async def build_arguments_global(
         }
     except ParameterValidationError as e:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"errors": e.errors},
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
         )
 
 
@@ -197,6 +213,12 @@ async def build_tool_arguments(
     current_user: User = Depends(get_current_user),
 ):
     """Construct validated command-line argument array and execution previews."""
+    schema = parameter_registry.get_schema(tool_id)
+    if schema and schema.is_retired:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Tool '{tool_id}' is retired and prohibited under ReconX pure reconnaissance policy.",
+        )
     try:
         return parameter_registry.build_arguments(
             tool_id=tool_id,

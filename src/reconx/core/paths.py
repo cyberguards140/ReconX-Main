@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 # Paths relative to package
@@ -6,13 +7,24 @@ PACKAGE_DIR = CORE_DIR.parent
 SRC_DIR = PACKAGE_DIR.parent
 PRODUCT_DIR = SRC_DIR.parent
 
-# Base directory for data, logs, reports, workflows
-BASE_DIR = PRODUCT_DIR
+# When installed non-editably into site-packages/dist-packages, keep runtime data
+# out of site-packages by honoring RECONX_HOME or ~/.local/share/reconx.
+_IN_SITE_PACKAGES = any(
+    part in ("site-packages", "dist-packages") for part in PACKAGE_DIR.parts
+)
+_ENV_HOME = os.environ.get("RECONX_HOME", "").strip()
+if _ENV_HOME:
+    BASE_DIR = Path(_ENV_HOME).expanduser().resolve()
+elif _IN_SITE_PACKAGES:
+    BASE_DIR = Path.home() / ".local" / "share" / "reconx"
+else:
+    BASE_DIR = PRODUCT_DIR
+
 WORKFLOWS_DIR = PACKAGE_DIR / "workflows"
 PLUGINS_DIR = PACKAGE_DIR / "plugins"
-REPORTS_DIR = PRODUCT_DIR / "reports"
-OUTPUTS_DIR = PRODUCT_DIR / "outputs"
-LOGS_DIR = PRODUCT_DIR / "logs"
+REPORTS_DIR = BASE_DIR / "reports"
+OUTPUTS_DIR = BASE_DIR / "outputs"
+LOGS_DIR = BASE_DIR / "logs"
 
 def ensure_runtime_dirs() -> None:
     """Create default runtime output directories on demand."""

@@ -123,7 +123,23 @@ class EvidenceManager:
         """Write raw output (if not already written) and emit cryptographic manifest."""
         self._ensure_directories()
 
-        target_file = Path(raw_output_path) if raw_output_path else (self.raw_dir / f"{execution_id}.log")
+        if raw_output_path:
+            import tempfile
+            candidate_raw = Path(os.path.realpath(raw_output_path))
+            allowed_roots = [
+                Path(os.path.realpath(self.base_dir)),
+                Path(os.path.realpath(tempfile.gettempdir())),
+            ]
+            if not any(
+                candidate_raw == root or root in candidate_raw.parents
+                for root in allowed_roots
+            ):
+                raise ValueError(
+                    f"Evidence raw_output_path '{raw_output_path}' resolves outside allowed evidence directories"
+                )
+            target_file = candidate_raw
+        else:
+            target_file = self.raw_dir / f"{execution_id}.log"
         sha = raw_sha256
 
         # Write raw output if target file does not exist

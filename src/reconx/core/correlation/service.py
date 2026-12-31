@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 import json
+import threading
 from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlparse
 
@@ -81,17 +82,19 @@ class CorrelationService:
         self._repository = repository
         self.rule_registry = rule_registry or CorrelationRuleRegistry()
         self._bootstrapped = False
+        self._bootstrap_lock = threading.Lock()
         self._cancelled_jobs: set[str] = set()
         if repository is not None:
             self._ensure_bootstrapped()
 
     def _ensure_bootstrapped(self) -> None:
-        if self._repository is None:
-            self._repository = CorrelationRepository()
-        if not self._bootstrapped:
-            self._repository.sync_rules(self.rule_registry.list_rules())
-            self._repository.upsert_source_lineage(SOURCE_LINEAGE_CATALOG)
-            self._bootstrapped = True
+        with self._bootstrap_lock:
+            if self._repository is None:
+                self._repository = CorrelationRepository()
+            if not self._bootstrapped:
+                self._repository.sync_rules(self.rule_registry.list_rules())
+                self._repository.upsert_source_lineage(SOURCE_LINEAGE_CATALOG)
+                self._bootstrapped = True
 
     @property
     def repository(self) -> CorrelationRepository:

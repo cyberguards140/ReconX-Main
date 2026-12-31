@@ -53,13 +53,13 @@ def _require_sess(session_id: str):
     return s
 
 
-def _latest_or_run():
+async def _latest_or_run():
     sessions = tool_health_service.list_sessions(limit=1)
     if sessions:
         s = tool_health_service.get_session(sessions[0]["session_id"])
         if s:
             return s
-    return tool_health_service.run_health_audit(profile="quick_local_health")
+    return await tool_health_service.run_health_audit_async(profile="quick_local_health")
 
 
 @router.get("/profiles")
@@ -103,7 +103,7 @@ async def get_tool_detail(tool_id: str, current_user: User = Depends(get_current
     entry = tool_health_service.get_catalog_entry(tool_id)
     if not entry:
         raise HTTPException(status_code=404, detail=f"Tool '{tool_id}' not found.")
-    sess = _latest_or_run()
+    sess = await _latest_or_run()
     summ = next((t for t in sess.tools if t.tool_id == entry.tool_id), None)
     return {
         "catalog": entry.model_dump(mode="json"),
@@ -209,32 +209,32 @@ async def blocked_auto_update(
 
 @router.get("/versions")
 async def list_versions(session_id: Optional[str] = Query(default=None), current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
-    s = _require_sess(session_id) if session_id else _latest_or_run()
+    s = _require_sess(session_id) if session_id else await _latest_or_run()
     return {"session_id": s.session_id, "versions": [v.model_dump(mode="json") for v in s.versions]}
 
 
 @router.get("/compatibility")
 async def list_compatibility(session_id: Optional[str] = Query(default=None), current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
-    s = _require_sess(session_id) if session_id else _latest_or_run()
+    s = _require_sess(session_id) if session_id else await _latest_or_run()
     return {"session_id": s.session_id, "compatibility": [r.model_dump(mode="json") for r in s.compatibility_reports]}
 
 
 @router.get("/capabilities")
 async def list_capabilities(tool_id: Optional[str] = Query(default=None), session_id: Optional[str] = Query(default=None), current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
-    s = _require_sess(session_id) if session_id else _latest_or_run()
+    s = _require_sess(session_id) if session_id else await _latest_or_run()
     caps = [c for c in s.capabilities if not tool_id or c.tool_id == tool_id]
     return {"session_id": s.session_id, "capabilities": [c.model_dump(mode="json") for c in caps]}
 
 
 @router.get("/dependencies")
 async def list_dependencies(session_id: Optional[str] = Query(default=None), current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
-    s = _require_sess(session_id) if session_id else _latest_or_run()
+    s = _require_sess(session_id) if session_id else await _latest_or_run()
     return {"session_id": s.session_id, "dependencies": [d.model_dump(mode="json") for d in s.dependencies]}
 
 
 @router.get("/updates")
 async def list_updates(session_id: Optional[str] = Query(default=None), current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
-    s = _require_sess(session_id) if session_id else _latest_or_run()
+    s = _require_sess(session_id) if session_id else await _latest_or_run()
     return {"session_id": s.session_id, "updates": [u.model_dump(mode="json") for u in s.updates]}
 
 
@@ -255,13 +255,13 @@ async def get_release_info(tool_id: str, current_user: User = Depends(get_curren
 
 @router.get("/providers")
 async def list_provider_health(session_id: Optional[str] = Query(default=None), current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
-    s = _require_sess(session_id) if session_id else _latest_or_run()
+    s = _require_sess(session_id) if session_id else await _latest_or_run()
     return {"session_id": s.session_id, "providers": [p.model_dump(mode="json") for p in s.providers]}
 
 
 @router.get("/unsupported")
 async def list_unsupported(session_id: Optional[str] = Query(default=None), current_user: User = Depends(get_current_user)) -> Dict[str, Any]:
-    s = _require_sess(session_id) if session_id else _latest_or_run()
+    s = _require_sess(session_id) if session_id else await _latest_or_run()
     bad = [t for t in s.tools if t.overall_health.value in ("incompatible_version", "unsupported_version", "disabled_by_policy")]
     return {"session_id": s.session_id, "tools": [t.model_dump(mode="json") for t in bad]}
 

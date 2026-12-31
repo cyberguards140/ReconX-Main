@@ -78,18 +78,11 @@ class SubfinderAdapter(BaseUniversalAdapter):
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}
         clean_target = _clean_host(target)
-        try:
-            from reconx.core.parameters.registry import parameter_registry
-            built = parameter_registry.build_arguments(
-                "subfinder", options, clean_target, executable_binary=self.metadata.binary or "subfinder"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy command construction: {e}")
-            cmd = ["subfinder", "-d", clean_target, "-silent"]
-            if options.get("all", True):
-                cmd.append("-all")
-            return cmd
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "subfinder", options, clean_target, executable_binary=self.metadata.binary or "subfinder"
+        )
+        return built.command_args
 
     async def run(
         self,
@@ -218,15 +211,11 @@ class DnsxAdapter(BaseUniversalAdapter):
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}
         clean_target = _clean_host(target)
-        try:
-            from reconx.core.parameters.registry import parameter_registry
-            built = parameter_registry.build_arguments(
-                "dnsx", options, clean_target, executable_binary=self.metadata.binary or "dnsx"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy dnsx command construction: {e}")
-            return ["dnsx", "-d", clean_target, "-a", "-cname", "-resp", "-silent"]
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "dnsx", options, clean_target, executable_binary=self.metadata.binary or "dnsx"
+        )
+        return built.command_args
 
     async def run(
         self,
@@ -338,26 +327,11 @@ class HttpxAdapter(BaseUniversalAdapter):
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}
         target = _validate_target(target)
-        try:
-            from reconx.core.parameters.registry import parameter_registry
-            built = parameter_registry.build_arguments(
-                "httpx", options, target, executable_binary=self.metadata.binary or "httpx"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy httpx command construction: {e}")
-            return [
-                "httpx",
-                "-u",
-                target,
-                "-status-code",
-                "-title",
-                "-tech-detect",
-                "-web-server",
-                "-json",
-                "-silent",
-                "-follow-redirects",
-            ]
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "httpx", options, target, executable_binary=self.metadata.binary or "httpx"
+        )
+        return built.command_args
 
     async def fallback_execution(
         self,
@@ -520,24 +494,11 @@ class NmapAdapter(BaseUniversalAdapter):
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}
         clean_target = _clean_host(target)
-        try:
-            from reconx.core.parameters.registry import parameter_registry
-            built = parameter_registry.build_arguments(
-                "nmap", options, clean_target, executable_binary=self.metadata.binary or "nmap"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy nmap command construction: {e}")
-            top_ports = str(options.get("top_ports", 100))
-            return [
-                "nmap",
-                "-sV",
-                "-Pn",
-                "-T4",
-                "--top-ports",
-                top_ports,
-                clean_target,
-            ]
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "nmap", options, clean_target, executable_binary=self.metadata.binary or "nmap"
+        )
+        return built.command_args
 
     def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
         assets = []
@@ -615,29 +576,19 @@ class GobusterAdapter(BaseUniversalAdapter):
         )
 
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
-        options = options or {}
+        options = dict(options or {})
         target = _validate_target(target)
         url = target if target.startswith("http") else f"https://{target}"
-        wordlist, _meta = wordlist_manager.resolve_wordlist(options.get("wordlist"))
-        try:
-            from reconx.core.parameters.registry import parameter_registry
+        if "wordlist" not in options or options.get("wordlist") is None:
+            wordlist, _meta = wordlist_manager.resolve_wordlist(None)
             merged = {**options, "wordlist": wordlist}
-            built = parameter_registry.build_arguments(
-                "gobuster", merged, url, executable_binary=self.metadata.binary or "gobuster"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy gobuster command construction: {e}")
-            return [
-                "gobuster",
-                "dir",
-                "-u",
-                url,
-                "-w",
-                wordlist,
-                "-q",
-                "--no-error",
-            ]
+        else:
+            merged = options
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "gobuster", merged, url, executable_binary=self.metadata.binary or "gobuster"
+        )
+        return built.command_args
 
     async def run(
         self,
@@ -807,16 +758,11 @@ class KatanaAdapter(BaseUniversalAdapter):
         options = options or {}
         target = _validate_target(target)
         url = target if target.startswith("http") else f"https://{target}"
-        try:
-            from reconx.core.parameters.registry import parameter_registry
-            built = parameter_registry.build_arguments(
-                "katana", options, url, executable_binary=self.metadata.binary or "katana"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy katana command construction: {e}")
-            depth = str(options.get("depth", 2))
-            return ["katana", "-u", url, "-silent", "-depth", depth, "-field-scope", "fqdn"]
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "katana", options, url, executable_binary=self.metadata.binary or "katana"
+        )
+        return built.command_args
 
     def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
         assets = []
@@ -870,22 +816,21 @@ class FfufAdapter(BaseUniversalAdapter):
         )
 
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
-        options = options or {}
+        options = dict(options or {})
         target = _validate_target(target)
         url = target if target.startswith("http") else f"https://{target}"
         if "FUZZ" not in url:
             url = f"{url.rstrip('/')}/FUZZ"
-        wordlist, _meta = wordlist_manager.resolve_wordlist(options.get("wordlist"))
-        try:
-            from reconx.core.parameters.registry import parameter_registry
+        if "wordlist" not in options or options.get("wordlist") is None:
+            wordlist, _meta = wordlist_manager.resolve_wordlist(None)
             merged = {**options, "wordlist": wordlist}
-            built = parameter_registry.build_arguments(
-                "ffuf", merged, url, executable_binary=self.metadata.binary or "ffuf"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy ffuf command construction: {e}")
-            return ["ffuf", "-u", url, "-w", wordlist, "-s", "-json"]
+        else:
+            merged = options
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "ffuf", merged, url, executable_binary=self.metadata.binary or "ffuf"
+        )
+        return built.command_args
 
     def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
         assets, _ = self.normalize(raw_output, target)
@@ -917,18 +862,11 @@ class GauAdapter(BaseUniversalAdapter):
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}
         clean_target = _clean_host(target)
-        try:
-            from reconx.core.parameters.registry import parameter_registry
-            built = parameter_registry.build_arguments(
-                "gau", options, clean_target, executable_binary=self.metadata.binary or "gau"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy gau command construction: {e}")
-            cmd = ["gau", clean_target]
-            if options.get("subs", True):
-                cmd.append("--subs")
-            return cmd
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "gau", options, clean_target, executable_binary=self.metadata.binary or "gau"
+        )
+        return built.command_args
 
     def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
         assets, _ = self.normalize(raw_output, target)
@@ -959,20 +897,11 @@ class NaabuAdapter(BaseUniversalAdapter):
     def build_command(self, target: str, options: dict[str, Any] | None = None) -> list[str]:
         options = options or {}
         clean_target = _clean_host(target)
-        try:
-            from reconx.core.parameters.registry import parameter_registry
-            built = parameter_registry.build_arguments(
-                "naabu", options, clean_target, executable_binary=self.metadata.binary or "naabu"
-            )
-            return built.command_args
-        except Exception as e:
-            logger.debug(f"Falling back to legacy naabu command construction: {e}")
-            cmd = ["naabu", "-host", clean_target, "-json", "-silent"]
-            if "ports" in options:
-                cmd.extend(["-p", str(options["ports"])])
-            elif "top_ports" in options:
-                cmd.extend(["-tp", str(options["top_ports"])])
-            return cmd
+        from reconx.core.parameters.registry import parameter_registry
+        built = parameter_registry.build_arguments(
+            "naabu", options, clean_target, executable_binary=self.metadata.binary or "naabu"
+        )
+        return built.command_args
 
     def normalize_assets(self, raw_output: str, target: str) -> list[dict[str, Any]]:
         assets = []

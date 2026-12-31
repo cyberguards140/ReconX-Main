@@ -24,12 +24,7 @@ class ParameterPersistenceManager:
             self.storage_dir = Path(cfg_dir)
 
     def _ensure_storage_dir(self) -> None:
-        try:
-            self.storage_dir.mkdir(parents=True, exist_ok=True)
-        except Exception as e:
-            logger.warning(f"Could not create storage dir '{self.storage_dir}': {e}. Falling back to /tmp/reconx_params")
-            self.storage_dir = Path("/tmp/reconx_params")  # nosec B108
-            self.storage_dir.mkdir(parents=True, exist_ok=True)
+        self.storage_dir.mkdir(parents=True, exist_ok=True)
 
     def _get_file_path(self, tool_id: str, preset_name: str = "default") -> Path:
         safe_tool = "".join(c for c in tool_id if c.isalnum() or c in ("-", "_"))
@@ -42,7 +37,7 @@ class ParameterPersistenceManager:
         config: dict[str, Any],
         preset_name: str = "default",
     ) -> bool:
-        """Persist a tool's configuration dictionary to disk."""
+        """Persist a tool's explicit configuration dictionary to disk."""
         try:
             self._ensure_storage_dir()
             file_path = self._get_file_path(tool_id, preset_name)
@@ -52,13 +47,38 @@ class ParameterPersistenceManager:
                 "preset_name": preset_name,
                 "options": config,
             }
-            with open(file_path, "w", encoding="utf-8") as f:
+            tmp_path = file_path.with_suffix(".json.tmp")
+            with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
+            os.replace(tmp_path, file_path)
             logger.debug(f"Saved configuration for '{tool_id}' preset '{preset_name}' to {file_path}")
             return True
         except Exception as e:
             logger.error(f"Failed to save tool config for '{tool_id}': {e}")
             return False
+
+    def load_tool_config_with_status(
+        self,
+        tool_id: str,
+        preset_name: str = "default",
+    ) -> tuple[dict[str, Any], str | None]:
+        """Load persisted options alongside any parse/schema warning without deleting corrupt files."""
+        file_path = self._get_file_path(tool_id, preset_name)
+        if not file_path.exists():
+            return {}, None
+
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                return {}, f"Saved config '{file_path}' must be a JSON object"
+            raw_options = data.get("options", {})
+            if not isinstance(raw_options, dict):
+                return {}, f"Saved config '{file_path}' field 'options' must be a JSON object"
+            return self._migrate_legacy_options(tool_id, raw_options), None
+        except Exception as e:
+            logger.error(f"Failed to load tool config for '{tool_id}': {e}")
+            return {}, str(e)
 
     def load_tool_config(
         self,
@@ -66,18 +86,8 @@ class ParameterPersistenceManager:
         preset_name: str = "default",
     ) -> dict[str, Any]:
         """Load a persisted configuration dictionary, migrating legacy options if detected."""
-        file_path = self._get_file_path(tool_id, preset_name)
-        if not file_path.exists():
-            return {}
-
-        try:
-            with open(file_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            raw_options = data.get("options", {})
-            return self._migrate_legacy_options(tool_id, raw_options)
-        except Exception as e:
-            logger.error(f"Failed to load tool config for '{tool_id}': {e}")
-            return {}
+        opts, _err = self.load_tool_config_with_status(tool_id, preset_name)
+        return opts
 
     def reset_tool_config(self, tool_id: str, preset_name: str = "default") -> bool:
         """Reset configuration by removing saved preset file."""

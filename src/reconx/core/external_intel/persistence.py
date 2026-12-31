@@ -369,14 +369,9 @@ def _ensure_utc(dt: Optional[datetime]) -> Optional[datetime]:
 
 
 def _enable_sqlite_fk(engine: Engine) -> None:
-    if engine.dialect.name != "sqlite":
-        return
+    from reconx.core.database.session import ensure_sqlite_listeners
 
-    @event.listens_for(engine, "connect")
-    def _set_fk_pragma(dbapi_connection, _connection_record) -> None:
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
+    ensure_sqlite_listeners(engine, iso_datetimes=False)
 
 
 class ExternalIntelRepository:

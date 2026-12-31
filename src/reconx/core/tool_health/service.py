@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 import sys
+import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple
 import uuid
 
@@ -97,16 +98,18 @@ class ToolHealthService:
         self._mem_sessions: Dict[str, ToolHealthSession] = {}
         self._cancelled_ids: set[str] = set()
         self._bootstrapped = False
+        self._bootstrap_lock = threading.Lock()
         if repository is not None:
             self._ensure_bootstrapped()
 
     def _ensure_bootstrapped(self) -> None:
-        if self._repository is None:
-            self._repository = ToolHealthRepository()
-        if not self._bootstrapped:
-            policies = [CompatibilityEvaluator.build_policy(e) for e in self.catalogue.list_entries()]
-            self._repository.sync_policies(policies)
-            self._bootstrapped = True
+        with self._bootstrap_lock:
+            if self._repository is None:
+                self._repository = ToolHealthRepository()
+            if not self._bootstrapped:
+                policies = [CompatibilityEvaluator.build_policy(e) for e in self.catalogue.list_entries()]
+                self._repository.sync_policies(policies)
+                self._bootstrapped = True
 
     @property
     def repository(self) -> ToolHealthRepository:

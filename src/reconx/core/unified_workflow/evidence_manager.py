@@ -130,21 +130,66 @@ class UnifiedEvidenceManager:
         return ev
 
     def sync_cross_stage_evidence(self, *, workspace_id: str, target_scope: str = "*", limit_per_table: int = 100) -> int:
-        """Index existing legacy Stage 6/7/47/48 evidence records cleanly without fabricating missing provenance."""
+        """Index existing legacy Stage 6/7/47/48 evidence records cleanly scoped to workspace and target."""
+        from reconx.core.unified_workflow.planner import normalize_evidence_target
+
         ws = sanitize_workspace_id(workspace_id)
+        norm_req = normalize_evidence_target(target_scope)
+        req_host = ""
+        if norm_req:
+            req_type, req_val = norm_req
+            if req_type == "url":
+                from urllib.parse import urlsplit
+                req_host = (urlsplit(req_val).hostname or "").lower()
+            elif req_type == "host_port":
+                req_host = req_val.split(":", 1)[0].lower()
+            else:
+                req_host = req_val.lower()
+
+        def _row_matches_target(row_scope: Optional[str], row_url: Optional[str] = None) -> bool:
+            if norm_req is None:
+                return True
+            row_norm = normalize_evidence_target(row_scope)
+            if row_norm is not None:
+                if row_norm == norm_req:
+                    return True
+                # Same host only if requested scope is a bare domain and row URL is on that exact host
+                if norm_req[0] == "domain" and row_norm[0] == "url":
+                    from urllib.parse import urlsplit
+                    if (urlsplit(row_norm[1]).hostname or "").lower() == req_host:
+                        return True
+                return False
+            if row_url:
+                u_norm = normalize_evidence_target(row_url)
+                if u_norm is not None:
+                    if u_norm == norm_req:
+                        return True
+                    if norm_req[0] == "domain" and u_norm[0] == "url":
+                        from urllib.parse import urlsplit
+                        return (urlsplit(u_norm[1]).hostname or "").lower() == req_host
+            return False
+
         indexed = 0
 
-        # Stage 48 Visual Captures
+        # Stage 48 Visual Captures (strict workspace + target filter)
         if self.repo.table_exists("vis_captures"):
-            rows = self.repo.safe_rows("SELECT * FROM vis_captures ORDER BY captured_at DESC LIMIT :l", {"l": limit_per_table})
+            rows = self.repo.safe_rows(
+                "SELECT * FROM vis_captures WHERE workspace_id = :ws ORDER BY captured_at DESC LIMIT :l",
+                {"ws": ws, "l": limit_per_table},
+            )
             for r in rows:
+                if not _row_matches_target(r.get("target_scope"), r.get("url")):
+                    continue
                 eid = f"ev_vis_{r['capture_id']}"
+                row_scope = r.get("target_scope") or r.get("url")
+                if not row_scope:
+                    continue
                 sha = hashlib.sha256(f"{r['capture_id']}:{r['url']}:{r.get('artifact_id','')}".encode()).hexdigest()
                 ev = UnifiedEvidenceRecord(
                     evidence_id=eid,
                     workspace_id=ws,
                     evidence_type=EvidenceCategory.SCREENSHOT,
-                    target_scope=r.get("target_scope") or target_scope,
+                    target_scope=row_scope,
                     canonical_entity_ref=r.get("canonical_page_id") or r.get("url"),
                     observation_ref=r["capture_id"],
                     source_tool="visual_intel",
@@ -160,19 +205,25 @@ class UnifiedEvidenceManager:
                 self.repo.upsert_evidence(ev)
                 indexed += 1
 
-        # Stage 47 Repositories
+        # Stage 47 Repositories (strict workspace + target filter)
         if self.repo.table_exists("repo_records"):
-            rows = self.repo.safe_rows("SELECT * FROM repo_records LIMIT :l", {"l": limit_per_table})
+            rows = self.repo.safe_rows(
+                "SELECT * FROM repo_records WHERE workspace_id = :ws LIMIT :l",
+                {"ws": ws, "l": limit_per_table},
+            )
             for r in rows:
+                if not _row_matches_target(r.get("target_scope"), r.get("canonical_url")):
+                    continue
                 rid = r.get("repo_id") or r.get("id")
-                if not rid:
+                row_scope = r.get("target_scope") or r.get("canonical_url")
+                if not rid or not row_scope:
                     continue
                 sha = hashlib.sha256(f"repo:{rid}:{r.get('canonical_url','')}".encode()).hexdigest()
                 ev = UnifiedEvidenceRecord(
                     evidence_id=f"ev_repo_{rid}",
                     workspace_id=ws,
                     evidence_type=EvidenceCategory.REPOSITORY_METADATA,
-                    target_scope=r.get("target_scope") or target_scope,
+                    target_scope=row_scope,
                     canonical_entity_ref=r.get("canonical_url") or str(rid),
                     observation_ref=str(rid),
                     source_tool="repo_intel",
@@ -185,18 +236,31 @@ class UnifiedEvidenceManager:
                 self.repo.upsert_evidence(ev)
                 indexed += 1
 
-        # Legacy Stage 7 AttackSurfaceEvidenceLink (explicitly flag missing provenance if incomplete!)
+        # Legacy Stage 7 AttackSurfaceEvidenceLink: only index when scope is wildcard '*'
+        # or the linked record metadata/node explicitly matches the requested target.
+        # Never stamp the current target_scope onto another target's legacy Stage 7 links.
         if self.repo.table_exists("attack_surface_evidence_links"):
             rows = self.repo.safe_rows("SELECT * FROM attack_surface_evidence_links ORDER BY created_at DESC LIMIT :l", {"l": limit_per_table})
             for r in rows:
                 evid = str(r.get("evidence_id") or r.get("id"))
                 src = r.get("source_system") or ""
+                meta_raw = r.get("metadata_json") or ""
+                row_scope = ""
+                if meta_raw:
+                    try:
+                        meta = json.loads(meta_raw) if isinstance(meta_raw, str) else meta_raw
+                        if isinstance(meta, dict):
+                            row_scope = str(meta.get("target_scope") or meta.get("target") or meta.get("domain") or "")
+                    except (ValueError, TypeError):
+                        row_scope = ""
+                if norm_req is not None and not _row_matches_target(row_scope or None):
+                    continue
                 sha = hashlib.sha256(f"s7:{evid}:{src}".encode()).hexdigest()
                 ev = UnifiedEvidenceRecord(
                     evidence_id=f"ev_s7_{evid[:40]}",
                     workspace_id=ws,
                     evidence_type=EvidenceCategory.NORMALIZED_OBSERVATION,
-                    target_scope=target_scope,
+                    target_scope=row_scope or target_scope,
                     canonical_entity_ref=r.get("node_id"),
                     observation_ref=evid,
                     source_tool=src or "legacy_unknown",

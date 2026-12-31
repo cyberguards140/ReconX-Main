@@ -4,6 +4,7 @@ ReconX Stage 46 — Master Attack Surface Relationship Visualization & Graph Exp
 
 from __future__ import annotations
 
+import threading
 import time
 from typing import Any, Dict, List, Optional
 
@@ -44,12 +45,14 @@ class GraphExplorerService:
 
     def __init__(self, repository: Optional[GraphVisualizationRepository] = None) -> None:
         self._repository = repository
+        self._repo_lock = threading.Lock()
 
     @property
     def repository(self) -> GraphVisualizationRepository:
-        if self._repository is None:
-            self._repository = GraphVisualizationRepository()
-        return self._repository
+        with self._repo_lock:
+            if self._repository is None:
+                self._repository = GraphVisualizationRepository()
+            return self._repository
 
     @repository.setter
     def repository(self, value: GraphVisualizationRepository) -> None:

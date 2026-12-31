@@ -47,24 +47,9 @@ def _default_sync_engine() -> Engine:
 
 
 def _ensure_fk_listener(engine: Engine) -> None:
-    if getattr(engine, "_s43_listeners_bound", False):
-        return
-    engine._s43_listeners_bound = True  # type: ignore[attr-defined]
+    from reconx.core.database.session import ensure_sqlite_listeners
 
-    @event.listens_for(engine, "connect")
-    def _fk_on(dbapi_conn, _conn_record):
-        dbapi_conn.execute("PRAGMA foreign_keys=ON")
-
-    @event.listens_for(engine, "before_cursor_execute", retval=True)
-    def _iso_datetimes(conn, cursor, statement, parameters, context, executemany):
-        if isinstance(parameters, dict):
-            parameters = {
-                k: (v.isoformat() if isinstance(v, datetime) else v)
-                for k, v in parameters.items()
-            }
-        elif isinstance(parameters, tuple):
-            parameters = tuple(v.isoformat() if isinstance(v, datetime) else v for v in parameters)
-        return statement, parameters
+    ensure_sqlite_listeners(engine, iso_datetimes=True)
 
 
 def _jdump(obj: Any) -> str:

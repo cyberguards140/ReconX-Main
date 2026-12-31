@@ -16,6 +16,7 @@ from reconx.api.routes import (
     archive,
     assets,
     auth,
+    backups,
     certificates,
     cloud,
     content,
@@ -115,6 +116,7 @@ app.include_router(executions.router, prefix="/api/v1", tags=["executions"])
 app.include_router(parameters.router, prefix="/api/v1", tags=["parameters"])
 app.include_router(assets.router, prefix="/api/v1", tags=["assets"])
 app.include_router(reports.router, prefix="/api/v1", tags=["reports"])
+app.include_router(backups.router, prefix="/api/v1", tags=["backups"])
 app.include_router(plugins.router, prefix="/api/v1", tags=["plugins"])
 app.include_router(workflows.router, prefix="/api/v1", tags=["workflows"])
 app.include_router(intelligence.router, prefix="/api/v1", tags=["intelligence"])
@@ -221,67 +223,8 @@ app.include_router(unified_workflow.router, prefix="/api/unified-workflow", tags
 app.include_router(recon.router, prefix="/api/v1", tags=["reconnaissance"])
 app.include_router(recon.router, prefix="/api", tags=["reconnaissance"])
 
-# Horizon Core Subsystem Routers
-try:
-    from horizon.apps.api.routers import (
-        admin_router,
-        agents_router,
-        analysis_router,
-        approvals_router,
-        assessment_planning_router,
-        assessments_router,
-        assets_router,
-        assurance_router,
-        attack_paths_router,
-        automation_router,
-        bug_bounty_router,
-        campaigns_router,
-        cases_router,
-        changes_router,
-        copilot_router,
-        crawls_router,
-        decision_router,
-        discoveries_router,
-        events_router,
-        exposure_router,
-        findings_router,
-        intelligence_federation_router,
-        intelligence_router,
-        investigations_router,
-        knowledge_router,
-        operations_router,
-        organizations_router,
-        policies_router,
-        portfolio_router,
-        programs_router,
-        projects_router,
-        queues_router,
-        research_router,
-        research_intelligence_router,
-        search_router,
-        security_research_router,
-        submissions_router,
-        validation_router,
-        verification_router,
-        web_surface_router,
-        workers_router,
-        workflows_router,
-    )
-    for r in (
-        projects_router, assets_router, discoveries_router, crawls_router, web_surface_router,
-        analysis_router, findings_router, verification_router, attack_paths_router,
-        assessments_router, changes_router, workflows_router, cases_router, approvals_router,
-        automation_router, intelligence_federation_router, intelligence_router, knowledge_router,
-        investigations_router, copilot_router, operations_router, validation_router,
-        decision_router, exposure_router, assessment_planning_router, policies_router,
-        programs_router, bug_bounty_router, campaigns_router, portfolio_router, assurance_router, research_router,
-        submissions_router, workers_router, queues_router, events_router, organizations_router,
-        search_router, security_research_router, research_intelligence_router, agents_router, admin_router,
-    ):
-        app.include_router(r, prefix="/api/v1")
-        app.include_router(r, prefix="/api")
-except Exception as _router_err:
-    pass
+# Removed silent try/except around nonexistent legacy `horizon.apps.api.routers` (EXT-006):
+# all active ReconX routers are explicitly imported and registered above, including `backups`.
 
 # WebSockets and Observability
 app.include_router(ws_router)
@@ -300,10 +243,14 @@ if dashboard_static.exists():
 @app.get("/dashboard", tags=["ui"])
 async def serve_v2_dashboard():
     """Serve the canonical ReconX V2 Dashboard."""
+    from fastapi.responses import JSONResponse
     for p in (v2_dashboard_file, theme_v2_file):
         if p.exists():
             return FileResponse(str(p))
-    return {"error": "ReconX V2 Dashboard UI not found"}
+    return JSONResponse(
+        status_code=503,
+        content={"error": "ReconX V2 Dashboard UI not found"},
+    )
 
 @app.get("/", tags=["ui"], include_in_schema=False)
 async def root_v2_redirect():

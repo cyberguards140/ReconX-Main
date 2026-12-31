@@ -10,6 +10,16 @@ while [ -h "$SOURCE" ]; do
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
 
-export PYTHONPATH="${SCRIPT_DIR}/src:${PYTHONPATH}"
+export PYTHONPATH="${SCRIPT_DIR}/src:${PYTHONPATH:-}"
 cd "${SCRIPT_DIR}"
-exec python3 -m reconx.cli.main "$@"
+PYTHON_BIN=""
+for cand in "${SCRIPT_DIR}/.venv/bin/python" "${VIRTUAL_ENV:+${VIRTUAL_ENV}/bin/python}" "${HOME}/.venv/bin/python" "$(command -v python3 || true)" "$(command -v python || true)"; do
+    if [ -n "${cand}" ] && [ -x "${cand}" ] && "${cand}" -c "import typer" >/dev/null 2>&1; then
+        PYTHON_BIN="${cand}"
+        break
+    fi
+done
+if [ -z "${PYTHON_BIN}" ]; then
+    PYTHON_BIN="$(command -v python3 || command -v python)"
+fi
+exec "${PYTHON_BIN}" -m reconx.cli.main "$@"

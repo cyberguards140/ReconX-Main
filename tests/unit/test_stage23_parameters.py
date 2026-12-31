@@ -90,22 +90,36 @@ class TestNetworkToolInventory:
         assert len(inventory) >= 15
 
     def test_active_tools_detected_on_host(self):
-        # Tools confirmed present on system or native: nmap, openssl, native collectors
-        nmap = network_tool_inventory.get_tool("nmap")
-        assert nmap is not None
-        assert nmap.is_installed is True
-        assert nmap.readiness == ExecutionReadiness.INSTALLED_ACTIVE
-        assert nmap.category == NetworkToolCategory.PORT_DISCOVERY
+        # Verify deterministic detection for both present and absent host binaries
+        # without requiring optional external scanners (e.g. nmap) on a clean checkout.
+        import shutil as _shutil
 
         openssl = network_tool_inventory.get_tool("openssl")
         assert openssl is not None
-        assert openssl.is_installed is True
-        assert openssl.readiness == ExecutionReadiness.INSTALLED_ACTIVE
+        if _shutil.which("openssl"):
+            assert openssl.is_installed is True
+            assert openssl.readiness == ExecutionReadiness.INSTALLED_ACTIVE
+        else:
+            assert openssl.is_installed is False
 
         native_socket = network_tool_inventory.get_tool("native_socket")
         assert native_socket is not None
         assert native_socket.is_installed is True
         assert native_socket.readiness == ExecutionReadiness.INSTALLED_ACTIVE
+
+        with patch("shutil.which", side_effect=lambda b: "/usr/bin/nmap" if b == "nmap" else None):
+            inv_fresh = NetworkToolInventory()
+            nmap_mocked = inv_fresh.get_tool("nmap")
+            assert nmap_mocked is not None
+            assert nmap_mocked.is_installed is True
+            assert nmap_mocked.readiness == ExecutionReadiness.INSTALLED_ACTIVE
+            assert nmap_mocked.category == NetworkToolCategory.PORT_DISCOVERY
+
+        with patch("shutil.which", return_value=None):
+            inv_missing = NetworkToolInventory()
+            nmap_absent = inv_missing.get_tool("nmap")
+            assert nmap_absent is not None
+            assert nmap_absent.is_installed is False
 
     def test_fallback_tools_have_readiness(self):
         naabu = network_tool_inventory.get_tool("naabu")

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -40,7 +41,11 @@ from reconx.core.unified_workflow.models import (
     utc_now,
 )
 from reconx.core.unified_workflow.persistence import UnifiedWorkflowRepository
-from reconx.core.unified_workflow.planner import DependencyAwarePlanner
+from reconx.core.unified_workflow.planner import (
+    DependencyAwarePlanner,
+    normalize_evidence_target,
+    select_reusable_evidence,
+)
 from reconx.core.unified_workflow.reporting import UnifiedReportingEngine
 from reconx.core.unified_workflow.security import Stage49SecurityError, sanitize_workspace_id, validate_authorized_scope
 from reconx.core.unified_workflow.synthesis import DeterministicIntelligenceSynthesizer
@@ -109,8 +114,18 @@ class UnifiedWorkflowOrchestrator:
                 sc.config.update(step_overrides[sc.step_id])
             steps.append(sc)
 
-        wf_id = f"wf49_{tmpl.template_id[:16]}_{utc_now().strftime('%H%M%S')}"
-        existing_ev = self.repo.list_table("wf49_evidence_index", workspace_id=ws, limit=200)
+        wf_id = f"wf49_{tmpl.template_id[:16]}_{utc_now().strftime('%H%M%S')}_{uuid.uuid4().hex[:6]}"
+        raw_ev = self.repo.list_table(
+            "wf49_evidence_index",
+            workspace_id=ws,
+            limit=500,
+            extra_where="ORDER BY collected_at DESC",
+        )
+        expected_target = normalize_evidence_target(target_scope)
+        existing_ev = [
+            ev for ev in raw_ev
+            if expected_target is not None and normalize_evidence_target(ev.get("target_scope")) == expected_target
+        ]
         plan = DependencyAwarePlanner.build_plan(
             workflow_id=wf_id,
             template_id=tmpl.template_id,
@@ -162,10 +177,37 @@ class UnifiedWorkflowOrchestrator:
             inv = tool_registry.export_inventory()
             return {"installed_tools": inv.get("installed_tools", 0), "total_tools": inv.get("total_tools", 0), "stage": "Stage 42"}
         if cap in ("subdomain_enum", "dns_intel", "ip_asn_intel", "certificate_intel", "port_discovery", "service_detection", "tls_inspection", "http_probing", "crawling", "content_discovery", "js_analysis", "api_discovery", "parameter_intel", "tech_fingerprinting", "waf_cdn_hosting", "tech_lifecycle", "deduplication", "correlation", "historical_comparison"):
-            # Summarize real persisted workspace intelligence + honor offline-safe execution mode
-            cnt_assets = self.repo.safe_scalar("SELECT COUNT(*) FROM assets")
-            cnt_web = self.repo.safe_scalar("SELECT COUNT(*) FROM web_endpoints")
-            return {"capability": cap, "tool_id": tool, "mode": "safe_adapter_or_db_synthesis", "assets_observed": cnt_assets, "web_endpoints_observed": cnt_web}
+            # Summarize target-scoped persisted workspace intelligence without cross-target contamination
+            norm_t = normalize_evidence_target(target_scope)
+            host_pat = ""
+            if norm_t:
+                if norm_t[0] == "url":
+                    from urllib.parse import urlsplit
+                    host_pat = (urlsplit(norm_t[1]).hostname or "").lower()
+                elif norm_t[0] == "host_port":
+                    host_pat = norm_t[1].split(":", 1)[0].lower()
+                else:
+                    host_pat = norm_t[1].lower()
+            if host_pat:
+                cnt_assets = self.repo.safe_scalar(
+                    "SELECT COUNT(*) FROM assets WHERE lower(value) = :h OR lower(value) LIKE :sub OR lower(COALESCE(normalized_value,'')) = :h OR lower(COALESCE(normalized_value,'')) LIKE :sub",
+                    {"h": host_pat, "sub": f"%.{host_pat}"},
+                )
+                cnt_web = self.repo.safe_scalar(
+                    "SELECT COUNT(*) FROM web_endpoints WHERE lower(COALESCE(normalized_url,'')) LIKE :uh OR lower(COALESCE(normalized_url,'')) LIKE :usub",
+                    {"uh": f"%://{host_pat}%", "usub": f"%://%.{host_pat}%"},
+                )
+            else:
+                cnt_assets = 0
+                cnt_web = 0
+            return {
+                "capability": cap,
+                "tool_id": tool,
+                "target_scope": target_scope,
+                "mode": "safe_adapter_or_db_synthesis",
+                "assets_observed": cnt_assets,
+                "web_endpoints_observed": cnt_web,
+            }
         if cap == "graph_projection":
             from reconx.core.graph_explorer.models import GraphProjectionType
             from reconx.core.graph_explorer.persistence import GraphVisualizationRepository
@@ -304,18 +346,38 @@ class UnifiedWorkflowOrchestrator:
         wf_row = wf_rows[0]
         steps = [WorkflowStepContract.model_validate(s) for s in json.loads(wf_row["steps_json"])]
         tmpl = self.templates.get_template(ex_row["template_id"]) if ex_row.get("template_id") else None
+        saved_cfg = {}
+        try:
+            raw_snap = json.loads(ex_row.get("config_snapshot_json") or "{}")
+            if isinstance(raw_snap, dict):
+                saved_cfg = raw_snap
+        except (ValueError, TypeError):
+            saved_cfg = {}
+        merged_cfg = {**saved_cfg, **(config_overrides or {})}
         cfg, _, warnings = resolve_workflow_config(
             template_defaults=tmpl.default_config if tmpl else None,
-            workflow_config=config_overrides,
+            workflow_config=merged_cfg or None,
         )
         # Re-validate target scope before resuming
         validate_authorized_scope(ex_row["target_scope"], allow_local_harness=cfg.allow_local_harness)
+        raw_ev = self.repo.list_table(
+            "wf49_evidence_index",
+            workspace_id=ws,
+            limit=500,
+            extra_where="ORDER BY collected_at DESC",
+        )
+        expected_target = normalize_evidence_target(ex_row["target_scope"])
+        existing_ev = [
+            ev for ev in raw_ev
+            if expected_target is not None and normalize_evidence_target(ev.get("target_scope")) == expected_target
+        ]
         plan = DependencyAwarePlanner.build_plan(
             workflow_id=wf_row["workflow_id"],
             template_id=ex_row.get("template_id"),
             target_scope=ex_row["target_scope"],
             steps=steps,
             config=cfg,
+            existing_evidence=existing_ev,
         )
         wf = WorkflowDefinitionContract(
             workflow_id=wf_row["workflow_id"],
@@ -384,6 +446,8 @@ class UnifiedWorkflowOrchestrator:
         actor: str = "system",
     ) -> WorkflowRunContract:
         step_map = {s.step_id: s for s in wf.steps}
+        dec_map = {d.step_id: d for d in plan.step_decisions}
+        expected_target = normalize_evidence_target(wf.target_scope)
         mandatory_failed = False
         halted_early = False
         seq_no = 0
@@ -436,12 +500,39 @@ class UnifiedWorkflowOrchestrator:
                     srec.skip_or_block_reason = f"Blocked due to failed upstream dependency: {', '.join(blocked_deps)}"
                     continue
 
-                # Reuse fresh verified evidence safely without duplicate execution
+                # Reuse fresh verified target-matched evidence safely without duplicate execution
                 if srec.freshness_state == EvidenceFreshnessState.REUSED_EXISTING and cfg.allow_step_reuse:
-                    srec.status = UnifiedStepStatus.REUSED
-                    srec.started_at = utc_now()
-                    srec.finished_at = utc_now()
-                    continue
+                    dec = dec_map.get(sid)
+                    cand_ids = list(dec.reused_evidence_ids) if dec else []
+                    verified_ids: List[str] = []
+                    for cid in cand_ids:
+                        ev_rows = self.repo.safe_rows(
+                            "SELECT evidence_id, target_scope, source_tool, step_id, integrity_state FROM wf49_evidence_index WHERE evidence_id=:eid AND workspace_id=:ws",
+                            {"eid": cid, "ws": wf.workspace_id},
+                        )
+                        if not ev_rows:
+                            continue
+                        erow = ev_rows[0]
+                        if (
+                            expected_target is not None
+                            and normalize_evidence_target(erow.get("target_scope")) == expected_target
+                            and erow.get("source_tool") == st.tool_id
+                            and erow.get("step_id") == st.step_id
+                            and erow.get("integrity_state") == "verified"
+                        ):
+                            verified_ids.append(cid)
+                    if verified_ids:
+                        srec.status = UnifiedStepStatus.REUSED
+                        srec.evidence_ids = list(dict.fromkeys(verified_ids))
+                        for vid in srec.evidence_ids:
+                            if vid not in run.evidence_ids:
+                                run.evidence_ids.append(vid)
+                        srec.started_at = utc_now()
+                        srec.finished_at = utc_now()
+                        continue
+                    # Never mark a step REUSED without verified target-matching evidence IDs; re-collect instead
+                    srec.freshness_state = EvidenceFreshnessState.NEWLY_COLLECTED
+                    srec.schedule_reason = "Reusable evidence verification failed; executing fresh collection."
 
                 # Bounded retry loop honoring external-billable prohibition
                 max_att = 1
@@ -452,13 +543,16 @@ class UnifiedWorkflowOrchestrator:
                 t0 = time.perf_counter()
                 out_data: Optional[Dict[str, Any]] = None
                 last_err: Optional[str] = None
+                used_method = "default_dispatch"
                 for att in range(1, max_att + 1):
                     srec.attempts = att
                     try:
                         handler = self.custom_handlers.get(sid) or self.custom_handlers.get(st.tool_id) or self.custom_handlers.get(st.capability_id)
                         if handler is not None:
+                            used_method = "custom_handler"
                             out_data = handler(st, wf.target_scope, cfg, accumulated)
                         else:
+                            used_method = "default_dispatch"
                             out_data = self._default_step_dispatch(st, wf.target_scope, cfg, accumulated, wf.workspace_id, run.execution_id)
                         last_err = None
                         break
@@ -487,12 +581,24 @@ class UnifiedWorkflowOrchestrator:
                             step_id=sid,
                             payload=out_data,
                             config_snapshot=st.config,
+                            provenance={
+                                "source_tool": st.tool_id,
+                                "execution_id": run.execution_id,
+                                "step_id": sid,
+                                "capability_id": st.capability_id,
+                                "collection_method": used_method,
+                                "target_type": expected_target[0] if expected_target else "unknown",
+                                "target_identity": expected_target[1] if expected_target else wf.target_scope,
+                            },
                             summary_text=f"Step {sid} ({st.capability_id}) output for {wf.target_scope}",
                             redact=cfg.redact_secrets_and_pii,
                             actor=actor,
                         )
-                        srec.evidence_ids.append(ev.evidence_id)
-                        run.evidence_ids.append(ev.evidence_id)
+                        ev_id_clean = str(getattr(ev, "evidence_id", "") or "").strip()
+                        if ev_id_clean:
+                            srec.evidence_ids.append(ev_id_clean)
+                            if ev_id_clean not in run.evidence_ids:
+                                run.evidence_ids.append(ev_id_clean)
                 else:
                     srec.status = UnifiedStepStatus.FAILED
                     srec.error_message = last_err or "Unknown step error"
@@ -524,14 +630,31 @@ class UnifiedWorkflowOrchestrator:
             if halted_early and mandatory_failed:
                 break
 
-        # Final accurate workflow status evaluation (NEVER report completed if mandatory steps failed!)
+        # Final accurate workflow status evaluation (NEVER report completed if mandatory steps failed or required evidence is missing!)
+        missing_ev_steps: List[str] = []
+        if cfg.enable_evidence_indexing and run.status not in (UnifiedWorkflowStatus.CANCELLED, UnifiedWorkflowStatus.PAUSED):
+            for sid, srec in run.steps.items():
+                st_def = step_map.get(sid)
+                if (
+                    st_def
+                    and st_def.evidence_requirements
+                    and srec.status in (UnifiedStepStatus.COMPLETED, UnifiedStepStatus.REUSED, UnifiedStepStatus.COMPLETED_WITH_WARNINGS)
+                    and not any(str(e or "").strip() for e in srec.evidence_ids)
+                ):
+                    missing_ev_steps.append(sid)
+                    srec.status = UnifiedStepStatus.FAILED
+                    srec.error_message = "Required evidence missing for completed/reused step."
+                    run.errors.append(f"[{sid}] {srec.error_message}")
+                    if st_def.mandatory:
+                        mandatory_failed = True
+
         total_n = max(1, len(run.steps))
         done_n = sum(1 for s in run.steps.values() if s.status in (UnifiedStepStatus.COMPLETED, UnifiedStepStatus.REUSED, UnifiedStepStatus.SKIPPED, UnifiedStepStatus.COMPLETED_WITH_WARNINGS))
         run.progress_pct = round((done_n / float(total_n)) * 100.0, 1)
         run.result_refs = accumulated
 
         if run.status not in (UnifiedWorkflowStatus.CANCELLED, UnifiedWorkflowStatus.PAUSED):
-            has_failures = any(s.status in (UnifiedStepStatus.FAILED, UnifiedStepStatus.TIMED_OUT, UnifiedStepStatus.BLOCKED_DEPENDENCY) for s in run.steps.values())
+            has_failures = bool(missing_ev_steps) or any(s.status in (UnifiedStepStatus.FAILED, UnifiedStepStatus.TIMED_OUT, UnifiedStepStatus.BLOCKED_DEPENDENCY) for s in run.steps.values())
             if mandatory_failed:
                 run.status = UnifiedWorkflowStatus.FAILED
             elif has_failures:

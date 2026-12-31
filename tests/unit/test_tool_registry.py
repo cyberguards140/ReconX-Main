@@ -14,10 +14,29 @@ def test_tool_registry_default_tools():
 
 
 def test_tool_registry_installed_status():
+    from unittest.mock import patch
+
     nmap = tool_registry.get_adapter("nmap")
     assert nmap is not None
-    assert nmap.metadata.installed is True
-    assert nmap.metadata.executable_path is not None
+
+    with patch("reconx.core.tools.base.shutil.which", return_value="/usr/bin/nmap"):
+        with patch.object(nmap, "_detect_version", return_value="7.94"):
+            installed, path, ver = nmap.refresh_installation_status()
+            assert installed is True
+            assert path == "/usr/bin/nmap"
+            assert ver == "7.94"
+            assert nmap.metadata.installed is True
+            assert nmap.metadata.executable_path == "/usr/bin/nmap"
+
+    with patch("reconx.core.tools.base.shutil.which", return_value=None):
+        installed, path, ver = nmap.refresh_installation_status()
+        assert installed is False
+        assert path is None
+        assert ver is None
+        assert nmap.metadata.installed is False
+
+    # Restore host state
+    nmap.refresh_installation_status()
 
 
 def test_nmap_normalization():

@@ -294,6 +294,7 @@ class PlannedStepDecision(BaseModel):
     freshness_state: EvidenceFreshnessState = EvidenceFreshnessState.NOT_REFRESHED
     depends_on: List[str] = Field(default_factory=list)
     resolved_config: Dict[str, Any] = Field(default_factory=dict)
+    reused_evidence_ids: List[str] = Field(default_factory=list)
 
 
 class WorkflowPlanContract(BaseModel):
