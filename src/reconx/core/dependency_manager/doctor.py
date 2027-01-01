@@ -183,7 +183,7 @@ class Doctor:
         try:
             from sqlalchemy import text
 
-            from reconx.core.database.session import engine
+            from reconx.core.database.session import engine, inspect_database_schema_status
 
             async def _test():
                 async with engine.connect() as conn:
@@ -200,6 +200,44 @@ class Doctor:
             else:
                 asyncio.run(_test())
                 self._add("Database connection", True, "SQLite DB OK")
+
+            schema_status = inspect_database_schema_status()
+            st = schema_status.get("status")
+            rem = schema_status.get("remediation") or "alembic upgrade head"
+            if st == "initialized":
+                self._add(
+                    "Database schema",
+                    True,
+                    f"Initialized at revision {schema_status.get('current_revision')}",
+                )
+            elif st == "outdated":
+                self._add(
+                    "Database schema",
+                    False,
+                    (
+                        f"Outdated revision {schema_status.get('current_revision')} "
+                        f"(expected {schema_status.get('expected_head')})"
+                    ),
+                    f"Back up database, then run: {rem}",
+                    is_warning=True,
+                )
+            elif st == "uninitialized":
+                missing = ", ".join(schema_status.get("missing_tables") or [])
+                self._add(
+                    "Database schema",
+                    False,
+                    f"Uninitialized — missing required tables: {missing}",
+                    f"Run: {rem} (or ./install.sh --setup)",
+                    is_warning=False,
+                )
+            else:
+                self._add(
+                    "Database schema",
+                    False,
+                    f"Schema check error: {schema_status.get('error', 'unknown')}",
+                    f"Verify DATABASE_URL and run: {rem}",
+                    is_warning=False,
+                )
         except Exception as e:
             self._add(
                 "Database connection",

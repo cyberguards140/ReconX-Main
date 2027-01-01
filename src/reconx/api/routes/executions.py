@@ -45,7 +45,10 @@ async def run_execution(
         user_id=getattr(current_user, "id", None),
     )
     result = await execution_service.run_tool(req)
-    if result.state == ExecutionState.FAILED and "retired" in (result.error_message or "").lower():
+    err_low = (result.error_message or "").lower()
+    if result.state == ExecutionState.FAILED and (
+        "retired" in err_low or "is restricted" in err_low or "resolves to restricted" in err_low or "invalid target:" in err_low
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=result.error_message,
@@ -81,6 +84,10 @@ async def get_execution_status(
             "tool_id": ctx.tool_id,
             "target": ctx.target,
             "state": ctx.state.value,
+            "exit_code": ctx.exit_code,
+            "execution_mode": ctx.execution_mode,
+            "capability_level": ctx.capability_level,
+            "fallback_reason": ctx.fallback_reason,
             "started_at": ctx.started_at.isoformat() if ctx.started_at else None,
             "completed_at": ctx.completed_at.isoformat() if ctx.completed_at else None,
             "timeout": ctx.timeout,
@@ -104,6 +111,9 @@ async def get_execution_status(
             "completed_at": manifest.completed_at.isoformat(),
             "assets_count": manifest.assets_extracted,
             "findings_count": manifest.findings_extracted,
+            "execution_mode": manifest.metadata.get("execution_mode", "native"),
+            "capability_level": manifest.metadata.get("capability_level", "full"),
+            "fallback_reason": manifest.metadata.get("fallback_reason"),
         }
 
     raise HTTPException(

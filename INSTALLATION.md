@@ -25,7 +25,7 @@ chmod +x install.sh
 What `./install.sh` performs in order:
 1. **Pre-flight (`--check`)**: detects Linux distribution/package manager, verifies Python `>= 3.10`, checks disk space and write permissions, and protects any existing `.env` or `reconx.db`.
 2. **OS dependencies (`--install-deps`)**: installs required Python venv/build headers, `sqlite3`, `git`, `curl`, `openssl` via `apt-get`, `dnf`/`yum`, `pacman`, or `zypper` when running as root or with `sudo`.
-3. **Python & Database setup (`--setup`)**: creates an isolated `.venv/` virtualenv, installs pinned runtime dependencies (`requirements.txt` + `pip install --no-deps -e .`), initializes `.env` with a generated `JWT_SECRET` (mode `0600`) only if `.env` is absent, backs up any pre-existing `reconx.db` under `data/`, and applies Alembic migrations (`upgrade head` -> `p400_41`).
+3. **Python & Database setup (`--setup`)**: creates an isolated `.venv/` virtualenv, installs pinned runtime dependencies (`requirements.txt` + `pip install --no-deps -e .`), initializes `.env` with a generated `JWT_SECRET` (mode `0600`) only if `.env` is absent, backs up any pre-existing `reconx.db` under `data/`, and applies Alembic migrations (`upgrade head` -> `p400_42`).
 4. **Verification (`--verify`)**: imports `reconx.api.main` and `reconx.cli.main`, verifies SQLite `PRAGMA integrity_check = ok`, checks `./reconx --version`, and runs `./reconx doctor`.
 
 ## 3. Installer Flags & Modes

@@ -59,6 +59,15 @@ class PluginManager:
 
     def load_all(self) -> None:
         paths = self.registry.discover_plugins()
+        if not paths:
+            catalog_count = len(self.registry.discover_tool_catalog_manifests())
+            if catalog_count:
+                logger.info(
+                    "Loaded 0 executable plugins (no plugin.yaml manifests under %s); "
+                    "found %d separate tool.yaml catalogue entries (not loaded as ReconXPlugin).",
+                    self.registry.plugin_dir,
+                    catalog_count,
+                )
         for p in paths:
             try:
                 with open(p, encoding="utf-8") as f:

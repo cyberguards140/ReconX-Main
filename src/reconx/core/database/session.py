@@ -87,3 +87,69 @@ async_session_factory = async_sessionmaker(
 async def get_db():
     async with async_session_factory() as session:
         yield session
+
+
+REQUIRED_CORE_TABLES: tuple[str, ...] = ("alembic_version", "users", "projects", "jobs")
+
+
+def inspect_database_schema_status(target_engine=None) -> dict:
+    """Read-only check whether the SQLite/SQL database has required core tables and current migration head."""
+    from sqlalchemy import inspect as sa_inspect, text
+    from reconx.core.paths import ALEMBIC_INI_PATH
+
+    eng = target_engine or sync_engine
+    expected_head: str | None = "p400_42"
+    remediation = (
+        f"alembic -c {ALEMBIC_INI_PATH} upgrade head"
+        if ALEMBIC_INI_PATH.exists()
+        else "alembic upgrade head"
+    )
+    try:
+        if ALEMBIC_INI_PATH.exists():
+            from alembic.config import Config
+            from alembic.script import ScriptDirectory
+
+            cfg = Config(str(ALEMBIC_INI_PATH))
+            heads = ScriptDirectory.from_config(cfg).get_heads()
+            if heads:
+                expected_head = heads[0]
+    except Exception:
+        pass
+
+    try:
+        with eng.connect() as conn:
+            existing = set(sa_inspect(conn).get_table_names())
+            missing = [t for t in REQUIRED_CORE_TABLES if t not in existing]
+            if missing:
+                return {
+                    "status": "uninitialized",
+                    "missing_tables": missing,
+                    "current_revision": None,
+                    "expected_head": expected_head,
+                    "remediation": remediation,
+                }
+            current_rev = conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1")).scalar()
+            if expected_head and current_rev != expected_head:
+                return {
+                    "status": "outdated",
+                    "missing_tables": [],
+                    "current_revision": current_rev,
+                    "expected_head": expected_head,
+                    "remediation": remediation,
+                }
+            return {
+                "status": "initialized",
+                "missing_tables": [],
+                "current_revision": current_rev,
+                "expected_head": expected_head,
+                "remediation": None,
+            }
+    except Exception as exc:
+        return {
+            "status": "error",
+            "missing_tables": [],
+            "current_revision": None,
+            "expected_head": expected_head,
+            "error": str(exc),
+            "remediation": remediation,
+        }

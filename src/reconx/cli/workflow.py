@@ -104,6 +104,7 @@ def show_workflow(
         return
 
     console.print(f"[red]Workflow '{name}' not found in registry or {WORKFLOWS_DIR}[/red]")
+    raise typer.Exit(code=1)
 
 
 @app.command("validate")
@@ -204,7 +205,11 @@ def run_workflow(
 
     async def _run():
         console.print(f"[bold cyan]Executing workflow '{name}' against {target}...[/bold cyan]")
-        result = await workflow_engine.execute_workflow(name, target)
+        try:
+            result = await workflow_engine.execute_workflow(name, target)
+        except Exception as exc:
+            console.print(f"[bold red]Error: {exc}[/bold red]")
+            raise typer.Exit(code=1) from None
         if result.get("status") in ("SUCCESS", "COMPLETED"):
             console.print("[bold green]Workflow completed successfully.[/bold green]")
         else:

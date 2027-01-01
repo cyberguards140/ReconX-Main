@@ -75,7 +75,26 @@ from reconx.observability.tracing import TracingMiddleware
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Manage database-engine lifecycle and background job worker."""
+    import logging
+    from reconx.core.database.session import inspect_database_schema_status
+
     run_startup_checks()
+    schema_info = inspect_database_schema_status()
+    _log = logging.getLogger("reconx.api.startup")
+    if schema_info.get("status") == "uninitialized":
+        _log.error(
+            "Database schema is uninitialized (missing tables: %s). "
+            "Existing data is preserved; initialize with: %s (or ./install.sh --setup).",
+            ", ".join(schema_info.get("missing_tables") or []),
+            schema_info.get("remediation"),
+        )
+    elif schema_info.get("status") == "outdated":
+        _log.warning(
+            "Database schema revision %s is behind head %s. Back up DB and run: %s.",
+            schema_info.get("current_revision"),
+            schema_info.get("expected_head"),
+            schema_info.get("remediation"),
+        )
     worker_task = asyncio.create_task(job_worker.start())
     yield
     job_worker.stop()
@@ -94,6 +113,33 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
     lifespan=lifespan,
 )
+
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError as SAOperationalError
+
+
+@app.exception_handler(SAOperationalError)
+async def _handle_uninitialized_db(_, exc: SAOperationalError):
+    msg = str(exc).lower()
+    if "no such table" in msg:
+        from reconx.core.paths import ALEMBIC_INI_PATH
+
+        rem = (
+            f"alembic -c {ALEMBIC_INI_PATH} upgrade head"
+            if ALEMBIC_INI_PATH.exists()
+            else "alembic upgrade head"
+        )
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": (
+                    f"Database schema is not initialized ({str(exc).splitlines()[0]}). "
+                    f"Run: {rem} (or ./install.sh --setup)."
+                ),
+                "remediation": rem,
+            },
+        )
+    return JSONResponse(status_code=500, content={"detail": "Database operational error"})
 
 # CORS middleware for local frontend dashboard communication (configuration-driven)
 app.add_middleware(

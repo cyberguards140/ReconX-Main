@@ -143,6 +143,65 @@ class UniversalExecutionService:
                 self._completed_results[exec_id] = res
                 return res
 
+        # RX-03: Consistent restricted-address / SSRF policy with /api/v1/tools/{tool_id}/run
+        import socket
+        from urllib.parse import urlsplit
+        from reconx.core.scope import TargetValidationError, is_restricted_target_address, normalize_target
+
+        try:
+            norm = normalize_target(target)
+        except TargetValidationError as exc:
+            res = ExecutionResult(
+                execution_id=exec_id,
+                tool_id=tool_id,
+                target=target,
+                state=ExecutionState.FAILED,
+                exit_code=1,
+                error_message=f"Invalid target: {exc}",
+            )
+            self._completed_results[exec_id] = res
+            return res
+
+        clean_host = norm.value
+        if norm.target_type == "url":
+            clean_host = urlsplit(norm.value).hostname or ""
+        elif "/" in norm.value:
+            clean_host = norm.value.split("/")[0]
+        elif norm.value.startswith("[") and "]" in norm.value:
+            clean_host = norm.value[1:norm.value.index("]")]
+        elif ":" in norm.value and norm.value.count(":") == 1:
+            clean_host = norm.value.split(":")[0]
+        clean_host = clean_host.strip("[]").strip().lower()
+
+        if is_restricted_target_address(clean_host):
+            res = ExecutionResult(
+                execution_id=exec_id,
+                tool_id=tool_id,
+                target=target,
+                state=ExecutionState.FAILED,
+                exit_code=1,
+                error_message=f"Target address '{target}' is restricted (loopback/internal/metadata)",
+            )
+            self._completed_results[exec_id] = res
+            return res
+
+        try:
+            for _, _, _, _, sockaddr in socket.getaddrinfo(clean_host, None):
+                ip_cand = sockaddr[0].strip("[]")
+                if ip_cand in ("127.0.0.1", "::1", "0.0.0.0", "169.254.169.254") or ip_cand.startswith("127."):
+                    res = ExecutionResult(
+                        execution_id=exec_id,
+                        tool_id=tool_id,
+                        target=target,
+                        state=ExecutionState.FAILED,
+                        exit_code=1,
+                        error_message=f"Target address '{target}' resolves to restricted address '{ip_cand}'",
+                    )
+                    self._completed_results[exec_id] = res
+                    return res
+        except (socket.gaierror, socket.herror, OSError):
+            pass
+
         # Step 5: Argument Construction
         if hasattr(adapter, "build_arguments"):
             command_tokens = adapter.build_arguments(target, options)
@@ -208,11 +267,19 @@ class UniversalExecutionService:
                         duration_seconds=0.0,
                     )
 
-                # Step 10: Output Collection & State Transition
+                # Step 10: Output Collection, Provenance Capture & State Transition
                 ctx.transition(ExecutionState.COLLECTING, message="Collecting and parsing tool outputs")
                 stdout_text = proc_res.stdout or ctx.stdout_buffer.getvalue()
                 stderr_text = proc_res.stderr or ctx.stderr_buffer.getvalue()
                 exit_code = proc_res.exit_code
+                ctx.exit_code = exit_code
+                ctx.stdout_text = stdout_text
+                ctx.stderr_text = stderr_text
+                ctx.execution_mode = getattr(proc_res, "execution_mode", "native") or "native"
+                ctx.capability_level = getattr(proc_res, "capability_level", "full") or "full"
+                ctx.fallback_reason = getattr(proc_res, "fallback_reason", None)
+                executed_command = list(proc_res.command) if proc_res.command else list(command_tokens)
+                ctx.command_tokens = executed_command
 
                 # Step 11: Structured Parsing
                 ctx.transition(ExecutionState.PROCESSING, message="Normalizing output records")
@@ -235,12 +302,12 @@ class UniversalExecutionService:
                     assets = adapter.normalize_assets(stdout_text, target)
                     findings = adapter.normalize_findings(stdout_text, target)
 
-                # Step 13: Evidence Persistence
+                # Step 13: Evidence Persistence (preserve true native/fallback provenance)
                 manifest = self.evidence.persist_evidence(
                     execution_id=exec_id,
                     tool_id=tool_id,
                     target=target,
-                    command_tokens=command_tokens,
+                    command_tokens=executed_command,
                     exit_code=exit_code,
                     duration_seconds=proc_res.duration_seconds,
                     status=ctx.state.value,
@@ -252,7 +319,14 @@ class UniversalExecutionService:
                     truncated=ctx.truncated,
                     assets_count=len(assets),
                     findings_count=len(findings),
-                    metadata={"options": options},
+                    metadata={
+                        "options": options,
+                        "planned_command": command_tokens,
+                        "executed_command": executed_command,
+                        "execution_mode": ctx.execution_mode,
+                        "capability_level": ctx.capability_level,
+                        "fallback_reason": ctx.fallback_reason,
+                    },
                 )
 
                 # Step 14: Lifecycle Finalization & Resource Release
@@ -262,7 +336,14 @@ class UniversalExecutionService:
                 elif ctx.state == ExecutionState.TIMED_OUT:
                     final_state = ExecutionState.TIMED_OUT
 
-                ctx.transition(final_state, message=f"Execution concluded with code {exit_code}")
+                ctx.transition(
+                    final_state,
+                    message=(
+                        ctx.fallback_reason
+                        if ctx.execution_mode != "native" and ctx.fallback_reason
+                        else f"Execution concluded with code {exit_code}"
+                    ),
+                )
                 result = ctx.to_result()
                 result.assets_count = len(assets)
                 result.findings_count = len(findings)
@@ -270,12 +351,21 @@ class UniversalExecutionService:
                 result.raw_output_sha256 = manifest.raw_output_sha256
                 result.is_truncated = ctx.truncated or ctx.is_truncated
                 result.truncated = result.is_truncated
+                result.command_args = executed_command
+                result.execution_mode = ctx.execution_mode
+                result.capability_level = ctx.capability_level
+                result.fallback_reason = ctx.fallback_reason
+                if ctx.execution_mode == "unavailable" and not result.error_message:
+                    result.error_message = ctx.fallback_reason or f"Tool '{tool_id}' is unavailable"
 
                 self._completed_results[exec_id] = result
                 self._normalized_records[exec_id] = {
                     "execution_id": exec_id,
                     "tool_id": tool_id,
                     "target": target,
+                    "execution_mode": ctx.execution_mode,
+                    "capability_level": ctx.capability_level,
+                    "fallback_reason": ctx.fallback_reason,
                     "assets": assets,
                     "findings": findings,
                     "parsed_records": parsed_records,
@@ -360,6 +450,9 @@ class UniversalExecutionService:
                 "state": r.state.value,
                 "exit_code": r.exit_code,
                 "duration_seconds": r.duration_seconds,
+                "execution_mode": r.execution_mode,
+                "capability_level": r.capability_level,
+                "fallback_reason": r.fallback_reason,
                 "assets_count": r.assets_count,
                 "findings_count": r.findings_count,
             }

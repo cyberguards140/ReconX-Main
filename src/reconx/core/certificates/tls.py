@@ -33,10 +33,12 @@ class TLSHandshakeCollector:
         sni_hostname: str | None = None,
         verify_certificates: bool = True,
         diagnostic_insecure: bool = False,
+        timeout: float | None = None,
     ) -> TLSHandshakeTelemetry:
         """
         Execute controlled TLS connection and extract peer certificate metadata.
         """
+        effective_timeout = float(timeout) if timeout is not None else self.timeout
         sni = (sni_hostname or host).strip().lower().rstrip(".")
         clean_host = host.strip().lower().rstrip(".")
         start_time = time.perf_counter()
@@ -98,7 +100,7 @@ class TLSHandshakeCollector:
             verif_err: str | None = None
 
             try:
-                with socket.create_connection((telemetry.target_ip, port), timeout=self.timeout) as raw_sock:
+                with socket.create_connection((telemetry.target_ip, port), timeout=effective_timeout) as raw_sock:
                     try:
                         with ctx.wrap_socket(raw_sock, server_hostname=sni) as ssock:
                             der_bytes = ssock.getpeercert(binary_form=True)
@@ -115,7 +117,7 @@ class TLSHandshakeCollector:
                             diag_ctx = ssl.create_default_context()
                             diag_ctx.check_hostname = False
                             diag_ctx.verify_mode = ssl.CERT_NONE
-                            with socket.create_connection((telemetry.target_ip, port), timeout=self.timeout) as diag_sock:
+                            with socket.create_connection((telemetry.target_ip, port), timeout=effective_timeout) as diag_sock:
                                 with diag_ctx.wrap_socket(diag_sock, server_hostname=sni) as diag_ssock:
                                     der_bytes = diag_ssock.getpeercert(binary_form=True)
                                     tls_version = diag_ssock.version()

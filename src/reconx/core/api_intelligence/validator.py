@@ -52,11 +52,13 @@ class SafeEndpointValidator:
         concurrency: int = 5,
         allowed_methods: Optional[List[str]] = None,
         allow_private_ips: bool = False,
+        verify_tls: bool = True,
     ):
         self.timeout = timeout
         self.semaphore = asyncio.Semaphore(max(1, concurrency))
         self.allowed_methods = set(m.upper() for m in (allowed_methods or ["GET", "HEAD"]))
         self.allow_private_ips = allow_private_ips
+        self.verify_tls = verify_tls
 
     def check_anti_ssrf(self, url: str) -> Tuple[bool, Optional[str]]:
         """Verify URL destination against Anti-SSRF scope gates.
@@ -112,7 +114,7 @@ class SafeEndpointValidator:
             start_time = time.monotonic()
             try:
                 async with httpx.AsyncClient(
-                    verify=False,
+                    verify=self.verify_tls,
                     timeout=self.timeout,
                     follow_redirects=True,
                 ) as client:
